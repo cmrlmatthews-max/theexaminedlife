@@ -51,6 +51,7 @@ Your module adds `rules_<id>`, one check per rule part of the brief, and `<id>_l
 - **No lanterns** (kitchen): set `nofl:true` **in the stub** (and in the game def if you like). The page already uses this flag (old Kitchen in `mini/l3.js`). The page then gives 0 lanterns, shows "No lanterns here", and leaves the game out of the lantern totals. The harness wants `fl === 0`, skips the lantern part of `no_mash`, and you write no `<id>_lanterns`.
 - **Boss rounds** (`boss_b1`…`boss_b4`): set `boss:"b1"` (truthy) **and** `nofl:true` **in the stub**, with `who:"b1"`, `land`, and three `stages`. The page then gives no artifacts, saves nothing (`saveMiniResult` returns), skips the world start, hides "Not now" and "Play again". The harness replaces artifacts, lanterns, world start and plate with `<id>_no_save`. `walk` may be one string.
 - The stub replaces the old game of the same id completely, so the old entry's `boss` and `nofl` are lost unless the stub sets them again.
+- **Dev stubs.** `mini/g/_list.js` has two lists. `LIST` holds shipped games. `DEV` holds games that are built but not shipped; they load only with `?dev` in the address or in the kit (the harness sets `window.__KIT_DEV`). The lead moves a stub from `DEV` to `LIST` when its land ships.
 
 ## `window.__G` (installed on every harness page)
 

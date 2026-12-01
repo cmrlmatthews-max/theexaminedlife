@@ -2751,12 +2751,14 @@ const G=window.__G={id,get g(){return MINI[id]},who:MINI[id]&&MINI[id].who,n:((M
    return {fl,st:s.st||0,won:res==='win',ended:res==='end',err}}};
 return true})()"""
 
+    PAINT_DEV = "window.__KIT_DEV=true"  # mini/g/_list.js: games that are built but not yet shipped register only with ?dev or this flag
+
     def paint_js(self, gid):
         return self.PAINT_JS.replace("__ID__", json.dumps(gid))
 
     async def paint_open(self, b, gid, reduced=False, block=None):
         """A fresh page with __G installed, P.f empty and the game open. Returns ctx, pg, errs, stacks (page errors with stacks), up."""
-        ctx, pg, errs = await self.page(b, reduced=reduced, block=block)
+        ctx, pg, errs = await self.page(b, reduced=reduced, block=block, init=self.PAINT_DEV)  # the dev stubs of mini/g/_list.js load in the kit
         stacks = []; pg.on("pageerror", lambda e: stacks.append((getattr(e, "stack", None) or str(e))[:400]))
         await pg.evaluate(self.paint_js(gid)); await pg.evaluate("P.f={}")
         up = await pg.evaluate("__G.open()")
@@ -2793,7 +2795,7 @@ return true})()"""
             miss = [x for x in names if not os.path.exists(os.path.join(root, "a", x))]
             tot = sum(os.path.getsize(os.path.join(root, "a", x)) for x in names if x not in miss)
             self.add(G, f"{gid}_art_budget", not miss and tot < 6 * 1024 * 1024, f"{len(names)} art files named in ART, {tot/1048576:.2f} MB (line 6 MB); missing in a/: {miss or 'none'}")
-        ctx, pg, errs = await self.page(b)
+        ctx, pg, errs = await self.page(b, init=self.PAINT_DEV)
         meta = await pg.evaluate("((id)=>{const g=MINI[id];return g?{paint:g.engine==='paint',who:g.who||null,land:g.land||null,n:(g.stages||[]).length,boss:!!g.boss,nofl:!!g.nofl}:null})(" + json.dumps(gid) + ")")
         await ctx.close()
         if not meta or not meta["paint"]:
