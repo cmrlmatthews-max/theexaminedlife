@@ -2711,6 +2711,187 @@ return out})()""")
         self.add(G, "leap_no_errors", not errs, f"page errors in the rules run: {errs[:2] or 'none'}")
         await ctx.close()
 
+    # ---------------- Plan 6 (Phases 50-54): the generic harness for painted games. Read tools/PAINT-KIT.md. ----------------
+    PAINT_GROUPS = {"p49g": ["leap"], "p50": ["idols", "sisyphus", "doors", "cages", "rose"], "p51": ["gadfly", "mean", "garden", "thieves", "yours", "above"],
+                    "p52": ["lute", "water", "butterfly", "shared", "kitchen"], "p53": ["lights", "rule", "corner", "web"], "p54": ["boss_b1", "boss_b2", "boss_b3", "boss_b4"]}
+    # window.__G: page helpers for one painted game (id = __ID__). Units: 360 x 780 design units; taps are screen (stage) units, not world units.
+    PAINT_JS = r"""(()=>{const id=__ID__,B=()=>miniBlankInp(),stop=r=>r==='win'||r==='end';
+const G=window.__G={id,get g(){return MINI[id]},who:MINI[id]&&MINI[id].who,n:((MINI[id]&&MINI[id].stages)||[]).length||1,boss:!!(MINI[id]&&MINI[id].boss),nofl:!!(MINI[id]&&MINI[id].nofl),
+ /* open the game as the page does (land from MINI[id].land); resolves true when the painted state is up */
+ open:async()=>{const g=MINI[id];if(screen!=='world'&&screen!=='mini')__kitEnter(g.land||'l1');if(MS)closeMini();startMini(id);
+   const ok=()=>!!(MS&&MS.id===id&&MS.paint&&MS.s&&PAINT_OPEN===id&&MINI[id].ready);for(let i=0;i<300&&!ok();i++)await new Promise(r=>setTimeout(r,50));
+   await new Promise(r=>setTimeout(r,60));return ok()},
+ mk:(st)=>{const g=MINI[id],s=newMiniState(g);if(st)g.toStage(s,st);return s},
+ inp:()=>B(),
+ step:(s,inp,dt)=>{dt=dt||.05;s.t+=dt;return MINI[id].step(s,dt,inp||B())},
+ run:(s,sec,fn)=>{let r;for(let i=0;i<Math.round(sec*20);i++){r=G.step(s,fn?fn(s):null);if(stop(r))return r}return r},
+ tap:(s,x,y)=>{const i=B();PAINT.autoTap(i,x==null?180:x,y==null?300:y);return G.step(s,i)},
+ key:(s,k)=>{const i=B();i[k]=true;return G.step(s,i)},
+ hold:(s,x,y,sec)=>{const n=Math.max(1,Math.round((sec==null?.5:sec)*20));let r;for(let i=0;i<n;i++){const p=B();p.down={x,y};p.fingers=1;if(i===0){p.taps=[{x,y}];p.tap=p.taps[0]}r=G.step(s,p);if(stop(r))return r}
+   const u=B();u.ups=[{x,y,t:n*50}];return G.step(s,u)},
+ drag:(s,x0,y0,x1,y1,sec)=>{const n=Math.max(2,Math.round((sec==null?.4:sec)*20));let r,px=x0,py=y0;{const p=B();p.taps=[{x:x0,y:y0}];p.tap=p.taps[0];p.down={x:x0,y:y0};p.fingers=1;r=G.step(s,p);if(stop(r))return r}
+   for(let i=1;i<=n;i++){const k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k,p=B();p.down={x,y};p.drag={x,y,dx:x-px,dy:y-py};p.fingers=1;px=x;py=y;r=G.step(s,p);if(stop(r))return r}
+   const u=B(),dx=x1-x0,dy=y1-y0;u.ups=[{x:x1,y:y1,t:n*50}];if(Math.hypot(dx,dy)>=40&&n*50<500)u.swipe=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');return G.step(s,u)},
+ /* the page plays the game with g.auto from the current card to the result card (miniTick .05, render every 12th step) */
+ autoPlay:async(o)=>{o=o||{};const max=o.max||6000,ev=o.every||12,errors=[],onE=e=>errors.push(String(e.message||e).slice(0,300));addEventListener('error',onE);
+   miniPlay(false);MS.auto=true;stopMiniLoop();const seen=new Set(),R=PAINT.render,ts={};let i=0,rot=0,sh=0;PAINT.render=()=>{if(++i%ev===0)R()};
+   try{for(let k=0;k<max&&MS&&(MS.mode==='play'||MS.mode==='bloom');k++){const st=MS.s.st||0;if(!seen.has(st)){seen.add(st);ts[st]=+MS.s.t.toFixed(1)}
+     miniTick(.05);rot=Math.max(rot,Math.abs(PAINT.cam.rot||0));sh=Math.max(sh,Math.abs(PAINT.cam.shake||0));if(k%40===0)await new Promise(r=>setTimeout(r,0))}}
+   catch(e){errors.push(String((e&&e.stack)||e).slice(0,300))}finally{PAINT.render=R;removeEventListener('error',onE)}
+   const s=MS&&MS.s,V=s&&s.V;const out={mode:MS&&MS.mode,fl:MS&&MS.res&&MS.res.fl,stages:[...seen],ts,t:s&&+s.t.toFixed(1),found:[...Array(G.n)].map((_,i)=>!!P.f[G.who+':'+i]),rot,sh,
+     plate:V&&V.plate?+V.plate.alpha.toFixed(2):null,card:((document.querySelector('#mCard')||{}).textContent||'').slice(0,160),errors};
+   if(MS)startMiniLoop();return out},
+ /* seeded random taps, short drags and keys over the whole screen for sec game seconds, on a fresh Stage I state (step only) */
+ mash:(sec,seed)=>{const g=MINI[id],s=G.mk(0);let sd=seed||11,res=null,err=null,dr=null;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},cx=v=>Math.max(0,Math.min(360,v)),cy=v=>Math.max(0,Math.min(780,v));
+   try{for(let i=0;i<Math.round(sec*20)&&!stop(res);i++){const p=B();
+     if(dr){dr.k++;if(dr.k>dr.n){p.ups=[{x:dr.x1,y:dr.y1,t:dr.n*50}];dr=null}else{const k=dr.k/dr.n,x=dr.x0+(dr.x1-dr.x0)*k,y=dr.y0+(dr.y1-dr.y0)*k;p.down={x,y};p.drag={x,y,dx:x-dr.px,dy:y-dr.py};p.fingers=1;dr.px=x;dr.py=y}}
+     else if(rnd()<.6){const tp={x:rnd()*360,y:rnd()*780};p.taps=[tp];p.tap=tp;if(rnd()<.15){dr={x0:tp.x,y0:tp.y,x1:cx(tp.x+(rnd()-.5)*160),y1:cy(tp.y+(rnd()-.5)*160),n:3+(rnd()*4|0),k:0,px:tp.x,py:tp.y};p.down={x:tp.x,y:tp.y};p.fingers=1}else p.ups=[{x:tp.x,y:tp.y,t:50}]}
+     p.aTap=rnd()<.2;p.bTap=rnd()<.05;if(rnd()<.1){p.dx=rnd()<.5?-1:1;p[p.dx<0?'lTap':'rTap']=true}res=G.step(s,p)}}catch(e){err=String((e&&e.stack)||e).slice(0,300)}
+   let fl=null;try{if(!g.nofl&&g.rate)fl=g.rate(s)}catch(e){err=err||String(e).slice(0,300)}
+   return {fl,st:s.st||0,won:res==='win',ended:res==='end',err}}};
+return true})()"""
+
+    def paint_js(self, gid):
+        return self.PAINT_JS.replace("__ID__", json.dumps(gid))
+
+    async def paint_open(self, b, gid, reduced=False, block=None):
+        """A fresh page with __G installed, P.f empty and the game open. Returns ctx, pg, errs, stacks (page errors with stacks), up."""
+        ctx, pg, errs = await self.page(b, reduced=reduced, block=block)
+        stacks = []; pg.on("pageerror", lambda e: stacks.append((getattr(e, "stack", None) or str(e))[:400]))
+        await pg.evaluate(self.paint_js(gid)); await pg.evaluate("P.f={}")
+        up = await pg.evaluate("__G.open()")
+        return ctx, pg, errs, stacks, up
+
+    async def paint_group(self, b, grp):
+        """Plan 6 groups p49g, p50-p54: the standard checks of tools/PAINT-KIT.md for every game of the group (--mini-ids limits them),
+        then tools/kits/<grp>/<id>.py (async def run(kit, b, pg, G)) on a fresh page with __G installed and the game open."""
+        ids = list(self.PAINT_GROUPS[grp])
+        only = [x for x in getattr(self.args, "mini_ids", "").split(",") if x]
+        if only:
+            ids = [i for i in ids if i in only]
+        if not ids:
+            return self.add(grp, f"{grp}_games", None, "no game of this group is in --mini-ids")
+        kits = os.path.join(os.path.dirname(os.path.realpath(__file__)), "kits", grp)
+        for gid in ids:
+            try:
+                await self.paint_game(b, grp, gid, kits)
+            except Exception as e:
+                self.add(grp, f"{gid}_checks", False, f"check crashed: {str(e).splitlines()[0][:200] if str(e) else repr(e)}")
+
+    async def paint_game(self, b, G, gid, kits):
+        root = os.path.dirname(self.path)
+        f = os.path.join(root, "mini", "g", gid + ".js")
+        if not os.path.exists(f):
+            return self.add(G, f"{gid}_built", None, "not built yet")
+        src = open(f, encoding="utf-8").read(); sz = len(src.encode())
+        self.add(G, f"{gid}_file_size", 0 < sz < 60 * 1024, f"mini/g/{gid}.js {sz/1024:.1f} KB (line 60 KB)")
+        m = re.search(r"\bART\s*=\s*\{([\s\S]*?)\}", src)
+        names = sorted(set(re.findall(r'"([0-9a-f]{32}\.[A-Za-z0-9]+)"', m.group(1) if m else "")))
+        if not names:
+            self.add(G, f"{gid}_art_budget", None, "stand-in art only (the ART map names no file)")
+        else:
+            miss = [x for x in names if not os.path.exists(os.path.join(root, "a", x))]
+            tot = sum(os.path.getsize(os.path.join(root, "a", x)) for x in names if x not in miss)
+            self.add(G, f"{gid}_art_budget", not miss and tot < 6 * 1024 * 1024, f"{len(names)} art files named in ART, {tot/1048576:.2f} MB (line 6 MB); missing in a/: {miss or 'none'}")
+        ctx, pg, errs = await self.page(b)
+        meta = await pg.evaluate("((id)=>{const g=MINI[id];return g?{paint:g.engine==='paint',who:g.who||null,land:g.land||null,n:(g.stages||[]).length,boss:!!g.boss,nofl:!!g.nofl}:null})(" + json.dumps(gid) + ")")
+        await ctx.close()
+        if not meta or not meta["paint"]:
+            return self.add(G, f"{gid}_stub", False, f"mini/g/{gid}.js exists but mini/g/_list.js has no stub for it (MINI.{gid}.engine is not 'paint'): add {gid}:{{who,land,title,stages,...}}")
+        boss, nofl, n = meta["boss"], meta["nofl"] or meta["boss"], max(1, meta["n"])
+        kind = "boss round (no artifacts, no lanterns, no plate)" if boss else ("no lanterns (nofl)" if nofl else "lanterns 1-3")
+        shotdir = getattr(self.args, "mini_shots", None)
+        save_ok, save_notes = True, []
+        for tag, rm, noart in (("", False, False), ("_rm", True, False), ("_noart", False, True)):
+            ctx, pg, errs, stacks, up = await self.paint_open(b, gid, reduced=rm, block=(["a/" + x for x in names] if noart else None))
+            if not up:
+                self.add(G, f"paint_suite_{gid}{tag}", False, f"the game did not open; page errors {(stacks or errs)[:2]}"); await ctx.close(); continue
+            if tag == "":
+                perf = await pg.evaluate("""(async()=>{miniPlay(false);const gl=PAINT.app.renderer.gl;let c=0;const de=gl.drawElements.bind(gl),da=gl.drawArrays.bind(gl);
+                  gl.drawElements=(...a)=>{c++;return de(...a)};gl.drawArrays=(...a)=>{c++;return da(...a)};
+                  stopMiniLoop();const g=MS.g;let cpu=[],calls=[];for(let st=0;st<__G.n;st++){const s=__G.mk(st);MS.s=s;for(let i=0;i<60;i++){const inp=miniBlankInp();g.auto(s,inp);const t0=performance.now();s.t+=1/60;g.step(s,1/60,inp);g.view(s,performance.now());PAINT.frame(1/60);cpu.push(performance.now()-t0);c=0;PAINT.render();calls.push(c)}}
+                  gl.drawElements=de;gl.drawArrays=da;cpu.sort((a,b)=>a-b);closeMini();await __G.open();return {cpu50:cpu[Math.floor(cpu.length*.5)],cpu90:cpu[Math.floor(cpu.length*.9)],calls:Math.max(...calls)}})()""")
+                self.add(G, f"{gid}_cpu_budget", perf["cpu90"] < 8, f"step+view+toolkit over {n} stage(s): median {perf['cpu50']:.2f} ms, 90th {perf['cpu90']:.2f} ms (line 8 ms)")
+                self.add(G, f"{gid}_draw_calls", perf["calls"] <= 60, f"most draw calls in one frame: {perf['calls']} (line 60)")
+                if shotdir:
+                    os.makedirs(shotdir, exist_ok=True)
+                    for st in range(n):
+                        await pg.evaluate(f"(()=>{{stopMiniLoop();miniPlay(false);const g=MS.g,s=__G.mk({st});MS.s=s;for(let i=0;i<30;i++){{const inp=miniBlankInp();g.auto(s,inp);__G.step(s,inp);g.view(s,performance.now());PAINT.frame(.05)}}PAINT.render()}})()")
+                        await pg.screenshot(path=os.path.join(shotdir, f"{gid}_stage{st+1}.png"))
+                    await pg.evaluate("(async()=>{closeMini();await __G.open()})()")
+            before = await pg.evaluate("JSON.stringify(P)") if boss else None
+            r = await pg.evaluate("__G.autoPlay()")
+            perr = stacks + r["errors"]
+            fl_ok = (r["fl"] == 0) if nofl else (r["fl"] or 0) >= 1
+            ok = r["mode"] == "result" and set(r["stages"]) >= set(range(n)) and fl_ok and not perr
+            self.add(G, f"paint_suite_{gid}{tag}", ok, f"[{kind}] auto plays to the result card: mode {r['mode']}, stages {sorted(r['stages'])} (started at s {r['ts']}, ended {r['t']} s), lanterns {r['fl']}; page errors {perr[:1] or 'none'}")
+            if boss:
+                after = await pg.evaluate("JSON.stringify(P)")
+                if after != before:
+                    save_ok = False; save_notes.append(f"auto play{tag} changed P")
+            else:
+                self.add(G, f"stage_artifacts_{gid}{tag}", all(r["found"]), f"stages I..{n} gave {meta['who']}:0..{n-1} = {r['found']}")
+            if rm:
+                plate_ok = boss or r["plate"] == 1
+                self.add(G, f"reduce_motion_{gid}", r["rot"] == 0 and r["sh"] == 0 and plate_ok,
+                         f"under Reduce Motion: largest view tilt {r['rot']} (want 0), shake {r['sh']} (want 0), plate on the result {('none (boss)' if boss else r['plate'])} (want 1, a still; read from s.V.plate.alpha)")
+            if shotdir and tag == "":
+                await pg.screenshot(path=os.path.join(shotdir, f"{gid}_result.png"))
+            await ctx.close()
+        # Walk on, world start, mashing
+        ctx, pg, errs, stacks, up = await self.paint_open(b, gid)
+        if not up:
+            self.add(G, f"{gid}_walk_on", False, f"the game did not open; page errors {(stacks or errs)[:2]}"); await ctx.close()
+        else:
+            w = await pg.evaluate("""(async()=>{P.f={};closeMini();await __G.open();miniPlay(false);const g=MINI[__G.id],n=__G.n,who=g.who,boss=!!g.boss,o=[],p0=JSON.stringify(P);
+              for(let k=0;k<n;k++){MS.sess.tries=2;const c=canWalk();miniWalk();const txt=document.querySelector('#mCard').innerText,wl=walkLine(g,k);const r={can:c,mode:MS.mode,line:!!wl&&txt.includes(wl)};
+                if(!boss){const it=ARTI[who]&&ARTI[who].items[k];r.head=!!it&&txt.includes(it.n);r.f=!!P.f[who+':'+k]}o.push(r);
+                if(boss){miniContinue();r.after={open:!!MS};break}
+                if(k<n-1){miniContinue();r.after={mode:MS.mode,st:MS.s.st}}}
+              const same=JSON.stringify(P)===p0;if(MS)closeMini();return {o,same}})()""")
+            oo = w["o"]
+            if boss:
+                x = oo[0]
+                self.add(G, f"{gid}_walk_on", x["can"] and x["mode"] == "walked" and x["line"] and x["after"] == {"open": False},
+                         f"Walk on in Stage I shows the walk line and Continue ends the round: {x}")
+                if not w["same"]:
+                    save_ok = False; save_notes.append("Walk on changed P")
+            else:
+                good = all(x["can"] and x["mode"] == "walked" and x["line"] and x["head"] and x["f"] for x in oo)
+                good = good and all(oo[k].get("after") == {"mode": "play", "st": k + 1} for k in range(n - 1))
+                self.add(G, f"{gid}_walk_on", good, f"Walk on in each stage gives its artifact with its own walk line: {[{k: v for k, v in x.items() if k != 'after'} for x in oo]}; Continue opens the next stage {[x.get('after') for x in oo[:-1]]}")
+                if n >= 2:
+                    ws = await pg.evaluate("(async()=>{closeMini();P.f={[__G.who+':0']:1};await __G.open();const o={st:MS.s.st,practice:MS.practice};closeMini();P.f={};return o})()")
+                    self.add(G, f"{gid}_world_start", ws == {"st": 1, "practice": 1}, f"with artifact 0 found, the game opens at Stage II as practice: {ws}")
+            if boss:
+                self.add(G, f"{gid}_no_save", save_ok, f"the round's auto plays and Walk on leave P unchanged: {save_notes or 'yes'}")
+            await pg.evaluate("(async()=>{if(!MS)await __G.open()})()")
+            mres = await pg.evaluate("__G.mash(60,11)")
+            ok = not mres["err"] and (mres["fl"] is None or mres["fl"] == 1 or not mres["won"])
+            self.add(G, f"no_mash_{gid}", ok, f"60 s of seeded random taps, drags and keys: lanterns {mres['fl']} (want 1, or not finished), won {mres['won']}, ended {mres['ended']}, reached stage {mres['st']+1}, error {mres['err'] or 'none'}")
+            await ctx.close()
+        # the game's own module
+        mod = os.path.join(kits, gid + ".py")
+        if not os.path.exists(mod):
+            return self.add(G, f"module_{gid}", None, f"no test module tools/kits/{G}/{gid}.py yet (rules_{gid}, the brief's checks, {gid}_lanterns)")
+        ctx, pg, errs, stacks, up = await self.paint_open(b, gid)
+        ns = dict(globals())
+        try:
+            if not up:
+                raise RuntimeError(f"the game did not open: {(stacks or errs)[:1]}")
+            exec(compile(open(mod, encoding="utf-8").read(), mod, "exec"), ns)
+            await ns["run"](self, b, pg, G)
+        except Exception as e:
+            self.add(G, f"module_{gid}", False, f"tools/kits/{G}/{gid}.py raised: {str(e)[:200]}")
+        await ctx.close()
+
+    async def p49g(self, b): await self.paint_group(b, "p49g")
+    async def p50(self, b): await self.paint_group(b, "p50")
+    async def p51(self, b): await self.paint_group(b, "p51")
+    async def p52(self, b): await self.paint_group(b, "p52")
+    async def p53(self, b): await self.paint_group(b, "p53")
+    async def p54(self, b): await self.paint_group(b, "p54")
+
     async def p40(self, b): await self.land_group(b, "p40")
     async def p41(self, b): await self.land_group(b, "p41")
     async def p42(self, b): await self.land_group(b, "p42")
@@ -3838,7 +4019,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
                 self.add("info", "dump_world", None, f"Level I world saved to {self.args.dump_world}")
             core = [self.check_data, self.check_balance, self.check_map, self.check_play,
                     self.check_reveal_text, self.check_layout_se, self.check_builtin_art]
-            phases = {"p0": self.p0, "p1": self.p1, "p2": self.p2, "p3": self.p3, "p4": self.p4, "p5": self.p5, "p6": self.p6, "p7": self.p7, "p9": self.p9, "p11": self.p11, "p13": self.p13, "p15": self.p15, "p16": self.p16, "p18": self.p18, "p19": self.p19, "p20": self.p20, "p21": self.p21, "p22": self.p22, "p23": self.p23, "p24": self.p24, "p25": self.p25, "p26": self.p26, "p28": self.p28, "addendum": self.addendum, "p29": self.p29, "p30": self.p30, "p31": self.p31, "p32": self.p32, "p33": self.p33, "p34": self.p34, "p35": self.p35, "p36": self.p36, "p38": self.p38, "p39": self.p39, "p40": self.p40, "p41": self.p41, "p42": self.p42, "p43": self.p43, "p44": self.p44, "p45": self.p45, "p47": self.p47, "p49": self.p49}
+            phases = {"p0": self.p0, "p1": self.p1, "p2": self.p2, "p3": self.p3, "p4": self.p4, "p5": self.p5, "p6": self.p6, "p7": self.p7, "p9": self.p9, "p11": self.p11, "p13": self.p13, "p15": self.p15, "p16": self.p16, "p18": self.p18, "p19": self.p19, "p20": self.p20, "p21": self.p21, "p22": self.p22, "p23": self.p23, "p24": self.p24, "p25": self.p25, "p26": self.p26, "p28": self.p28, "addendum": self.addendum, "p29": self.p29, "p30": self.p30, "p31": self.p31, "p32": self.p32, "p33": self.p33, "p34": self.p34, "p35": self.p35, "p36": self.p36, "p38": self.p38, "p39": self.p39, "p40": self.p40, "p41": self.p41, "p42": self.p42, "p43": self.p43, "p44": self.p44, "p45": self.p45, "p47": self.p47, "p49": self.p49, "p49g": self.p49g, "p50": self.p50, "p51": self.p51, "p52": self.p52, "p53": self.p53, "p54": self.p54}
             for fn in core:
                 if want and fn.__name__.replace("check_", "") not in want and "core" not in want:
                     continue
