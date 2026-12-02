@@ -43,4 +43,4 @@ Row 2 faces LEFT (stands on the right rock, anchor .5,1):
 A broad golden bridge between two sea cliffs at sunset, two small figures walking along it (one with a hood, one older with a beard), warm sky, glittering sea. Same two pillars as the back painting if it is easy.
 
 ## 5. Constants the lead changes when the art arrives
-`ART` (back, near, creatures `cr`, props `pr`, aristotle `ar`, plate), `R` (atlas rects: creatures and props), `AR` (Aristotle cell rects), `BEAM_Y` (470), `BEAM_X0/X1` (64, 306), `W_X0/W_X1` (Wanderer start/end x: 84, 294), `ARI` (34, 470), `ITEM` (332, 470), `ICON` (330, 410), `LROCK/RROCK` (72/290, 590), `HORIZON` (340), `COVER`.
+`ART` (back, near, creatures `cr`, props `pr`, aristotle `ar`, plate), `R` (atlas rects: creatures and props), `AR` (Aristotle cell rects), `BEAM_Y` (470), `BEAM_X0/X1` (64, 306), `W_X0/W_X1` (Wanderer start/end x: 84, 294), `ARI` (34, 470), `ITEM` (332, 470), `ICON` (330, 408), `LROCK/RROCK` (72/290, 590), `HORIZON` (340), `COVER`.

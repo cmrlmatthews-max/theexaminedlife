@@ -12,9 +12,9 @@ async def run(kit, b, pg, G):
     # 1. the defining rule: only the matching tool grows a plant; the urn and the frame always cost steps
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
       let s=L.mk(0);quiet(s);give(s,0,'water');press(s,'prune');o.wrongStep=s.plants[0].step;o.wrongOver=s.over;press(s,'shade');press(s,'water');o.rightStep=s.plants[0].step;o.signGone=s.plants[0].sg.length;
-      s=L.mk(0);quiet(s);s.plants[0].step=4;L.key(s,'aTap');o.aNone=s.floods;L.key(s,'bTap');L.key(s,'aTap');o.aFlood=s.floods;s=L.mk(0);quiet(s);s.plants[0].step=4;L.tap(s,70,500);o.urnStep=s.plants[0].step;o.floods=s.floods;o.urnRest=s.rest;
+      s=L.mk(0);quiet(s);s.plants[0].step=4;L.key(s,'aTap');o.aNone=s.floods;L.key(s,'bTap');L.key(s,'aTap');o.aFlood=s.floods;s=L.mk(0);quiet(s);s.plants[0].step=4;L.tap(s,52,500);o.urnStep=s.plants[0].step;o.floods=s.floods;o.urnRest=s.rest;
       s=L.mk(1);quiet(s);s.plants[0].step=4;s.shoots[1].on=true;s.shoots[1].g=1;s.frame={t:0,slot:1};const tp=g.LAY;
-      const sl=[-30,6],tipx=180+sl[0]+Math.sin(-18*Math.PI/180)*128*.85,tipy=556+sl[1]-Math.cos(18*Math.PI/180)*128*.85;L.tap(s,tipx,tipy);o.frStep=s.plants[0].step;o.forced=s.forced;o.frameGone=s.frame===null;
+      const tp2=g.LAY.strayTip(s,1);L.tap(s,tp2.x,tp2.y);o.frStep=s.plants[0].step;o.forced=s.forced;o.frameGone=s.frame===null;
       s=L.mk(1);quiet(s);L.run(s,2);s.frT=0;L.run(s,.3);s.plants[0].step=4;const fl=!!s.frame;press(s,'prune');o.shears=[fl,s.forced,s.over,s.plants[0].step,s.frame===null];
       s=L.mk(1);quiet(s);L.run(s,2);s.frT=0;L.run(s,.3);give(s,0,'prune');s.plants[0].step=4;press(s,'prune');o.leafFirst=[s.forced,s.plants[0].step];
       startMiniLoop();return o})()""")
@@ -67,7 +67,7 @@ async def run(kit, b, pg, G):
     kit.add(G, "rose_pace", all(50 <= x <= 70 for x in r), f"paced stage times (s): {r} (want 50-70)")
     # 11. every path drawn once: urn flood, tipped urn, frame cut, wrong tool, puddle + droop, stool, fade, bloom, outros, win/bloom view
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const e={};const note=(n,s)=>{const x=view(s);if(x)e[n]=x};
-      let s=L.mk(0);quiet(s);s.plants[0].step=3;L.tap(s,70,500);L.run(s,.4);note('urn',s);s=L.mk(0);quiet(s);L.key(s,'bTap');note('cur',s);L.key(s,'aTap');L.run(s,.5);note('aurn',s);L.run(s,2);note('urn2',s);
+      let s=L.mk(0);quiet(s);s.plants[0].step=3;L.tap(s,52,500);L.run(s,.4);note('urn',s);s=L.mk(0);quiet(s);L.key(s,'bTap');note('cur',s);L.key(s,'aTap');L.run(s,.5);note('aurn',s);L.run(s,2);note('urn2',s);
       s=L.mk(0);quiet(s);give(s,0,'water');L.key(s,'lTap');L.run(s,.3);note('water',s);press(s,'water');note('water2',s);press(s,'shade');note('nope',s);L.key(s,'dTap');L.run(s,.8);note('sit',s);L.run(s,3);note('sit2',s);
       s=L.mk(0);quiet(s);give(s,0,'prune');L.run(s,4.6);note('fade',s);s=L.mk(0);quiet(s);s.plants[0].step=7;give(s,0,'shade');press(s,'shade');note('bloom0',s);L.run(s,1);note('purse1',s);L.run(s,1.3);note('stage1',s);
       s=L.mk(1);quiet(s);L.run(s,2);s.frT=0;L.run(s,.4);note('frame',s);press(s,'prune');note('cut',s);L.run(s,.3);note('cut1',s);L.run(s,2);note('cut2',s);L.key(s,'bTap');note('kbd',s);s.plants[0].step=9;give(s,0,'prune',-1);give(s,0,'water',1);press(s,'prune');press(s,'water');note('bloom1',s);L.run(s,1.5);note('rose',s);

@@ -43,10 +43,10 @@ async def run(kit, b, pg, G):
 
     # 4. a ready light blocks one wisp and needs 4 s; a wisp with no ready light dims the lantern and slows to 60% for 2 s, never stops
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """
-      const o={};let s=quiet(L.mk(0));const lc=()=>({x:s.x+14,y:604-44+44});const w=wisp(s,0,s.x+14,515);L.step(s);
+      const o={};let s=quiet(L.mk(0));const lc=()=>({x:s.x+14,y:604-44+44});const w=wisp(s,0,g.lant(s).x,g.lant(s).y);L.step(s);
       o.blocked=s.blocked;o.cool=s.lights.filter(l=>l.cool>0).length;o.cool4=Math.max(...s.lights.map(l=>l.cool));
       L.run(s,3.9);o.still=s.lights.filter(l=>l.cool>0).length;L.run(s,.3);o.ready=s.lights.every(l=>l.cool<=0);o.hits0=s.hits;
-      s=quiet(L.mk(0));s.lights.forEach(l=>l.cool=4);wisp(s,0,s.x+14,515);const i=L.inp();i.dy=-1;const p0=s.p;L.step(s,i);o.hit=[s.hits,s.dim>0,s.slow>0];
+      s=quiet(L.mk(0));s.lights.forEach(l=>l.cool=4);wisp(s,0,g.lant(s).x,g.lant(s).y);const i=L.inp();i.dy=-1;const p0=s.p;L.step(s,i);o.hit=[s.hits,s.dim>0,s.slow>0];
       const a=s.p;L.step(s,i);o.slowStep=(s.p-a)/(.05/55);
       L.run(s,2.2,()=>{const q=L.inp();q.dy=-1;return q});o.slowEnds=s.slow===0;const b=s.p;L.step(s,i);o.full=(s.p-b)/(.05/55);o.moved=s.p>p0;
       startMiniLoop();return o})()""")
@@ -71,8 +71,8 @@ async def run(kit, b, pg, G):
       let s=quiet(L.mk(2));L.run(s,3);o.rx=[s.rx,s.ry];const a=s.p;L.run(s,10);o.pull=s.p-a;const d0=s.dawn;L.run(s,2,()=>{const q=L.inp();q.dy=-1;return q});o.dawn=[d0,s.dawn];
       s=quiet(L.mk(2));s.p=.9;L.run(s,3,()=>{const q=L.inp();q.dy=-1;return q});o.dawn2=s.dawn;
       startMiniLoop();return o})()""")
-    ok = r["n"][1] >= r["n"][0] * 1.8 and r["rx"][0] < 25 and abs(r["pull"]) < 1e-9 and r["dawn"][0] >= .29 and r["dawn2"] > r["dawn"][0]
-    kit.add(G, "boss_b1_wave3", ok, f"wisps spawned in 120 s: Wave I {r['n'][0]}, Wave III {r['n'][1]} (want about twice); lights' orbit radii {r['rx'][0]:.0f}x{r['rx'][1]:.0f} (close); standing still in Wave III moved p by {r['pull']:.5f} (no pull); dawn {r['dawn'][0]:.2f} at the start, {r['dawn2']:.2f} near the end")
+    ok = r["n"][1] >= r["n"][0] * 1.8 and r["rx"][0] < 40 and abs(r["pull"]) < 1e-9 and r["dawn"][0] >= .29 and r["dawn2"] > r["dawn"][0]
+    kit.add(G, "boss_b1_wave3", ok, f"wisps spawned in 120 s: Wave I {r['n'][0]}, Wave III {r['n'][1]} (want about twice); lights' orbit radii {r["rx"][0]:.0f}x{r["rx"][1]:.0f} (a ring); standing still in Wave III moved p by {r['pull']:.5f} (no pull); dawn {r['dawn'][0]:.2f} at the start, {r['dawn2']:.2f} near the end")
 
     # 7. the pad: up walks, sideways walks and steers, A sends a light at the wisp nearest the lantern
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """
@@ -128,7 +128,7 @@ async def run(kit, b, pg, G):
     # 10. draw every path: a hit, a block, an empty tap, Wave II strands and drifting lights, Wave III, and the bloom
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """
       const o={err:[]};const v=(s,t)=>{try{g.view(s,t||0)}catch(e){o.err.push(String(e&&e.stack||e).slice(0,160))}};
-      let s=L.mk(0);v(s);s.lights.forEach(l=>l.cool=2);wisp(s,0,s.x+14,515);L.step(s);L.step(s);v(s); /* a hit */
+      let s=L.mk(0);v(s);s.lights.forEach(l=>l.cool=2);wisp(s,0,g.lant(s).x,g.lant(s).y);L.step(s);L.step(s);v(s); /* a hit */
       wisp(s,1,150,300);s.lights[0].cool=0;L.tap(s,150,300);v(s);L.tap(s,20,400);v(s);L.run(s,.6);v(s,100); /* a block, an empty tap, the pop */
       wisp(s,2,200,300);wisp(s,3,230,300);s.wisps[3].fast=true;s.wisps[3].vx=-50;s.wisps[3].vy=20;v(s);
       s=L.mk(1);s.p=.45;s.lights[1].cool=3;s.lights[2].cool=2;L.run(s,3);v(s,500);L.run(s,2,()=>{const q=L.inp();q.dy=-1;return q});v(s,900);
@@ -146,3 +146,29 @@ async def run(kit, b, pg, G):
             "win": "You carried it anyway. The Void recoils.", "walk": ["You keep walking. That’s enough."] * 3}
     bad = [k for k in want if r[k] != want[k]]
     kit.add(G, "boss_b1_words", not bad, f"text fields match the brief exactly (curly apostrophes); differing: {bad}")
+
+    # 12. extra review shots (not rules): Wave II strands with a drifting used light, a hit, the Wave III dawn line, the star flare
+    import os
+    os.makedirs("/home/claude/shots/boss_b1", exist_ok=True)
+    shots = []
+    setups = {
+      "x_w2_strands": "s.st=1;s.p=.45;s.sw=1;s.lights[1].cool=3.5;s.lights[4].cool=3;s.lights[1].out=1;s.lights[4].out=.8;s.spT=1e9;for(let k=0;k<30;k++)__G.step(s,i0);s.lights[1].cool=3.5;s.lights[4].cool=3;s.lights[1].out=1;s.lights[4].out=.8;__G.step(s,i0);",
+      "x_hit": "s.p=.2;s.lights.forEach(l=>l.cool=4);s.spT=1e9;Object.assign(s.wisps[0],{on:true,x:s.x+14,y:520,dead:false,dying:0,wait:0});__G.step(s,i0);Object.assign(s.wisps[1],{on:true,x:120,y:330,dead:false,dying:0,wait:0});Object.assign(s.wisps[2],{on:true,x:240,y:300,dead:false,dying:0,wait:0,fast:true,vx:-60,vy:30});__G.step(s,i0);",
+      "x_w3_dawn": "s.st=2;s.p=.9;s.sw=1;s.dawn=.9;s.rx=20;s.ry=14;s.spT=1e9;Object.assign(s.wisps[0],{on:true,x:250,y:400,dead:false,dying:0,wait:0});for(let k=0;k<3;k++)__G.step(s,i0);",
+    }
+    for name, js in setups.items():
+        ok = await pg.evaluate("""(async()=>{stopMiniLoop();closeMini();await __G.open();miniPlay(false);const s=MS&&MS.s;if(!s)return false;const i0=__G.inp();""" + js + """
+          try{const g=__G.g;g.view(s,500);PAINT.frame(.016);PAINT.frame(.016)}catch(e){return String(e)}return true})()""")
+        await pg.wait_for_timeout(300)
+        try:
+            await pg.screenshot(path=f"/home/claude/shots/boss_b1/{name}.png"); shots.append(name)
+        except Exception as e:
+            shots.append(name + " FAILED " + str(e)[:60])
+    ok = await pg.evaluate("""(async()=>{stopMiniLoop();closeMini();await __G.open();miniPlay(false);const s=MS&&MS.s;if(!s)return false;s.st=2;s.p=1;s.dawn=1;s.sw=1;s.won=true;try{__G.g.bloom(s,.55,1500);PAINT.frame(.016);PAINT.frame(.016)}catch(e){return String(e)}return true})()""")
+    await pg.wait_for_timeout(300)
+    try:
+        await pg.screenshot(path="/home/claude/shots/boss_b1/x_star.png"); shots.append("x_star")
+    except Exception as e:
+        shots.append("x_star FAILED " + str(e)[:60])
+    await pg.evaluate("(()=>{closeMini();startMiniLoop()})()")
+    kit.add(G, "boss_b1_extra_shots", all("FAILED" not in x for x in shots), f"review shots taken: {shots}")

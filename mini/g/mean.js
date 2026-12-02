@@ -1,7 +1,7 @@
 /* The Golden Mean (mean): Aristotle, Level II. Brief C.9 of examined-life-build-plan-6.md (take-over run, December 2026).
    Fixed camera (180,390), tight cover 468 x 832 (art/FRAMES-l1.md). Side view: the Wanderer walks left to right along a beam over the sea.
    Rules: hold left or right (lower half of the screen, pad, arrows) to lean (-1..1). He moves forward only while the lean is over the gold band, else he pauses.
-   A creature on each side winds up (0.8 s) and shoves (0.9 s) the lean toward its side. Time in the gold builds Habit (full at 42 s): wider band, shoves at 35%.
+   A creature on each side winds up (0.8 s) and shoves (0.9 s) the lean toward its side. Time in the gold builds Habit (full at 123 s of gold: it grows through all three stages and is full shortly before the big moment): wider band, shoves at 35%.
    A hold has to last .2 s to steer with full force, so tapping only wobbles the needle (mash guard).
    Stage I: wolf and fire spirit, band drawn, centred, half-width .40. Stage II: chest and spendthrift, band .24, off-centre, NOT drawn (the beam hums under him).
    Stage III: mouse and peacock, band .22; three situations move the band (0.6 s glide) and change the shoves; last stretch: both shove at once, golden bridge.
@@ -17,15 +17,15 @@ const ROCK=[[72,590],[290,590]]; /* feet of the left and right creature (left ro
 const HORIZON=340,SUN=[290,150]; /* sea horizon y and sun glow (stand-in painting) */
 const DIAL=[180,152,62]; /* lean dial: centre x, y, radius (upper half circle) */
 const PILL=[60,176,240,36]; /* situation pill: x, y, w, h */
-const SPEED=[4.8,4.6,4.8]; /* forward units per second over the gold, by stage */
+const SPEED=[4.5,4.4,4.5]; /* forward units per second over the gold, by stage */
 const HW0=[.40,.24,.22]; /* band half-width by stage */
-const SHOVE_S=[1.4,1.15,1.3]; /* total lean a full shove gives, by stage (before Habit and the situation weight) */
-const LEANV=1.6,HOLDT=.2,DECAY=.2,LEANMAX=1; /* lean speed per second of full hold, seconds of hold for full force (mash guard), recentring per second */
+const SHOVE_S=[.6,.5,.7]; /* total lean a full shove gives, by stage (before Habit and the situation weight) */
+const LEANV=1.5,HOLDT=.2,DECAY=.05,LEANMAX=1; /* lean speed per second of full hold, seconds of hold for full force (mash guard), recentring per second */
 const WIND=.8,SHOVE=.9,GAP0=1.8,GAPR=1.2,FIRST=2.2; /* wind-up s, shove s, gap between shoves s (min + random), first wind-up after a stage opens */
-const HABIT_T=42,HABIT_W=.4,HABIT_SH=.65; /* seconds in the gold for full Habit; band widens by up to 40%; shoves lose up to 65% */
-const GFLOOR=[0,14,30]; /* gold seconds a stage counts at least (a world start in Stage II or III is practice) */
+const HABIT_T=123,HABIT_W=.4,HABIT_SH=.65; /* seconds in the gold for full Habit; band widens by up to 40%; shoves lose up to 65% */
+const GFLOOR=[0,47,94]; /* gold seconds a stage counts at least (a world start in Stage II or III is practice) */
 const SIT_P=[.18,.42,.64],BIG_P=.80; /* Stage III: progress of the three situations; progress where both creatures shove at once */
-const SIT=[{c:.28,w:[1.35,.55],t:"A friend needs comfort.",ic:"icon-comfort"},{c:-.30,w:[.55,1.35],t:"Friends are joking.",ic:"icon-joke"},{c:-.12,w:[1,1],t:"A teacher asks.",ic:"icon-teacher"}]; /* band centre, weights (left, right), pill, icon */
+const SIT=[{c:-.28,w:[.55,1.35],t:"A friend needs comfort.",ic:"icon-comfort"},{c:.30,w:[1.35,.55],t:"Friends are joking.",ic:"icon-joke"},{c:-.12,w:[1,1],t:"A teacher asks.",ic:"icon-teacher"}]; /* band centre, weights (left, right), pill, icon */
 const GLIDE=.6,PILL_T=4.5,OUTRO=[2.2,2.2,3]; /* band glide s, pill seconds, outro length by stage */
 const HALF=390,TRYT=6; /* a touch below this y leans; seconds outside in one go that count as a try (Walk on) */
 const KIND=[["wolf","fire"],["chest","spend"],["mouse","peacock"]],ITEMS=["scroll","tablet","marker"]; /* creature pair and artifact sprite by stage */
@@ -44,12 +44,13 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.mn_lean){Object.ass
   mn_lean:()=>aTone(AN(2),.06,{v:.025,type:"triangle",lp:1500}), /* a hold starts: the needle moves, the dial pulses */
   mn_wind:()=>{aNoise(.8,{type:"bandpass",f:400,to:1500,q:.8,a:.5,v:.035});aTone(AN(-5),.8,{to:AN(2),v:.022,type:"triangle",lp:1200})}, /* wind-up: rising rustle, the creature glows */
   mn_shove:()=>{aTone(AN(-24),.22,{to:AN(-31),v:.07,type:"triangle",lp:520});aNoise(.25,{type:"lowpass",f:700,to:220,q:.4,a:.01,v:.05})}, /* shove: thump, dust at the feet */
-  mn_gold:()=>aTone(AN(0),.5,{v:.03,lp:1400}), /* he reaches the gold: soft hum, the beam glows under his feet */
+  mn_gold:()=>aTone(AN(0),.5,{v:.03,lp:1400}),
+  mn_hum:()=>aTone(AN(-12),.7,{v:.016,lp:700,a:.15}), /* over the gold: a low soft hum, repeated while he stays on it */ /* he reaches the gold: soft hum, the beam glows under his feet */
   mn_hab:()=>aArp([12,19],.1,{d:.7,v:.03,lp:3200}), /* Habit grows: chime, band edges brighten */
   mn_glide:()=>{aTone(AN(14),.5,{to:AN(21),v:.03,lp:3600});aTone(AN(21),.6,{v:.018,lp:3600,at:.12})}, /* the band moves: glass slide, the gold glides */
   mn_item:()=>aArp([7,12,16],.08,{d:.8,v:.045,lp:3000}), /* the artifact rises to him */
   mn_bridge:()=>aArp([0,4,7,12],.07,{d:1.8,v:.05,lp:2400})}); /* the golden bridge: warm chord, gold spreads */
-  if(typeof GAP!=="undefined"){GAP.mn_lean=.18;GAP.mn_gold=.9;GAP.mn_wind=.5;GAP.mn_shove=.5;GAP.mn_glide=.8;GAP.mn_hab=1.2}}
+  if(typeof GAP!=="undefined"){GAP.mn_lean=.18;GAP.mn_gold=.9;GAP.mn_hum=.5;GAP.mn_wind=.5;GAP.mn_shove=.5;GAP.mn_glide=.8;GAP.mn_hab=1.2}}
 
 /* ---------- rules ---------- */
 const rnd=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647};
@@ -99,9 +100,9 @@ PAINT.game({id:"mean",who:"aristotle",land:"l2",title:"The Golden Mean",
   lines:[null,"Generosity has a middle too. It isn’t halfway. It’s what’s right for you.","Now tell the truth about yourself. Not smaller, not bigger."],
   win:"Feel how much easier it got? That’s habit. You didn’t find courage. You built it.",
   walk:["Take the scroll. Practice a little every day.","Take the tablet. I taught a young prince on one just like it.","Take the marker. My students and I did our best thinking walking."],
-  fl:["You crossed the beam.","You stayed over the middle most of the way.","You held the middle through every shove, and it came to feel easy."],
+  fl:["You crossed the beam.","You stayed over the gold most of the way.","You held the gold through every shove, and it came to feel easy."],
   flNext:["Meet each shove with a steady hold, a little before it lands.","Hold, don’t tap. A steady lean finds the gold."],
-  pad:true,ab:true,bloomT:3.5,art:ART,
+  pad:true,ab:false,bloomT:3.2,art:ART,
   init(s){Object.assign(s,{off:0,gold:0,seed:7919,fx:[],aim:0});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;
@@ -114,7 +115,7 @@ PAINT.game({id:"mean",who:"aristotle",land:"l2",title:"The Golden Mean",
     stepCreatures(s,dt);
     /* forward only over the gold; outside it he pauses (never back, never falls) */
     const ing=Math.abs(s.lean-s.c)<=halfW(s);s.ing=ing;
-    if(ing){s.x=Math.min(W_X1,s.x+SPEED[s.st]*dt);s.gold+=dt;s.offRun=0;s.tried=false;if(!s.wasIn){snd("gold");s.fx.push(["gold",0,0])}
+    if(ing){s.x=Math.min(W_X1,s.x+SPEED[s.st]*dt);s.gold+=dt;s.offRun=0;s.tried=false;if(!s.wasIn){snd("gold");s.fx.push(["gold",0,0]);s.humT=0}else{s.humT+=dt;if(s.humT>=.6){s.humT-=.6;snd("hum")}}
       const n=Math.floor(s.gold/10);if(n>s.chimeN){s.chimeN=n;if(s.gold<=HABIT_T+10){snd("hab");s.fx.push(["hab",0,0])}}}
     else{s.off+=dt;s.offRun+=dt;if(s.offRun>=TRYT&&!s.tried){s.tried=true;if(typeof miniTry==="function")miniTry()}}
     s.wasIn=ing;
@@ -231,7 +232,7 @@ function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.b
   if(s.st===2){O.ics=["icon-comfort","icon-joke","icon-teacher"];O.icTex=O.ics.map(n=>tex(V,n));O.icon=P.sprite(O.icTex[0],{x:ICON[0],y:ICON[1],w:56,h:56,parent:P.world,z:41,alpha:0});O.icon.texKey="";V.ext.push(O.icon);O.cl2=P.light({r:50,color:GOLD,intensity:0});V.ext.push(O.cl2)}
   else{O.icon=null;O.cl2={set(){}}}}
 function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r?P.frameTex(RK[n]||"cr",r):null;if(!T)T=fbTex(n);return V.T[n]=T}
-/* bloom 3.5 s: the beam widens into a broad golden bridge, the Wanderer strolls across, the creatures fade into mist, Aristotle walks beside him.
+/* bloom 3.2 s: the beam widens into a broad golden bridge, the Wanderer strolls across, the creatures fade into mist, Aristotle walks beside him.
    2 lanterns add light shafts, 3 add gold motes. In the last second the plate fades in and holds. */
 function bloomView(s,V,k){const O=V.o,fl=s._fl||1,rm=P.rm||!!s.rm;
   if(!V.bl){V.bl={g:new PIXI.Graphics(),lights:[0,1,2].map(()=>P.light({r:50,color:GOLD,intensity:0}))};V.bl.g.blendMode="add";V.bl.g.zIndex=9;P.world.addChild(V.bl.g);

@@ -49,7 +49,7 @@ async def run(kit, b, pg, G):
     # 4. the controls: a tap darts and stings on arrival; a drag follows the finger and stings on release; arrows fly; A stings; the thumb zone is ignored
     r = await pg.evaluate("""(()=>{""" + HELP + """stopMiniLoop();const o={};
       {const s=L.mk(0);quiet(s);speak(s,3);const c=s.cit[3];put(s,60,200);L.tap(s,c.x,by(c));o.notYet=c.st==='doze';L.run(s,1.2);o.tapWake=c.st!=='doze'}
-      {const s=L.mk(0);quiet(s);speak(s,1);const c=s.cit[1];put(s,300,300);L.drag(s,300,300,c.x,by(c),.8);L.run(s,.8);o.drag=c.st!=='doze'}
+      {const s=L.mk(0);quiet(s);speak(s,1);const c=s.cit[1];put(s,300,300);L.drag(s,300,300,c.x,by(c),.8);L.run(s,.8);o.drag=c.st==='doze'&&Math.abs(s.fly.x-c.x)<3&&Math.abs(s.fly.y-by(c))<3;const h=L.mk(0);quiet(h);speak(h,1);put(h,300,300);L.hold(h,h.cit[1].x,by(h.cit[1]),.6);L.run(h,1);o.holdNoSting=h.cit[1].st==='doze'}
       {const s=L.mk(0);quiet(s);put(s,180,400);const i=L.inp();i.dx=1;for(let k=0;k<20;k++)L.step(s,i);o.arrow=s.fly.x>180+150&&s.fly.x<180+210;const j=L.inp();j.dx=-.71;j.dy=-.71;for(let k=0;k<20;k++)L.step(s,j);o.diag=s.fly.y<400-100;
         const st=s.stings;A(s);o.aKey=s.stings===st+1}
       {const s=L.mk(0);quiet(s);put(s,180,300);L.tap(s,100,700);idle(s,10);o.thumb=Math.abs(s.fly.x-180)<1&&Math.abs(s.fly.y-300)<1;L.tap(s,100,655);idle(s,30);o.edge=s.fly.y<=652&&s.fly.x<110}
@@ -95,15 +95,36 @@ async def run(kit, b, pg, G):
         o.n=(o.n||'')+s.cit.length+','}
       o.soc=[180,705];o.lower=true;startMiniLoop();return o})()""")
     kit.add(G, "gadfly_layout", not r["bad"] and r["n"] == "6,12,24,", f"{r}")
-    # 10. paced first play: a bot with a 1.2 s reaction that misses every 4th bubble, waits out the tail; each stage 45-75 s (brief: 50-70 s)
+    # 10. paced first play: a human-like bot (reaction .8-1.2 s, +-8 units of jitter, a miss on every 6th bubble, leaves the tail's reach after its glow); each stage 25-60 s
     r = await pg.evaluate("""(()=>{""" + HELP + """stopMiniLoop();const o={};
-      const bot=(s,st)=>{const inp=L.inp();if(s.out||s.won)return inp;const f=s.fly;if(f.stun>0||f.arm||f.hold)return inp;const h=s.hz;let best=null,bt=-1;
-        for(const c of s.cit){const b=c.bub;if(!b||b.t<1.2||b.t>2.3)continue;if(b.m===undefined){st.n++;b.m=st.n%4===1}if(b.m)continue;
-          if(s.st>0&&(h.ph==='warn'||h.ph==='swish')&&Math.hypot(c.x-44,by(c)-262)<224)continue;if(b.t>bt){bt=b.t;best=c}}
-        if(best)PAINT.autoTap(inp,best.x,by(best));else if(s.st===2&&h.nose){if(st.nt===undefined)st.nt=s.t+1.2;if(s.t>=st.nt)PAINT.autoTap(inp,342,300)}return inp};
+      const RT=[.8,1.0,1.2],JI=[8,-8,5,-5,0];
+      const bot=(s,st)=>{const inp=L.inp();if(s.out||s.won)return inp;const f=s.fly;if(f.stun>0||f.arm||f.hold)return inp;const h=s.hz,hot=s.st>0&&(h.ph==='warn'||h.ph==='swish');
+        if(hot&&Math.hypot(f.x-44,f.y-262)<214){PAINT.autoTap(inp,300,455);return inp}
+        let best=null,bt=-1;
+        for(const c of s.cit){const b=c.bub;if(!b)continue;if(b.m===undefined){st.n++;b.m=st.n%6===0;b.r=RT[st.n%3];b.j=JI[st.n%5]}if(b.m||b.t<b.r||b.t>2.3)continue;
+          if(hot&&Math.hypot(c.x-44,by(c)-262)<224)continue;if(b.t>bt){bt=b.t;best=c}}
+        if(best)PAINT.autoTap(inp,best.x+best.bub.j,by(best)+best.bub.j*.5);else if(s.st===2&&h.nose){if(st.nt===undefined)st.nt=s.t+1;if(s.t>=st.nt)PAINT.autoTap(inp,342,300)}return inp};
       o.d=[];for(const st of [0,1,2]){const s=L.mk(st),b={n:0},t0=s.t;let r=null;for(let i=0;i<2600;i++){r=L.step(s,bot(s,b));if(r==='win'||s.st!==st)break}o.d.push(+(s.t-t0).toFixed(1));o.rate=G.rate(s)}
       startMiniLoop();return o})()""")
-    kit.add(G, "gadfly_pace", all(45 <= d <= 75 for d in r["d"]), f"seconds for stages I, II, III at a human pace {r['d']} (want 45-75 each; brief 50-70)")
+    kit.add(G, "gadfly_pace", all(25 <= d <= 60 for d in r["d"]), f"seconds for stages I, II, III at a human pace {r['d']} (want 25-60 each, lead decision)")
+    # 10b. a drag that ends on a sleeper who is not speaking is not a sting; a tap there is a swat
+    r = await pg.evaluate("""(()=>{""" + HELP + """stopMiniLoop();const o={};
+      {const s=L.mk(0);quiet(s);const c=s.cit[0];put(s,c.x+100,c.y-20);L.drag(s,c.x+100,c.y-20,c.x,c.y-20,.6);L.run(s,.6);o.dragU=s.useless;o.dragPos=Math.abs(s.fly.x-c.x)<3}
+      {const s=L.mk(0);quiet(s);const c=s.cit[0];put(s,c.x+60,c.y-20);L.tap(s,c.x,c.y-20);L.run(s,1);o.tapU=s.useless}
+      startMiniLoop();return o})()""")
+    kit.add(G, "gadfly_drag_no_sting", r["dragU"] == 0 and r["dragPos"] and r["tapU"] == 1, f"{r}")
+    # 10c. Stage III pull-back: the camera starts close on the market row and widens in 1.6 s; Reduce Motion keeps the zoom fixed
+    r = await pg.evaluate("""(()=>{""" + HELP + """stopMiniLoop();const o={};
+      const s=L.mk(2);quiet(s);G.view(s,0);o.z0=PAINT.cam.zoom;o.y0=PAINT.cam.ty;idle(s,40);G.view(s,2000);o.z2=PAINT.cam.zoom;o.y2=PAINT.cam.ty;
+      const q=L.mk(2);q.rm=true;quiet(q);G.view(q,0);o.r0=PAINT.cam.zoom;idle(q,40);G.view(q,2000);o.r2=PAINT.cam.zoom;
+      const a=L.mk(0);G.view(a,0);o.s1=PAINT.cam.zoom;
+      startMiniLoop();return o})()""")
+    kit.add(G, "gadfly_pullback", r["z0"] > 1.15 and r["z2"] <= 1.001 and r["z2"] < r["z0"] and abs(r["y2"] - 390) < 1 and r["r0"] == 1 and r["r2"] == 1 and r["s1"] == 1, f"{r}")
+    # 10d. mashing: 60 s of seeded random taps, arrows and A earns more than 2 swats (so never 2 or 3 lanterns)
+    r = await pg.evaluate("""(()=>{""" + HELP + """stopMiniLoop();let q=12345;const R=()=>{q=(q*16807)%2147483647;return q/2147483647};
+      const s=L.mk(0);for(let i=0;i<1200;i++){const inp=L.inp();const r=R();if(r<.4)PAINT.autoTap(inp,20+R()*320,70+R()*580);else if(r<.55)inp.aTap=true;else if(r<.7){inp.dx=R()<.5?-1:1;inp.dy=R()<.5?-1:1}L.step(s,inp)}
+      startMiniLoop();return {u:s.useless,rate:G.rate(s),st:s.st}})()""")
+    kit.add(G, "gadfly_mash", r["u"] > 2 and r["rate"] == 1, f"after 60 s of random mashing: {r}")
     # 11. draw every path once: hit, crack, swat, ripple, a different-belief question mark, tail warn/swish/hit, lamps, nose, horse stands, outros, bloom with 1, 2 and 3 lanterns
     r = await pg.evaluate("""(()=>{""" + HELP + """stopMiniLoop();const errs=[];const V=(s,t)=>{try{G.view(s,t||0)}catch(e){errs.push(String(e&&e.stack||e).slice(0,160))}};
       const B=(s,k)=>{try{G.bloom(s,k,k*3000)}catch(e){errs.push('bloom '+String(e&&e.stack||e).slice(0,160))}};

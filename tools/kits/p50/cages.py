@@ -98,7 +98,7 @@ async def run(kit, b, pg, G):
     kit.add(G, "cages_views", not r["err"] and r["n"] >= 20, f"{r['n']} view calls on the off-auto paths, errors {r['err']}")
     # 14. Stage III: a freed person walks to the rope slot at once and waits; if the cage shuts again they walk back
     r = await pg.evaluate("(()=>{stopMiniLoop();" + HELP + """const o={};const s=L.mk(2);s.mask=G[2].full&~1;s.mask=0;s.mask|=1;for(let k=0;k<4;k++)s.cf[k]=s.mask>>k&1;L.run(s,2);L.g.view(s,0);
-      const c=s.V.o.crowd[15].c,sl=[76,630];o.at={x:c.x,y:c.y};o.near=Math.abs(c.x-sl[0])<4&&Math.abs(c.y-sl[1])<4;o.ph=s.ph;s.mask=0;L.run(s,2);L.g.view(s,0);const d=s.V.o.crowd[15].c;o.back=Math.hypot(d.x-G[2].pos[0].x,d.y-(G[2].pos[0].y+14))<30;o.wk=s.wk[0];
+      const c=s.V.o.crowd[15].c,sl=[76,600];o.at={x:c.x,y:c.y};o.near=Math.abs(c.x-sl[0])<4&&Math.abs(c.y-sl[1])<4;o.ph=s.ph;s.mask=0;L.run(s,2);L.g.view(s,0);const d=s.V.o.crowd[15].c;o.back=Math.hypot(d.x-G[2].pos[0].x,d.y-(G[2].pos[0].y+14))<30;o.wk=s.wk[0];
       startMiniLoop();return o})()""")
     kit.add(G, "cages_freed_walk", r["near"] and r["ph"] == 0 and r["back"], f"{r}")
     # 15. Beauvoir is drawn, visible and on screen in every stage
@@ -122,3 +122,14 @@ async def run(kit, b, pg, G):
         o['s'+(st+1)]=+(T0-t0).toFixed(1)}
       startMiniLoop();return o})()""")
     kit.add(G, "cages_pace", None, f"paced first play (3 s to think, preview, .8 s, one wrong turn per puzzle): Stage I {r['s1']} s, Stage II {r['s2']} s, Stage III {r['s3']} s (report only)")
+    # 19. review shots (info only): mid-pull with the gate partly open, and the open gate before the bloom
+    prep = "(()=>{stopMiniLoop();" + HELP + """const o={};window.__S=null;const show=(s)=>{for(let i=0;i<3;i++){L.g.view(s,0);PAINT.frame(.05)}PAINT.render();const c=document.querySelector('#mCard');if(c)c.style.display='none'};window.__show=show;
+      const s=L.mk(2);s.ph=1;s.crowd=19;s.mask=G[2].full;s.ph1T=3;for(let k=0;k<4;k++)s.wk[k]=1;L.hold(s,200,500,8.5);window.__S=s;o.g=s.g;o.j=s.j;show(s);return o})()"""
+    r = await pg.evaluate(prep)
+    await pg.wait_for_timeout(300)
+    await pg.screenshot(path="/home/claude/shots/cages/cages_pull.png")
+    r2 = await pg.evaluate("""(()=>{const L=__G,s=window.__S;for(let i=0;i<400&&!s.out;i++)L.hold(s,200,500,.5);L.run(s,3.3);window.__show(s);return {out:!!s.out,won:!!s.won}})()""")
+    await pg.wait_for_timeout(300)
+    await pg.screenshot(path="/home/claude/shots/cages/cages_gate.png")
+    await pg.evaluate("(()=>{const c=document.querySelector('#mCard');if(c)c.style.display='';startMiniLoop()})()")
+    kit.add(G, "cages_shots", None, f"mid-pull shot: gate at {r['g']:.2f}, {r['j']} joined; open-gate shot saved {r2}")

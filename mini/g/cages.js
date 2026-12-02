@@ -1,5 +1,5 @@
 /* Open Together (cages): Beauvoir, Level I. Plan 6, brief C.5 of examined-life-build-plan-6.md (Phase 50, painted).
-   Art: none yet (ART={}); every sprite is drawn in code (fbTex) and sized by the constants below. Fixed camera, tight cover (FRAMES-l1.md).
+   Art: see the ART map below; every sprite is drawn in code (fbTex) and sized by the constants below. Fixed camera, tight cover (FRAMES-l1.md).
    Rules: a key toggles its cage and every cage chained to it (open <-> shut). Tap a cage = preview (gold rings on every cage it turns, small lock
    marks for what each will become); tap it again = turn the key; tap bare ground = clear. A turn is ignored for .36 s after a turn (mash guard).
    Stage I: six cages in a ring (each key turns its cage and both ring neighbours), 3 random turns from all open; yours opens when all six are open; a book falls.
@@ -7,25 +7,27 @@
    Stage III: four cages + a gate lock (3 random turns), then hold the rope: alone the gate rises to 10%; each freed person (19 in all) joins every .35 s
    of holding and lifts the cap; letting go stops the gate, never lowers it. Lanterns: ex = turns beyond the fewest over the three puzzles; 0 = 3, <=4 = 2. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* no art yet: key -> "<md5>.<ext>" later (far, mid, play, near, atl, walk, folk, pull, bidle, bnod, plate) */
+const ART={back:"b3bf3704096f6afb9523a77861c559ce.webp",near:"2a767a62099a009ebe051a1390bc6b8d.webp",atl:"37b23eee0b851701c1b243009c8b7a88.webp",folk:"8d71803d8af648c046a650f2e2d8c565.webp",bv:"25baef4f85d5cce542acb7a87cbb1150.webp",
+  walk:"722a3398001272ffef27395bfcc9f0e9.webp",plate:"323924b03342a42000871a5f04d18eec.webp"}; /* back = far + mid + play in one; folk = 6 cells 80 x 130 (man, woman x stand, cheer, pull); bv = Beauvoir 3 cells 96 x 240 (idle, idle B, nod) */
 const COVER=[468,832,-54,-26]; /* tight cover: layer node w,h,x,y in units (FRAMES-l1.md) */
 /* atlas rects [x,y,w,h] in px on the props sheet "atl" (placeholders until the art lands); drawn at scale .5 (game size = rect / 2) */
-const R={"cage-shut":[2,2,112,128],"cage-open":[116,2,112,128],"mine-shut":[230,2,152,168],"mine-open":[384,2,152,168],tag:[538,2,168,84],
-  "gate-l":[2,172,140,320],"gate-r":[144,172,140,320],lock:[286,172,96,112],rope:[384,172,20,520],folk:[406,172,48,80],book:[456,172,44,36],keys:[502,172,72,72],
-  rosary:[576,172,60,60],bird:[638,172,56,40],glow:[696,172,128,128]};
+const R={"gate-l":[2,2,80,256],"gate-r":[84,2,80,256],"mine-open":[166,2,214,208],"mine-shut":[382,2,170,208],"cage-open":[554,2,131,144],"cage-shut":[687,2,94,144],tag:[783,2,168,122],
+  lock:[953,2,96,112],keys:[1051,2,80,80],bird:[1133,2,60,61],rosary:[1195,2,72,48],book:[1269,2,60,45],
+  rope:[0,0,20,520],glow:[0,0,128,128],folk:[0,0,70,112]}; /* the first twelve are rects on the props sheet "atl" (px, drawn at .5); rope, glow and the stand-in folk are code only (CODE) */
+const CODE={rope:1,glow:1,folk:1};
 const NAMES=["too loud","be pleasing","stay home","sit still","not for you","know your place"]; /* Stage I tags (text drawn in code on the blank tag) */
-const RC=[180,545],RR=[118,96]; /* Stage I ring centre and radii (ellipse), "yours" at the centre */
-const S2X=[70,180,290],S2Y=[460,545,630]; /* Stage II columns and rows of the nine cages */
-const POS3=[[64,462],[128,512],[232,512],[296,462],[180,352]]; /* Stage III: four cages, then the gate lock (node 4) */
+const RC=[180,523],RR=[118,96]; /* Stage I ring centre and radii (ellipse), "yours" at the centre */
+const S2X=[70,180,290],S2Y=[450,532,614]; /* Stage II columns and rows of the nine cages */
+const POS3=[[64,450],[128,495],[232,495],[296,450],[180,352]]; /* Stage III: four cages, then the gate lock (node 4) */
 const ADJ=[[[5,1],[0,2],[1,3],[2,4],[3,5],[4,0]], /* Stage I ring */
   [[1,3],[0,2,4,3],[1,5],[0,6,4,1],[1,3,5,7],[2,4,8,7],[3,7],[6,8,4,5],[5,7]], /* Stage II planar graph: grid plus diagonals 1-3 and 5-7 */
   [[1,3,4],[0,2],[1,3],[2,0,4],[0,3]]]; /* Stage III: ring of four, lock linked to cages 0 and 3 */
 const START=[3,5,3]; /* random turns from all open; the start is picked again until the search gives exactly this many fewest turns (or the graph's largest distance) */
 const VP=.1178; /* gate rise per second with the whole crowd on the rope: 5 s from the last join (g is about .41 then) */
-const HIT=30,THUMB=660,HINT_T=25,LOCK_T=.36,CAGE_W=56,CAGE_H=64,MINE=[76,84]; /* tap box half-size; thumb zone; hint wait s; key animation s; sprite sizes */
-const GATE=[110,250,250,410],GATE_C=[180,330],ROPE=[180,352,640],HERO_H=60,BV=[318,412,98]; /* gate box x0,y0,x1,y1; centre; rope x,top y,bottom y; hero height; Beauvoir x,feet y,height */
-const SLX=[26,52,78,104],SLY=[655,630,605],HOLD=[90,300,270,660]; /* crowd slots: x offsets from the rope (both sides) and row y; hold zone x0,y0,x1,y1 */
-const BOOK=[180,488,212,590],KEYS=[180,540],ROSARY=[150,416]; /* book start and rest, key ring, rosary */
+const HIT=30,THUMB=660,HINT_T=25,LOCK_T=.36,CAGE_W=47,CAGE_H=72,MINE=[85,104]; /* tap box half-size; thumb zone; hint wait s; key animation s; sprite sizes */
+const GATE=[140,262,220,390],GATE_C=[180,326],ROPE=[180,352,640],HERO_H=66,BV=[318,412,98]; /* gate box x0,y0,x1,y1; centre; rope x,top y,bottom y; hero height; Beauvoir x,feet y,height */
+const SLX=[26,52,78,104],SLY=[624,600,576],HOLD=[90,300,270,660]; /* crowd slots: x offsets from the rope (both sides) and row y; hold zone x0,y0,x1,y1 */
+const BOOK=[180,467,212,580],KEYS=[180,540],ROSARY=[130,372]; /* book start and rest, key ring, rosary */
 const CHEER=[40,80,120,160,200,240],CHEER_Y=412; /* Stage II: the six from Stage I stand by */
 const GOLD=0xF5C66A,LEAD=0x100B15,SLATE=0x4A5568,PLUM=0x8E3B5A,CRIM=0xB23A48;
 const TINTS=[0xE9B8C4,0xC9D2F0,0xF2DDA8,0xB8E0C8,0xE0C0F0,0xF0C8A8,0xC0E0F0,0xF0B8B8,0xD8E8B0];
@@ -132,7 +134,7 @@ PAINT.game({id:"cages",who:"beauvoir",land:"l1",title:"Open Together",
 
   /* ---------- view ---------- */
   build(s){const V={T:{},stg:null,bst:-1};s.V=V;
-    V.scene=P.scene({land:"l1",layers:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"play",depth:1},{key:"near",depth:1.35}],fallback:{sky:["#1c1430","#4a2a44"]}});
+    V.scene=P.scene({land:"l1",layers:P.tex("back")?[{key:"back",depth:.45},{key:"near",depth:1.35}]:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"play",depth:1},{key:"near",depth:1.35}],fallback:{sky:["#1c1430","#4a2a44"]}});
     V.lay={};for(const L of V.scene.layers){V.lay[L.key]=L;const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3];if(L.key==='near'&&L.fallback)n.alpha=0} /* the code near layer would hide the side cages */
     codeScenery(V);
     V.grade=P.grade&&P.grade("l1");P.vignette&&P.vignette({strength:.4});V.bloom=P.bloom&&P.bloom({strength:.4});
@@ -140,8 +142,7 @@ PAINT.game({id:"cages",who:"beauvoir",land:"l1",title:"Open Together",
     V.dust=P.particles&&P.particles("dust",{x:0,y:0,w:W,h:H,parent:P.over,rate:5});
     const art=!!P.tex("walk");
     V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:12,anchor:[.5,1],clips:{idle:[0,0]},style:{kind:"wanderer",height:HERO_H}},{x:RC[0],y:RC[1],scale:art?HERO_H/200:1});
-    const ba=!!P.tex("bidle");V.bv=P.frames({tex:"bidle",cols:6,rows:3,count:16,fps:5,anchor:[.5,.99],clips:{idle:[0,15]},style:{kind:"thinker",height:BV[2],palette:{cloak:"#5A2E48",skin:"#E3CDB4",trim:"#2A1F2E"}}},{x:BV[0],y:BV[1],scale:ba?BV[2]/200:1});V.bv.face(-1);
-    if(P.tex("bnod")){V.bv.nod=P.frames({tex:"bnod",cols:6,rows:2,count:12,fps:6.8,anchor:[.5,.99],clips:{nod:[0,11]},loop:false},{x:BV[0],y:BV[1],scale:BV[2]/200});V.bv.nod.c.visible=false;V.bv.nod.face(-1)}
+    const ba=!!P.tex("bv");V.bv=P.frames({tex:"bv",cols:3,rows:1,count:3,fps:.7,anchor:[.5,.975],clips:{idle:[0,1],nod:[2,2]}, style:{kind:"thinker",height:BV[2],palette:{cloak:"#5A2E48",skin:"#E3CDB4",trim:"#2A1F2E"}}},{x:BV[0],y:BV[1],scale:ba?.426:1});V.bv.face(-1);
     V.plate=P.sprite(P.tex("plate")||P.make("cg6-plate",90,195,paintPlate),{x:W/2,y:H/2,w:W,h:H,parent:P.ui,alpha:0,z:50});
     P.paperGrain&&P.paperGrain(.08);Object.assign(P.cam,{x:W/2,tx:W/2,y:H/2,ty:H/2,k:3});if(P.wash)P.wash("in",{dur:.6})},
   view(s,t){const V=s.V;if(!V)return;const rm=P.rm||!!s.rm;
@@ -155,29 +156,29 @@ PAINT.game({id:"cages",who:"beauvoir",land:"l1",title:"Open Together",
   release(){}});
 
 /* ---------- view helpers ---------- */
-function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r?P.frameTex("atl",r):null;if(!T)T=fbTex(n);return V.T[n]=T}
+function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r&&!CODE[n]?P.frameTex("atl",r):null;if(!T)T=fbTex(n);return V.T[n]=T}
 function spr(V,n,o){const r=R[n],sc=o.sc||1;return P.sprite(tex(V,n),{x:o.x,y:o.y,ax:o.ax,ay:o.ay,w:r[2]/2*sc,h:r[3]/2*sc,parent:o.parent,z:o.z,alpha:o.alpha,tint:o.tint,blend:o.blend})}
 /* a figure: the folk sheet when the art is there, else a tinted code sprite (one shared texture, so a crowd is one draw call) */
-function person(V,o){if(P.tex("folk")){const h=P.frames({tex:"folk",cols:6,rows:6,count:36,fps:9,anchor:[.5,.99],clips:{idle:[0,11],wait:[0,11],freed:[12,23],cheer:[24,35]}},{x:o.x,y:o.y,scale:.3,parent:o.parent});h.set({tint:o.tint});return h}
+function person(V,o){const wm=o.w?"_w":"_m";if(P.tex("folk")){const h=P.frames({tex:"folk",cols:6,rows:1,count:6,fps:1,anchor:[.5,.97],clips:{idle:[0,0],stand_m:[0,0],cheer_m:[1,1],pull_m:[2,2],stand_w:[3,3],cheer_w:[4,4],pull_w:[5,5]}},{x:o.x,y:o.y,scale:.5,parent:o.parent});h.set({tint:o.tint});h.pose=n=>h.play(n+wm);h.pose("stand");return h}
   const r=R.folk,sp=P.sprite(tex(V,"folk"),{x:o.x,y:o.y,ax:.5,ay:1,w:r[2]/2,h:r[3]/2,tint:o.tint,parent:o.parent}),bs=sp.scale.x;
-  return{c:sp,face(d){sp.scale.x=bs*(d<0?-1:1);return this},play(){return this},set(q){if(q.alpha!=null)sp.alpha=q.alpha;return this}}}
+  return{c:sp,face(d){sp.scale.x=bs*(d<0?-1:1);return this},play(){return this},pose(){return this},set(q){if(q.alpha!=null)sp.alpha=q.alpha;return this}}}
 const slot=i=>({x:RC0()+(i%2?-1:1)*SLX[(i>>1)%4],y:SLY[Math.min(2,(i>>3))]});
 const RC0=()=>ROPE[0];
 function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.bst=s.st;const C=V.stg=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;P.world.addChild(C);
   if(V.ext)for(const x of V.ext)try{x.destroy()}catch(e){}V.ext=[];const O=V.o={},g=G[s.st];
   O.chn=new PIXI.Graphics();O.chn.zIndex=0;C.addChild(O.chn);O.mk=new PIXI.Graphics();O.mk.zIndex=900;C.addChild(O.mk);O.th=new PIXI.Graphics();O.th.zIndex=890;O.th.blendMode="add";C.addChild(O.th);
-  V.hero.c.zIndex=600;V.bv.c.zIndex=BV[1];C.addChild(V.hero.c,V.bv.c);if(V.bv.nod){V.bv.nod.c.zIndex=BV[1];C.addChild(V.bv.nod.c)}
+  V.hero.c.zIndex=600;V.bv.c.zIndex=BV[1];C.addChild(V.hero.c,V.bv.c);
   O.cg=[];O.pp=[];
   for(let i=0;i<g.n;i++){const p=g.pos[i];if(s.st===2&&i===4){O.lock=spr(V,"lock",{x:p.x,y:p.y,parent:C,z:p.y});continue}
-    O.cg[i]=spr(V,"cage-shut",{x:p.x,y:p.y,parent:C,z:p.y});if(s.st<2){O.pp[i]=person(V,{x:p.x,y:p.y+14,parent:C,tint:TINTS[i%9]});V.ext.push(O.pp[i])}}
+    O.cg[i]=spr(V,"cage-shut",{x:p.x,y:p.y,parent:C,z:p.y});if(s.st<2){O.pp[i]=person(V,{x:p.x,y:p.y+24,parent:C,tint:TINTS[i%9],w:i%2});V.ext.push(O.pp[i])}}
   if(s.st===0){O.tg=[];O.tt=[];for(let i=0;i<6;i++){const p=g.pos[i];O.tg[i]=spr(V,"tag",{x:p.x,y:p.y+12,parent:C,z:p.y+3});O.tt[i]=P.sprite(P.make("cg6-tt"+i,168,84,(c,w,h)=>tagText(c,w,h,NAMES[i])),{x:p.x,y:p.y+12,w:84,h:42,parent:C,z:p.y+4})}
     O.mine=spr(V,"mine-shut",{x:RC[0],y:RC[1],parent:C,z:RC[1]});O.book=spr(V,"book",{x:BOOK[0],y:BOOK[1],parent:C,z:RC[1]+80});
     O.pill=P.glass&&P.glass({x:16,y:56,w:328,h:64,color:PLUM,glow:.7});if(O.pill){O.pill.setText(G0text(),null,16);V.ext.push(O.pill)}}
-  else if(s.st===1){O.ch6=CHEER.map((x,i)=>person(V,{x,y:CHEER_Y,parent:C,tint:TINTS[i]}));O.ch6.forEach((p,i)=>{p.c.zIndex=CHEER_Y;V.ext.push(p)});O.keys=spr(V,"keys",{x:KEYS[0],y:KEYS[1],parent:C,z:850,alpha:0,sc:1.4});O.hint=new PIXI.Graphics();O.hint.zIndex=905;C.addChild(O.hint)}
+  else if(s.st===1){O.ch6=CHEER.map((x,i)=>person(V,{x,y:CHEER_Y,parent:C,tint:TINTS[i],w:i%2}));O.ch6.forEach((p,i)=>{p.c.zIndex=CHEER_Y;p.pose("cheer");V.ext.push(p)});O.keys=spr(V,"keys",{x:KEYS[0],y:KEYS[1],parent:C,z:850,alpha:0,sc:1.4});O.hint=new PIXI.Graphics();O.hint.zIndex=905;C.addChild(O.hint)}
   else{O.glow=spr(V,"glow",{x:GATE_C[0],y:GATE_C[1],parent:C,z:2,alpha:0,sc:2.4,blend:"add",tint:0xFFE3A0});
     O.gl=spr(V,"gate-l",{x:GATE[0],y:GATE_C[1],ax:0,parent:C,z:5});O.gr=spr(V,"gate-r",{x:GATE[2],y:GATE_C[1],ax:1,parent:C,z:5});
     O.rope=spr(V,"rope",{x:ROPE[0],y:ROPE[1],ax:.5,ay:0,parent:C,z:20,alpha:0});O.crowd=[];
-    for(let i=0;i<19;i++){const nk=i-15,p=i<15?slot(i):g.pos[nk];const q=person(V,{x:p.x,y:p.y,parent:C,tint:TINTS[i%9]});if(i<15)q.c.zIndex=p.y;V.ext.push(q);O.crowd.push(q)}
+    for(let i=0;i<19;i++){const nk=i-15,p=i<15?slot(i):g.pos[nk];const q=person(V,{x:p.x,y:p.y,parent:C,tint:TINTS[i%9],w:i%2});if(i<15)q.c.zIndex=p.y;V.ext.push(q);O.crowd.push(q)}
     O.rose=spr(V,"rosary",{x:ROSARY[0],y:ROSARY[1],parent:C,z:30,alpha:0});O.birds=[];for(let i=0;i<18;i++)O.birds.push(spr(V,"bird",{x:0,y:0,parent:C,z:880,alpha:0,tint:[0xE06C9F,0x6CB4E0,0xF5C66A,0x8FD08A][i%4]}))}}
 const G0text=()=>MINI.cages.hint1;
 function fxEvent(V,e,s){if(!P.burst)return;const x=e[1],y=e[2],k=e[0];
@@ -200,7 +201,7 @@ function viewStage(s,V,t,rm){const O=V.o,g=G[s.st],hero=V.hero,mk=O.mk;
   if(s.st===0)stage1(s,V,O,g,t,rm);else if(s.st===1)stage2(s,V,O,g,t,rm);else stage3(s,V,O,g,t,rm);
   /* nodes: cage swaps open/shut, pops when its lock flips, the person steps out */
   for(let i=0;i<g.n;i++){const sp=O.cg[i];if(!sp)continue;const p=g.pos[i],cf=s.cf[i],f=s.fl[i]/LOCK_T,pop=rm?1:1+.1*Math.sin(Math.PI*f);
-    sp.texture=tex(V,cf>.3?"cage-open":"cage-shut");sp.position.set(p.x,p.y);sp.width=CAGE_W*pop;sp.height=CAGE_H*pop;sp.zIndex=p.y}
+    sp.texture=tex(V,cf>.3?"cage-open":"cage-shut");sp.position.set(p.x,p.y);{const rr=R[cf>.3?"cage-open":"cage-shut"];sp.width=rr[2]/2*pop;sp.height=rr[3]/2*pop}sp.zIndex=p.y}
   /* the marks: gold rings on every cage the key turns, a lock mark for what each will become, the key turning, the hint key */
   mk.clear();const show=s.pv>=0&&!busy(s)&&!(s.st===2&&s.ph===1);
   if(show){const pv=s.pv,pp=g.pos[pv],al=rm?.85:.7+.2*Math.sin(t/260);
@@ -210,20 +211,20 @@ function viewStage(s,V,t,rm){const O=V.o,g=G[s.st],hero=V.hero,mk=O.mk;
     if(s.lockT>0){const a=Math.PI*(1-s.lockT/LOCK_T),kx=pp.x,ky=pp.y-CAGE_H/2-30;mk.circle(kx,ky,6).stroke({width:3,color:GOLD});mk.moveTo(kx,ky).lineTo(kx+Math.cos(a)*14,ky+Math.sin(a)*14).stroke({width:3,color:GOLD,cap:"round"})}}
   if(O.hint){const q=O.hint;q.clear();if(s.hint>=0&&!s.out){const p=g.pos[s.hint],a=.35+(rm?.15:.2*Math.sin(t/300));q.circle(p.x,p.y-CAGE_H/2-14,20).fill({color:GOLD,alpha:a*.4});q.circle(p.x-6,p.y-CAGE_H/2-14,5).stroke({width:2.5,color:GOLD,alpha:a+.3});q.moveTo(p.x-1,p.y-CAGE_H/2-14).lineTo(p.x+12,p.y-CAGE_H/2-14).moveTo(p.x+8,p.y-CAGE_H/2-14).lineTo(p.x+8,p.y-CAGE_H/2-8).stroke({width:2.5,color:GOLD,alpha:a+.3})}}}
 function lockMark(g,x,y,open){const c=open?GOLD:0x9AA0C8;g.roundRect(x-6,y-3,12,9,2).fill({color:c}).stroke({width:1.5,color:LEAD});
-  if(open)g.moveTo(x-3,y-3).lineTo(x-3,y-8).arc(x+1,y-8,4,Math.PI,2*Math.PI).stroke({width:2,color:c});else g.arc(x,y-3,4,Math.PI,2*Math.PI).stroke({width:2,color:c})}
+  if(open)g.moveTo(x-3,y-3).lineTo(x-3,y-8).arc(x+1,y-8,4,Math.PI,2*Math.PI).stroke({width:2,color:c});else g.moveTo(x-4,y-3).arc(x,y-3,4,Math.PI,2*Math.PI).stroke({width:2,color:c})}
 function stage1(s,V,O,g,t,rm){const o=s.out,hero=V.hero;
   for(let i=0;i<6;i++){const p=g.pos[i],cf=eo(s.cf[i]),dx=p.x-RC[0],dy=p.y-RC[1],L=Math.hypot(dx,dy)||1,pe=O.pp[i];
-    pe.c.position.set(lerp(p.x,p.x+dx/L*40,cf),lerp(p.y+14,p.y+22,cf));pe.c.zIndex=p.y+(cf>.3?3:-1);pe.face(dx>=0?-1:1);pe.c.alpha=1;
+    pe.c.position.set(lerp(p.x,p.x+dx/L*40,cf),lerp(p.y+24,p.y+30,cf));pe.c.zIndex=p.y+(cf>.3?3:-1);pe.face(dx>=0?-1:1);pe.c.alpha=1;
     const tg=O.tg[i],tt=O.tt[i],sd=i%2?1:-1,u=s.cf[i];for(const q of [tg,tt]){q.position.set(p.x+u*sd*50,p.y+12+u*60);q.rotation=rm?0:u*1.1*sd;q.alpha=rm?1-u:1-u*u}
     tg.zIndex=p.y+3;tt.zIndex=p.y+4}
-  const m=O.mine;m.texture=tex(V,s.mineOpen?"mine-open":"mine-shut");m.width=MINE[0];m.height=MINE[1];m.zIndex=RC[1];
-  const wk=eo(cl((s.mineT-.3)/.7,0,1));hero.c.position.set(RC[0],RC[1]+8+36*wk);hero.c.zIndex=wk>.1?RC[1]+40:RC[1]-1;hero.face(1);
+  const m=O.mine;m.texture=tex(V,s.mineOpen?"mine-open":"mine-shut");{const rr=R[s.mineOpen?"mine-open":"mine-shut"];m.width=rr[2]/2;m.height=rr[3]/2}m.zIndex=RC[1];
+  const wk=eo(cl((s.mineT-.3)/.7,0,1));hero.c.position.set(RC[0],RC[1]+36+30*wk);hero.c.zIndex=wk>.1?RC[1]+40:RC[1]-1;hero.face(1);
   const b=O.book;let by=BOOK[1],bx=BOOK[0],ba=.9;if(o&&o.k==="book"&&o.t>.5){const f=eo(cl((o.t-.5)/.8,0,1));bx=lerp(BOOK[0],BOOK[2],f);by=lerp(BOOK[1],BOOK[3],f);b.rotation=rm?0:f*.5;ba=1}else b.rotation=0;
   b.position.set(bx,by);b.alpha=ba;
   if(O.pill)O.pill.c.alpha=s.stT>14||s.out?0:Math.min(1,s.stT)}
 function stage2(s,V,O,g,t,rm){const o=s.out,hero=V.hero;
   for(let i=0;i<9;i++){const p=g.pos[i],cf=eo(s.cf[i]),pe=O.pp[i],sd=(i%3)===1?(i<3?-1:1):((i%3)===0?-1:1);
-    pe.c.position.set(lerp(p.x,p.x+sd*38,cf),lerp(p.y+14,p.y+24,cf));pe.c.zIndex=p.y+(cf>.3?3:-1);pe.face(-sd)}
+    pe.c.position.set(lerp(p.x,p.x+sd*38,cf),lerp(p.y+24,p.y+30,cf));pe.c.zIndex=p.y+(cf>.3?3:-1);pe.face(-sd)}
   O.ch6.forEach((p,i)=>{const j=rm?0:Math.abs(Math.sin(t/260+i*1.3))*5;p.c.position.set(CHEER[i],CHEER_Y-j);p.face(i<3?1:1)});
   hero.c.position.set(180,712);hero.c.zIndex=712;hero.face(1);
   const k=O.keys;if(o&&o.k==="keys"){const f=eio(cl(o.t/1.0,0,1));k.alpha=f;k.position.set(KEYS[0],KEYS[1]-(rm?0:30*f));k.scale.set(1.4*(.6+.4*f))}else k.alpha=0}
@@ -232,11 +233,11 @@ function stage3(s,V,O,g,t,rm){const o=s.out,hero=V.hero,gw=s.gw,gp=s.g;
   O.glow.alpha=.15+.85*Math.max(gp*.6,gw);const lk=O.lock;lk.alpha=s.ph===1?Math.max(0,1-s.ph1T/.6)*(1-gw):1;
   lk.texture=tex(V,"lock");lk.width=R.lock[2]/2;lk.height=R.lock[3]/2;lk.tint=s.cf[4]>.5?0xFFE9A8:0xC8C2D8;
   const rk=s.ph===1?eo(cl(s.ph1T/.6,0,1)):0,hold=s.holding;O.rope.alpha=rk*(1-gw);O.rope.height=(ROPE[2]-ROPE[1])*rk;O.rope.width=10;O.rope.x=ROPE[0]+(hold&&!rm?Math.sin(t/60)*1.2:0);O.rope.tint=hold?0xFFE9B0:0xFFFFFF;
-  for(let i=0;i<4;i++){const p=g.pos[i],cf=eo(s.cf[i]),pe=O.crowd[15+i],q=slot(15+i),w=eo(s.wk[i]),ins=lerp(p.y+14,p.y+24,cf);
+  for(let i=0;i<4;i++){const p=g.pos[i],cf=eo(s.cf[i]),pe=O.crowd[15+i],q=slot(15+i),w=eo(s.wk[i]),ins=lerp(p.y+24,p.y+30,cf);
     let x=lerp(p.x,p.x+(i%2?-34:34),cf),y=ins;x=lerp(x,q.x,w);y=lerp(y,q.y,w);pe.c.position.set(x,y);pe.c.zIndex=y+(cf>.3?3:-1);pe.face(x>180?-1:1)}
   for(let i=0;i<15;i++){const pe=O.crowd[i],q=slot(i);pe.c.position.set(q.x,q.y);pe.face(q.x>180?-1:1)}
   for(let i=0;i<19;i++){const pe=O.crowd[i],joined=i<s.j,lean=joined&&!rm&&hold?.12+.04*Math.sin(t/180+i):joined?.1:0,dir=pe.c.x>180?-1:1;
-    pe.c.rotation=lean*dir*-1;pe.c.alpha=i<15?(joined?1:.62):(joined||s.wk[i-15]>0||s.cf[i-15]>.2?1:.9)}
+    pe.pose(joined?"pull":"stand");pe.c.rotation=lean*dir*-1;pe.c.alpha=i<15?(joined?1:.62):(joined||s.wk[i-15]>0||s.cf[i-15]>.2?1:.9)}
   hero.c.position.set(180,712);hero.c.zIndex=712;hero.face(1);hero.c.rotation=hold&&!rm?-.08:0;
   /* the big moment: the crowd walks through the gate holding golden threads; the cages burst into birds; the rosary lies on the gate's stone */
   const th=O.th;let prev=null;
@@ -252,7 +253,7 @@ function bloomView(s,V,k){const O=V.o,fl=s._fl||1,rm=P.rm||!!s.rm;if(s.st!==2||!
   if(!V.bl){V.bl={g:new PIXI.Graphics()};V.bl.g.blendMode="add";V.bl.g.zIndex=870;V.stg.addChild(V.bl.g);
     if(fl>=2&&P.shafts)V.bl.sh=P.shafts({x:250,y:-120,angle:16,count:5,length:900,width:80,color:GOLD,alpha:0});
     if(fl>=3&&P.particles)V.bl.mo=P.particles("fireflies",{x:30,y:250,w:300,h:450,parent:P.fx,rate:9});
-    if(V.bv.nod){V.bv.c.visible=false;V.bv.nod.c.visible=true;V.bv.nod.play("nod",{restart:true})}}
+    if(P.tex("bv"))V.bv.play("nod",{restart:true})}
   const B=V.bl,g=B.g;g.clear();const n=6+4*fl;
   for(let i=0;i<19;i++){const pe=O.crowd[i],x=34+i*(292/18),y=640-16*Math.sin(Math.PI*i/18);pe.c.position.set(x,y);pe.c.alpha=1;pe.c.rotation=0;pe.c.zIndex=y;pe.face(1);
     if(i&&k>.15)g.moveTo(x-292/18,640-16*Math.sin(Math.PI*(i-1)/18)-18).quadraticCurveTo(x-8,y-6,x,y-18).stroke({width:2,color:GOLD,alpha:.85*Math.min(1,k*2)})}

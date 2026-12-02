@@ -19,13 +19,13 @@ Shared by both: pre-dawn sky from deep teal at the top to a warm gold band at th
 - back1 (the agora, Stages I and II): below the ridge, broad marble steps across the whole width, as flat as a stage set.
   Upper tread (where row 1 citizens sit, feet y = 425): a clear marble strip y 395 to 430, x -20 to 380. Upper riser (vertical face) y 430 to 478.
   Lower tread (row 2 citizens, feet y = 525): clear strip y 490 to 530. Lower riser y 530 to 575.
-  Plaza floor of marble paving y 575 to 780 (Socrates stands at (180,705); a cup is set at (236,592) and a cloak at (128,592)); keep the plaza clear and quiet, especially the lower corners (y > 660).
+  Plaza floor of marble paving y 575 to 780 (Socrates stands at (168,700); a cup is set at (236,592) and a cloak at (128,592)); keep the plaza clear and quiet, especially the lower corners (y > 660).
   Nothing painted with the look of a game object on the treads or plaza (no icons, no pots, no figures). Marble stoa columns, a plane tree or broken column drums may frame the far left (x < 24) and far right (x > 346) edges only.
 - back2 (Athens from above, Stage III): below the ridge, a terraced hillside city in three flat clear plaza strips, each 48 units tall and spanning x 12-348:
   market strip y 392-440 (feet line y = 430: stalls, awnings and the stoa behind it, y 330-392);
   gymnasium strip y 477-525 (feet line y = 515: a colonnade and palaestra courtyard behind it, y 440-477);
   harbour strip y 562-610 (feet line y = 600: stone quay, ship masts and a sliver of sea behind it, y 525-562).
-  Foreground terrace of stone y 640 to 780 (Socrates stands at (180,705)); quiet, with the lower corners (y > 660) very dark and plain.
+  Foreground terrace of stone y 640 to 780 (Socrates stands at (168,700)); quiet, with the lower corners (y > 660) very dark and plain.
   Roofs and walls between the strips are soft and low contrast so small citizens read against the strips. Warm lamp windows are welcome.
 Light: key light from the upper left (sun not yet up, a warm glow on the horizon at x 330, y 255); code adds a dawn glow that grows as the city wakes.
 
@@ -43,7 +43,7 @@ Cell body [0,640,800,384]: the horse lying on its belly, facing right, legs tuck
 Cell head [800,640,320,384]: the sleeping head resting on the ground, facing right, eyes closed, one ear up; about 96 x 84 u (object 192 x 168 px); nose at the right edge of the object, 14 u of neck on the left to overlap the body.
 Cell tail [1120,640,160,384]: the tail hanging straight down, root at the TOP centre of the cell (the pivot), about 24 u wide and 175 u long, soft and flowing, teal-cream.
 Placement in the game: ground line y = 322; body cell centred at x 155 (the body spans x 10 to 295); head cell centred at x 300 (head spans x 248 to 350, ear tip near (304,224), nose near (342,300)); tail root at (44,262), on the rump (the tail hangs 175 u down from there and swishes through a quarter circle to the right, radius 190).
-### lamps on the horse (code hangs them): flank (150,206) on the back, neck (262,200) at the mane, ear (304,236) beside the ear. Keep the mane and back free of detail at those three points.
+### lamps on the horse (code hangs them): flank (150,252) on the flank, neck (262,200) at the mane, ear (304,236) beside the ear. Keep the mane and back free of detail at those three points.
 ### Other sizes (code, no art): the question ring, the bubble shards burst, the glow and the sparks are drawn by code.
 
 ## 3. Characters (people sheet; 3.6 px per unit; feet on the line y = 440 of each cell; figure centred; code draws a cell at 106.7 x 127.2 u)
@@ -56,4 +56,4 @@ Frames used in the game: citizens (col 0..2, row 0..5); Socrates (col 3, row 0..
 The great horse of Athens standing over the waking city at dawn, mane lifted, small crowds arguing in the plazas below, one tiny gadfly in the light above its head. 1080 x 2340.
 
 ## 5. Constants the lead changes when the art arrives
-`ART` (add back1, back2, props, horse, people, plate), `COVER` (468 x 832 unless the art differs), `GROUND` (322), `ROWY` (row feet y 425 and 525), `D3Y` (Stage III band feet y 430, 515, 600), `SOC` (Socrates feet (180,705)), `HB` (horse part positions), `TAILR`/`TAILL` (tail root and reach), `LAMPS`, `NOSE`, `FING` (fingertip offset), `CUP`, `CLOAK`, rects `PR` (props cells), `HR` (horse cells), `PE` cell size and feet line.
+`ART` (add back1, back2, props, horse, people, plate), `COVER` (468 x 832 unless the art differs), `GROUND` (322), `ROWY` (row feet y 425 and 525), `D3Y` (Stage III band feet y 430, 515, 600), `SOC` (Socrates feet (168,700)), `HB` (horse part positions), `TAILR`/`TAILL` (tail root and reach), `LAMPS`, `NOSE`, `FING` (fingertip offset), `CUP`, `CLOAK`, rects `PR` (props cells), `HR` (horse cells), `PE` cell size and feet line.

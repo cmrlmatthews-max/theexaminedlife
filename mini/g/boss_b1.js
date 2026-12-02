@@ -9,19 +9,26 @@
    Win at p = 1: the bloom flares the seven lights into one star and the Void unravels into violet sparks.
    Fixed camera, tight cover (art/FRAMES-l1.md): the plain scrolls toward the player (tiling play layer), horizon y 180. Art handoff: tools/kits/p54/boss_b1.art.md */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* stand-in art only: every layer, the Void's parts, the wisps and the Wanderer's back-view walk are drawn in code */
+const ART={far:"2232e02d78aa495eabeb31d85dfb15fb.webp",play:"4a1f7045c54cca3e59780d5128adb500.webp",atl:"2d356ab99a3741b5db1cf795ef1a0175.webp",wup:"1977c8c3eee30ebb3b5a0b53209c24c4.png"}; /* far = sky + ridges + plain base (also hides mid, near); play = ground tile mirrored 2x2 (1024 px); atl = Void parts, wisps, core; wup = Wanderer back view, 4 cells */
+/* atlas rects [x,y,w,h] in px, drawn at scale .5 (game size = rect / 2) */
+const R={robe:[2,2,600,1033],swirl:[604,2,400,407],face:[1006,2,152,225],hand:[1160,2,140,195],wisp_0_a:[1302,2,65,106],wisp_0_b:[1369,2,94,87],wisp_0_c:[1465,2,114,81],core:[1581,2,48,58],wisp_1_b:[1631,2,146,50],wisp_1_a:[1779,2,114,44]};
+const FACE_A=[58,86],SWS=[150,230],WK=1.25,BX=[0,97,211,40,157,263,71]; /* painted face size (sits in the hood), swirl size (stand-in, painted), wisp draw factor, per-band x shift in px so the mirrored tile does not line up across bands */
+const TS=.5; /* ground tile scale factor when the painted 1024 tile is used (period = 1024 x band scale x TS units) */
+const WUP=[4,1,4,7]; /* Wanderer back-view sheet: cols, rows, count, fps; cell 100 x 200 px drawn at .455 (90 units) */
+const LANT_S=[14,-44],LANT_A=[-10,-26]; /* lantern offset from the feet: stand-in figure, painted figure (hip, his left) */
+const WISP_FPS=[4,5]; /* pose swaps per second: slow wisp (a b c b), fast wisp (a b) */
 /* ---------- constants (design units 360 x 780) ---------- */
 const COVER=[-54,-26,468,832]; /* tight cover: x, y, w, h of each full-screen layer (far, mid, near) */
 const HOR=180; /* horizon y: the plain ends here, the Void rises above it */
 const WY=560; /* the Wanderer's feet y (he stays here; the plain scrolls) */
 const XL=44,XR=316,STEER=120; /* walking x range and sideways speed, units per second */
-const LANT=[14,-44]; /* lantern offset from the feet */
+let LANT=LANT_S;
 const BANDS=[[180,215,.25],[215,255,.33],[255,305,.43],[305,370,.57],[370,455,.77],[455,570,1.05],[570,806,1.45]]; /* ground bands: y from, y to, tile scale (perspective) */
 const SCR=3400; /* scroll distance of a scale-1 band over the whole walk, units */
 const TILE=256; /* stand-in ground tile size, px; the painted play tile replaces it (key "play") */
-const VOID_X=180,ROBE=[300,300],ROBE_TOP=40,FACE_Y=104,FACE_R=30,HANDS=[[-104,156],[104,156]]; /* the Void: robe size, robe top y, face centre y, face radius, hand rest offsets from x 180 */
-const T1=1/3,T2=2/3,WALK=55,RECOV=4,FLY=.22,HITT=2,SLIP=.019,GRACE=.5,SEND_R=34,HIT_R=18,MAXW=16; /* wave borders, seconds of walking, recovery s, light flight s, hit slow s, slip per s, walk grace s, tap radius, arrival radius, wisp pool */
-const RX=[36,36,20],RY=[25,25,14],OM=[.9,.9,1.4]; /* orbit radii and speed per wave: wide, wide, close */
+const VOID_X=180,ROBE=[300,300],ROBE_TOP=40,FACE_Y=130,FACE_R=30,HANDS=[[-104,156],[104,156]]; /* the Void: robe size, robe top y, face centre y, face radius, hand rest offsets from x 180 */
+const T1=1/3,T2=2/3,WALK=55,RECOV=4,FLY=.22,HITT=2,SLIP=.019,GRACE=.5,SEND_R=40,HIT_R=18,MAXW=16; /* wave borders, seconds of walking, recovery s, light flight s, hit slow s, slip per s, walk grace s, tap radius, arrival radius, wisp pool */
+const RX=[46,46,36],RY=[27,27,21],OM=[.9,.9,1.4]; /* orbit radii and speed per wave: wide, wide, close */
 const SPAWN=[[1.3,1.7],[1.0,1.4],[.65,.85]]; /* seconds between wisps per wave (Waves I, II); Wave III comes in bunches, see BUNCH */
 const BUNCH=[8,.25,4.25]; /* Wave III: wisps per bunch, gap inside a bunch s, gap after a bunch s (mean .75 s = twice as thick as Wave I; a bunch is one more wisp than the seven lights) */
 const COLS=[0x7A3E6E,0xB0283A,0xD9A93A,0xE08A2E,0xE8A59A,0xF5C66A,0x5FBF5A]; /* the seven lights: Kierkegaard plum, Nietzsche crimson, Camus gold, Sartre amber, Beauvoir rose, Frankl light gold, Fromm green */
@@ -122,39 +129,42 @@ PAINT.game({id:"boss_b1",who:"b1",land:"l1",title:"Carry It Anyway",boss:"b1",no
     rx:RX[0],ry:RY[0],om:OM[0],lights:mkLights(),wisps:mkWisps()});place(s)},
   toStage(s,n){goStage(s,n);s.p=n/3;s.sw=n>=1?1:0;s.rx=RX[n];s.ry=RY[n];s.om=OM[n];s.dawn=n>=2?.3:0;place(s)},
   step,
+  lant:lc, /* the lantern position (tests) */
   rate(){return 1}, /* a boss round gives no lanterns */
   /* auto: walks forward (pad up) and sends a light at the wisp nearest the lantern whenever one is ready and a wisp is near */
   auto(s,inp){inp.dy=-1;if(s.lights.some(l=>l.cool<=0)){const L=lc(s);if(wispAt(s,L.x,L.y,150))inp.aTap=true}},
 
   /* ---------- view ---------- */
   build(s){const V={T:{},bands:[],ws:[],ls:[],core:[]};s.V=V;P.world.sortableChildren=true;
-    V.scene=P.scene({land:"l1",layers:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"near",depth:1.35}],fallback:{sky:["#1c1430","#4a2a44"]}});
-    for(const L of V.scene.layers){const n=L.node;if(n.tilePosition)continue;n.width=COVER[2];n.height=COVER[3];n.x=COVER[0];n.y=COVER[1]}
+    V.scene=P.scene({land:"l1",layers:P.tex("far")?[{key:"far",depth:.15}]:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"near",depth:1.35}],fallback:{sky:["#1c1430","#4a2a44"]}});
+    const ART_ON=!!P.tex("atl");V.art=ART_ON;LANT=P.tex("wup")?LANT_A:LANT_S;
+    for(const L of V.scene.layers){const n=L.node;if(n.tilePosition)continue;n.width=COVER[2];n.height=COVER[3];n.x=COVER[0];n.y=COVER[1];if(P.tex("far")&&L.key!=="far")L.c.visible=false}
     V.grade=P.grade&&P.grade("l1");P.vignette&&P.vignette({strength:.42});V.bloom=P.bloom&&P.bloom({strength:.45});
     V.key=P.light({x:300,y:90,r:240,color:GOLD,intensity:.2,flicker:.3});
     V.rain=P.particles&&P.particles("rain",{x:-20,y:0,w:W+40,h:H,parent:P.over,rate:40});
     /* the Void: a puppet of rigid parts (robe, swirl, face, two hands), behind the ground so it rises over the horizon */
     const vc=V.vc=new PIXI.Container();vc.zIndex=-500;P.world.addChild(vc);
-    V.robe=P.sprite(P.tex("void_robe")||T(V,"robe"),{x:0,y:0,ax:.5,ay:0,w:ROBE[0],h:ROBE[1],parent:vc});
-    V.swirl=P.sprite(P.tex("void_swirl")||T(V,"swirl"),{x:0,y:FACE_Y-ROBE_TOP,w:150,h:150,parent:vc,alpha:.8});V.swirl.blendMode="add";
-    V.face=P.sprite(P.tex("void_face")||T(V,"face"),{x:0,y:FACE_Y-ROBE_TOP,w:FACE_R*2,h:FACE_R*2.3,parent:vc});
-    V.hands=[0,1].map(i=>P.sprite(P.tex("void_hand")||T(V,"hand"),{x:HANDS[i][0],y:HANDS[i][1]-ROBE_TOP,w:64,h:52,parent:vc,alpha:.9}));V.hands[1].scale.x*=-1;
+    V.swirl=P.sprite(at(V,"swirl"),{x:0,y:FACE_Y-ROBE_TOP-10,w:SWS[ART_ON?1:0],h:SWS[ART_ON?1:0],parent:vc,alpha:.3});V.swirl.blendMode=ART_ON?"normal":"add";if(ART_ON)V.swirl.tint=0x6A3FB0; /* deep violet, behind the hood, slow turn */
+    V.rim=ART_ON?P.sprite(at(V,"robe"),{x:0,y:-1,ax:.5,ay:0,w:R.robe[2]/2*1.04,h:R.robe[3]/2*1.01,parent:vc,alpha:.6}):null;if(V.rim){V.rim.tint=0xB58AE8;V.rim.blendMode="add"} /* a thin pale violet rim so the robe stands out from the sky */
+    V.robe=P.sprite(at(V,"robe"),{x:0,y:0,ax:.5,ay:0,w:ART_ON?R.robe[2]/2:ROBE[0],h:ART_ON?R.robe[3]/2:ROBE[1],parent:vc});
+    V.hands=[0,1].map(i=>P.sprite(at(V,"hand"),{x:HANDS[i][0],y:HANDS[i][1]-ROBE_TOP,w:ART_ON?R.hand[2]/2:64,h:ART_ON?R.hand[3]/2:52,parent:vc,alpha:.9}));V.hands[ART_ON?0:1].scale.x*=-1; /* the painted hand is a right hand: mirror the left */
+    V.face=P.sprite(at(V,"face"),{x:0,y:FACE_Y-ROBE_TOP,w:ART_ON?FACE_A[0]:FACE_R*2,h:ART_ON?FACE_A[1]:FACE_R*2.3,parent:vc});if(ART_ON)V.face.tint=0xB4ACCB; /* the face sits in the hood opening, in front of the swirl, a little cool and dim */
     /* the plain: perspective bands that tile downward as you walk */
-    const pt=P.tex("play")||T(V,"ground");pt.source&&pt.source.style&&(pt.source.style.addressMode="repeat");
-    for(const b of BANDS){const n=new PIXI.TilingSprite({texture:pt,width:COVER[2],height:b[1]-b[0]});n.x=COVER[0];n.y=b[0];n.tileScale.set(b[2]);n.zIndex=-400;P.world.addChild(n);V.bands.push(n)}
-    V.haze=P.sprite(T(V,"haze"),{x:180,y:HOR,ax:.5,ay:0,w:COVER[2],h:170,parent:P.world});V.haze.zIndex=-390;
+    const pt=P.tex("play")||T(V,"ground"),gs=P.tex("play")?TS:1;pt.source&&pt.source.style&&(pt.source.style.addressMode="repeat");
+    for(const b of BANDS){const n=new PIXI.TilingSprite({texture:pt,width:COVER[2],height:b[1]-b[0]});n.x=COVER[0];n.y=b[0];n.tileScale.set(b[2]*gs);n.zIndex=-400;P.world.addChild(n);V.bands.push(n)}
+    V.haze=P.sprite(T(V,"haze"),{x:180,y:HOR,ax:.5,ay:0,w:COVER[2],h:170,parent:P.world});V.hazeK=P.tex("far")?.2:1;V.vglow=P.light({x:VOID_X,y:FACE_Y,r:170,color:0x7A4ACA,intensity:.0});V.haze.zIndex=-390;
     V.dawnB=P.sprite(T(V,"band"),{x:180,y:HOR-6,ax:.5,ay:.5,w:COVER[2],h:90,parent:P.world,alpha:0});V.dawnB.zIndex=-380;V.dawnB.blendMode="add";
     V.dawnL=[40,180,320].map(x=>{const l=P.light({x,y:HOR,r:90,color:0xFFC070,intensity:0});return l});
     V.sky=P.sprite(T(V,"sky"),{x:180,y:HOR/2-13,w:COVER[2],h:HOR+26,parent:P.world,alpha:0});V.sky.zIndex=-360; /* the dawn sky of the bloom */
-    V.mist=P.particles&&P.particles("mist",{x:-20,y:HOR-10,w:W+40,h:120,parent:P.over,rate:5});
+    V.mist=P.particles&&P.particles("mist",{x:-20,y:HOR-10,w:W+40,h:120,parent:P.over,rate:P.tex("far")?1.5:5});
     /* the Wanderer (back view when the art arrives), shadow, lantern */
     V.figs=new PIXI.Container();V.figs.zIndex=50;V.figs.sortableChildren=true;P.world.addChild(V.figs);
-    const art=!!P.tex("wup");V.hero=P.frames({tex:"wup",cols:6,rows:2,count:12,fps:10,anchor:[.5,1],clips:{idle:[0,0],walk:[0,11]},style:{kind:"wanderer",height:90}},{x:s.x,y:WY,scale:art?.45:1,parent:V.figs});
+    const art=!!P.tex("wup");V.hero=P.frames({tex:"wup",cols:WUP[0],rows:WUP[1],count:WUP[2],fps:WUP[3],anchor:[.5,1],clips:{idle:[0,0],walk:[0,3]},style:{kind:"wanderer",height:90}},{x:s.x,y:WY,scale:art?.47:1,parent:V.figs});
     V.shadow=P.shadow&&P.shadow(V.hero.c,{w:46,h:11,alpha:.45});
-    V.lamp=P.light({r:90,color:0xF5C66A,intensity:.5,flicker:.25});V.lampC=P.sprite(T(V,"core"),{w:18,h:18,parent:V.figs,z:30});V.lampC.tint=0xFFE9B0;
+    V.lamp=P.light({r:90,color:0xF5C66A,intensity:.5,flicker:.25});V.lampC=P.sprite(at(V,"core"),{w:ART_ON?R.core[2]/3:18,h:ART_ON?R.core[3]/3:18,parent:V.figs,z:30});V.lampC.tint=0xFFE9B0;
     /* seven lights (glow + core), wisps (pooled), strands, streaks, progress track */
-    for(let i=0;i<7;i++){V.ls.push(P.light({r:34,color:GLOW[i],intensity:.7}));const c=P.sprite(T(V,"core"),{w:15,h:15,parent:P.world});c.zIndex=58;c.tint=GLOW[i];V.core.push(c)}
-    for(let i=0;i<MAXW;i++){const w=P.sprite(T(V,"wisp0"),{ay:.55,w:44,h:52,parent:P.world,alpha:0});w.zIndex=55;w.visible=false;V.ws.push(w)}
+    for(let i=0;i<7;i++){V.ls.push(P.light({r:34,color:GLOW[i],intensity:.7}));const c=P.sprite(at(V,"core"),{w:ART_ON?R.core[2]/3.4:15,h:ART_ON?R.core[3]/3.4:15,parent:P.world});c.zIndex=58;c.tint=GLOW[i];V.core.push(c)}V.cw=V.core[0].width;
+    V.wg=[];for(let i=0;i<MAXW;i++){const w=P.sprite(at(V,"wisp0"),{ay:.55,w:44,h:52,parent:P.world,alpha:0});w.zIndex=55;w.visible=false;V.ws.push(w);const g=P.sprite(T(V,"wglow"),{w:70,h:70,parent:P.world,alpha:0});g.zIndex=54;g.blendMode="add";g.visible=false;V.wg.push(g)} /* each wisp gets a faint violet glow under it */
     V.str=new PIXI.Graphics();V.str.zIndex=45;P.world.addChild(V.str);V.rg=new PIXI.Graphics();V.rg.zIndex=59;P.world.addChild(V.rg);
     V.pg=new PIXI.Graphics();V.pg.zIndex=62;P.world.addChild(V.pg);
     V.dz=P.sprite(P.make("b16-dz",128,128,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,w*.3,w/2,w/2,w*.72);g.addColorStop(0,"rgba(90,50,150,0)");g.addColorStop(1,"rgba(90,50,150,.95)");c.fillStyle=g;c.fillRect(0,0,w,w)}),{x:W/2,y:H/2,w:W+40,h:H+40,parent:P.ui,alpha:0,z:-5});
@@ -162,33 +172,33 @@ PAINT.game({id:"boss_b1",who:"b1",land:"l1",title:"Carry It Anyway",boss:"b1",no
   view(s,t){const V=s.V;if(!V)return;const rm=P.rm||!!s.rm,tt=s.gt||0;
     P.camTo(180,390);
     /* the plain scrolls toward you with progress (and a little sideways with your steering) */
-    for(let i=0;i<V.bands.length;i++){const b=V.bands[i],sc=BANDS[i][2];b.tilePosition.y=s.p*SCR*sc;b.tilePosition.x=rm?0:-(s.x-180)*sc*.35}
+    for(let i=0;i<V.bands.length;i++){const b=V.bands[i],sc=BANDS[i][2];b.tilePosition.y=s.p*SCR*sc;b.tilePosition.x=(rm?0:-(s.x-180)*sc*.35)+BX[i]}
     /* the Void: rises in Wave II (sw), its swirl turns, the hands reach and sway */
     const rise=.15+.85*s.sw,vy=ROBE_TOP+(1-rise)*135,sway=rm?0:Math.sin(tt*.7)*3;V.vc.position.set(VOID_X+sway,vy);V.vc.alpha=1-.55*s.dawn*(s.st>=2?1:0);
-    V.swirl.rotation=rm?0:tt*.5;V.swirl.alpha=.25+.55*s.sw;const sa=.7+.5*s.sw;V.swirl.width=V.swirl.height=150*sa;
+    V.vglow.set({x:VOID_X+sway,y:vy+FACE_Y-ROBE_TOP,intensity:(.06+.14*s.sw)*(1-s.dawn*.7)});V.swirl.rotation=rm?0:tt*.25;V.swirl.alpha=V.art?.12+.26*s.sw:.25+.55*s.sw;const sa=.7+.5*s.sw;V.swirl.width=V.swirl.height=SWS[V.art?1:0]*sa;if(V.rim)V.rim.alpha=.25+.4*s.sw;
     V.face.alpha=.2+.8*s.sw;
-    for(let i=0;i<2;i++){const h=V.hands[i],d=i?1:-1,r=eo(s.sw)*(s.st===1?1:.55);h.x=HANDS[i][0]+d*-14*r;h.y=HANDS[i][1]-ROBE_TOP+30*r+(rm?0:Math.sin(tt*.9+i*2)*4);h.rotation=d*-.35*r;h.alpha=.5+.45*s.sw}
+    for(let i=0;i<2;i++){const h=V.hands[i],d=i?1:-1,r=eo(s.sw)*(s.st===1?1:.55);h.x=HANDS[i][0]+d*-14*r;h.y=HANDS[i][1]-ROBE_TOP+30*r+(rm?0:Math.sin(tt*.9+i*2)*4);h.rotation=d*(V.art?.35:-.35)*r;h.alpha=.5+.45*s.sw}
     /* dawn */
     const pl=rm?1:.9+.1*Math.sin(tt*1.1);V.dawnB.alpha=s.dawn*.9*pl;const dl=V.dawnL;dl[0].set({intensity:.55*s.dawn*pl});dl[1].set({intensity:.5*s.dawn*pl,r:70+110*s.dawn});dl[2].set({intensity:.55*s.dawn*pl});
-    V.haze.alpha=1-.4*s.dawn;
+    V.haze.alpha=V.hazeK*(1-.4*s.dawn);
     /* the Wanderer */
     V.hero.c.position.set(s.x,WY);V.hero.play(s.walking?"walk":"idle");const L=lc(s);
-    V.lamp.set({x:L.x,y:L.y,intensity:s.dim>0?.16:.5,r:s.dim>0?60:90});V.lampC.position.set(L.x,L.y);V.lampC.alpha=s.dim>0?.35:1;
+    V.lamp.set({x:L.x,y:L.y,intensity:(s.dim>0?.16:.5)*(V.art?.55:1),r:s.dim>0?60:(V.art?70:90)});V.lampC.position.set(L.x,L.y);V.lampC.alpha=s.dim>0?.35:1;
     /* the seven lights */
     for(let i=0;i<7;i++){const l=s.lights[i],ready=l.cool<=0,pul=rm?0:Math.sin(tt*3+i)*.08;
-      if(l.fly>0){const e=eo(1-l.fly/FLY);V.ls[i].set({x:lerp(l.fx,l.tx,e),y:lerp(l.fy,l.ty,e),intensity:1,r:44});V.core[i].position.set(lerp(l.fx,l.tx,e),lerp(l.fy,l.ty,e));V.core[i].alpha=1;V.core[i].scale.set(1.2*15/V.core[i].texture.width)}
-      else{V.ls[i].set({x:l.x,y:l.y,intensity:ready?.7+pul:.12,r:ready?34:20});V.core[i].position.set(l.x,l.y);V.core[i].alpha=ready?1:.35;V.core[i].scale.set(15/V.core[i].texture.width)}}
+      if(l.fly>0){const e=eo(1-l.fly/FLY);V.ls[i].set({x:lerp(l.fx,l.tx,e),y:lerp(l.fy,l.ty,e),intensity:1,r:44});V.core[i].position.set(lerp(l.fx,l.tx,e),lerp(l.fy,l.ty,e));V.core[i].alpha=1;V.core[i].scale.set(1.2*V.cw/V.core[i].texture.width)}
+      else{V.ls[i].set({x:l.x,y:l.y,intensity:ready?(s.st===2?.55:.7)+pul:.12,r:ready?(s.st===2?24:34):20});V.core[i].position.set(l.x,l.y);V.core[i].alpha=ready?1:.35;V.core[i].scale.set(V.cw/V.core[i].texture.width)}}
     /* recovery rings and streaks */
     const g=V.rg;g.clear();for(let i=0;i<7;i++){const l=s.lights[i];
       if(l.fly>0){const e=eo(1-l.fly/FLY),x=lerp(l.fx,l.tx,e),y=lerp(l.fy,l.ty,e);g.moveTo(l.fx,l.fy).lineTo(x,y).stroke({width:3,color:GLOW[i],alpha:.8*(l.fly/FLY)})}
-      else if(l.cool>0){g.circle(l.x,l.y,9).stroke({width:1.5,color:0xFFFFFF,alpha:.18});g.arc(l.x,l.y,9,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-l.cool/RECOV)).stroke({width:2.5,color:GLOW[i],alpha:.9})}}
+      else if(l.cool>0){g.circle(l.x,l.y,9).stroke({width:1.5,color:0xFFFFFF,alpha:.18});g.moveTo(l.x,l.y-9).arc(l.x,l.y,9,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-l.cool/RECOV)).stroke({width:2.5,color:GLOW[i],alpha:.9})}}
     /* wisps */
-    for(let i=0;i<MAXW;i++){const w=s.wisps[i],sp=V.ws[i];if(!w.on){sp.visible=false;continue}
-      const a=w.dead?(w.wait>0?1:Math.max(0,1-w.dying/.4)):1;sp.visible=a>0;if(!sp.visible)continue;
-      const sc=.6+.55*cl((w.y-HOR)/380,0,1),bob=rm?0:Math.sin(tt*3.3+w.ph)*1.5;
-      if(w.fast){if(sp.texture!==T(V,"wisp1")){sp.texture=T(V,"wisp1");sp.anchor.set(.5,.5)}const ang=Math.atan2(w.vy,w.vx),left=Math.cos(ang)<0;sp.rotation=left?ang-Math.PI:ang;sp.scale.set((left?-1:1)*sc,sc)}
-      else{if(sp.texture!==T(V,"wisp0")){sp.texture=T(V,"wisp0");sp.anchor.set(.5,.55)}sp.rotation=0;sp.scale.set(sc,sc)}
-      sp.position.set(w.x,w.y+bob);sp.alpha=a}
+    for(let i=0;i<MAXW;i++){const w=s.wisps[i],sp=V.ws[i];if(!w.on){sp.visible=false;V.wg[i].visible=false;continue}
+      const a=w.dead?(w.wait>0?1:Math.max(0,1-w.dying/.4)):1;sp.visible=a>0;V.wg[i].visible=sp.visible;if(!sp.visible)continue;
+      const sc=(.8+.55*cl((w.y-HOR)/380,0,1))*WK,bob=rm?0:Math.sin(tt*3.3+w.ph)*1.5;
+      if(w.fast){const tx=wispTex(V,1,Math.floor((tt+w.ph)*WISP_FPS[1])%2);if(sp.texture!==tx){sp.texture=tx;sp.anchor.set(.5,.5)}const ang=Math.atan2(w.vy,w.vx),left=Math.cos(ang)<0,k=V.art?.5:1;sp.rotation=left?ang-Math.PI:ang;sp.scale.set((left?-1:1)*sc*k,sc*k)}
+      else{const tx=wispTex(V,0,rm?0:[0,1,2,1][Math.floor((tt+w.ph)*WISP_FPS[0])%4]);if(sp.texture!==tx){sp.texture=tx;sp.anchor.set(.5,.55)}sp.rotation=0;const k=V.art?.5:1;sp.scale.set(sc*k,sc*k)}
+      sp.position.set(w.x,w.y+bob);sp.alpha=a;const gl=V.wg[i];gl.position.set(w.x,w.y+bob);gl.alpha=.45*a;gl.width=gl.height=(w.fast?80:66)*sc}
     /* violet strands from the Void to the lantern and to drifting lights (Wave II) */
     const sg=V.str;sg.clear();if(s.st===1&&s.sw>.3){const k=cl((s.sw-.3)/.7,0,1),ph=rm?0:tt*1.2,fy=FACE_Y+vy-ROBE_TOP+10,al=s.walking?.18:.5;
       for(let i=0;i<3;i++){const sx=VOID_X+(i-1)*14,ex=L.x+(i-1)*4,ey=L.y-10,mx=lerp(sx,ex,.5)+Math.sin(ph+i*1.9)*18,my=lerp(fy,ey,.5);
@@ -211,6 +221,9 @@ function fxEvent(V,s,e){if(!P.burst)return;const rm=P.rm||!!s.rm,x=e[1],y=e[2];
   else if(e[0]==="hit"){P.pulse(x,y,{color:0x4A2A78,r:60,dur:.6});if(!rm)P.burst(x,y,{preset:"dust",n:8,color:0x2A1840})}
   else if(e[0]==="tap"){P.pulse(x,y,{color:0xB8AFD0,r:22,dur:.3})}
   else if(e[0]==="step"){if(!rm)P.burst(x,y,{preset:"dust",n:3,color:0x8A7F9C})}}
+/* a painted atlas sprite (game size = rect / 2) or its code stand-in (name without pose) */
+function at(V,n){const r=R[n];const t=r&&P.frameTex("atl",r);return t||T(V,n==="wisp0"?"wisp0":n)}
+function wispTex(V,kind,i){const n="wisp_"+kind+"_"+"abc"[i],r=R[n],t=r&&P.frameTex("atl",r);return V.T["w"+n]||(V.T["w"+n]=t||T(V,"wisp"+kind))}
 /* code-painted stand-ins: soft gradients and translucent layers in the land palette */
 function T(V,n){if(V.T[n])return V.T[n];const lg=(c,a,b,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);return g};let tx;
   if(n==="ground")tx=P.make("b16-ground",TILE,TILE,(c,w,h)=>{c.fillStyle=lg(c,"#3a3048","#2a2236",h);c.fillRect(0,0,w,h);let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -234,6 +247,7 @@ function T(V,n){if(V.T[n])return V.T[n];const lg=(c,a,b,h)=>{const g=c.createLin
   else if(n==="wisp0")tx=P.make("b16-wisp0",44,52,(c,w,h)=>{const g=c.createRadialGradient(22,24,2,22,26,24);g.addColorStop(0,"rgba(120,90,180,.55)");g.addColorStop(1,"rgba(80,50,140,0)");c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle="#150E22";c.beginPath();c.moveTo(22,6);c.quadraticCurveTo(38,10,36,28);c.quadraticCurveTo(34,40,28,48);c.quadraticCurveTo(22,40,16,48);c.quadraticCurveTo(8,38,8,26);c.quadraticCurveTo(8,10,22,6);c.fill();
     c.strokeStyle="rgba(170,130,230,.7)";c.lineWidth=1.6;c.stroke();c.fillStyle="#E4D8FA";c.fillRect(15,22,4,5);c.fillRect(25,22,4,5)});
+  else if(n==="wglow")tx=P.make("b16-wglow",64,64,(c,w)=>{const g=c.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,"rgba(150,100,230,.7)");g.addColorStop(.5,"rgba(110,70,190,.3)");g.addColorStop(1,"rgba(90,60,160,0)");c.fillStyle=g;c.fillRect(0,0,w,w)});
   else if(n==="wisp1")tx=P.make("b16-wisp1",60,30,(c,w,h)=>{const g=c.createRadialGradient(36,15,1,36,15,26);g.addColorStop(0,"rgba(130,90,200,.5)");g.addColorStop(1,"rgba(90,60,160,0)");c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle="#150E22";c.beginPath();c.moveTo(4,15);c.quadraticCurveTo(26,4,46,8);c.quadraticCurveTo(58,15,46,22);c.quadraticCurveTo(26,26,4,15);c.fill();c.strokeStyle="rgba(170,130,230,.7)";c.lineWidth=1.4;c.stroke();c.fillStyle="#E4D8FA";c.fillRect(40,11,3,4)});
   return V.T[n]=tx}
@@ -244,7 +258,7 @@ function bloomView(s,V,k){const rm=P.rm||!!s.rm;
   const B=V.bl,g=B.g;g.clear();const e=rm?1:eo(k),sx=s.x+STAR[0],sy=WY+STAR[1];
   if(!B.snd&&k>.2&&!rm){B.snd=true;snd("dawn");if(P.burst){P.burst(VOID_X,FACE_Y,{preset:"sparks",n:20,color:VIOLET});P.pulse(sx,sy,{color:0xFFF1C8,r:120,dur:.9})}}
   /* the Void: it fades as the swirl spins out; sparks stream away from the face */
-  const va=rm?0:1-eo((k-.15)/.5);V.vc.alpha=Math.max(0,va);V.swirl.width=V.swirl.height=150*(1+e*.9);V.swirl.alpha*=Math.max(0,va);
+  const va=rm?0:1-eo((k-.15)/.5);V.vc.alpha=Math.max(0,va);V.swirl.width=V.swirl.height=SWS[V.art?1:0]*(1+e*.9);V.swirl.alpha*=Math.max(0,va);
   if(!rm){for(let i=0;i<40;i++){const age=cl((k-.15)/.55-i/40*.3,0,1);if(age<=0||age>=1)continue;const r=10+age*age*130+(i%3)*4,an=i*2.399+age*6;
       g.circle(VOID_X+Math.cos(an)*r,FACE_Y+Math.sin(an)*r*.8,i%4?1.8:2.6).fill({color:i%3?0xB58AE8:PALEV,alpha:(1-age)*.9})}}
   /* dawn: the plum-gold sky fades in over the whole sky, robe and all; the line brightens */

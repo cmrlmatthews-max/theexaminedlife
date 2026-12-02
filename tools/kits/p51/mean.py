@@ -6,7 +6,7 @@ const L=__G,G=L.g;
 const idle=()=>L.inp();
 const run=(s,sec,fn)=>{const n=Math.round(sec/.05);for(let i=0;i<n&&!s.won;i++){const x=L.inp();if(fn)fn(s,x,i);L.step(s,x,.05)}};
 const calm=s=>{s.nx=999};  /* no creature wakes up: a pure lean test */
-const hw=s=>Math.min(.9,s.hw0*(1+.4*Math.min(1,s.gold/42)));
+const hw=s=>Math.min(.9,s.hw0*(1+.4*Math.min(1,s.gold/123)));
 """
 
 async def run(kit, b, pg, G):
@@ -32,7 +32,7 @@ async def run(kit, b, pg, G):
         if(s.glides!==g){g=s.glides;o.centres.push(+s.bTo.toFixed(2));o.pills.push(s.pill);o.wt.push(s.wt.slice())}
         if(i%40===0)G.view(s,i*50)}
       o.moves=s.moves;o.glides=s.glides;o.big=s.big;o.bridge=s.bridge;startMiniLoop();return o})()""")
-    kit.add(G, "mean_band_moves", r["moves"] == 3 and r["glides"] == 4 and r["centres"][:3] == [0.28, -0.3, -0.12] and r["centres"][3] == 0 and r["big"]
+    kit.add(G, "mean_band_moves", r["moves"] == 3 and r["glides"] == 4 and r["centres"][:3] == [-0.28, 0.3, -0.12] and r["centres"][3] == 0 and r["big"]
             and r["pills"][:3] == ["A friend needs comfort.", "Friends are joking.", "A teacher asks."] and r["wt"][0] != r["wt"][1],
             f"band moved {r['moves']} times for situations ({r['centres']}), pills {r['pills']}, weights {r['wt']}, last stretch {r['big']}, bridge {r['bridge']}")
 
@@ -43,7 +43,7 @@ async def run(kit, b, pg, G):
       let ts=0;const l0=s.lean;for(let i=0;i<40&&s.cr[side].k==="shove";i++){L.step(s,L.inp(),.05);ts+=.05}
       o.wind=+tw.toFixed(2);o.shove=+ts.toFixed(2);o.dl=+(s.lean-l0).toFixed(2);o.side=side;
       const dl=g=>{const q=L.mk(0);q.gold=g;calm(q);q.cr[1]={k:"shove",t:0};L.step(q,L.inp(),.05);return q.lean};
-      const a0=dl(0),a1=dl(42);o.ratio=+(a1/a0).toFixed(2);const q0=L.mk(0),q1=L.mk(0);q1.gold=42;o.hw=[+hw(q0).toFixed(3),+hw(q1).toFixed(3)];
+      const a0=dl(0),a1=dl(123);o.ratio=+(a1/a0).toFixed(2);const q0=L.mk(0),q1=L.mk(0);q1.gold=123;o.hw=[+hw(q0).toFixed(3),+hw(q1).toFixed(3)];
       startMiniLoop();return o})()""")
     kit.add(G, "mean_shove_habit", abs(r["wind"] - 0.8) < .11 and abs(r["shove"] - 0.9) < .11 and (r["dl"] > .5 if r["side"] == 1 else r["dl"] < -.5)
             and abs(r["ratio"] - .35) < .03 and abs(r["hw"][1] / r["hw"][0] - 1.4) < .02,
@@ -73,22 +73,35 @@ async def run(kit, b, pg, G):
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
       const s=L.mk(0);calm(s);run(s,10,(s,x)=>{s.lean=0});o.g10=+s.gold.toFixed(1);const t=L.mk(0);calm(t);run(t,10,(s,x)=>{s.lean=.9});o.out=+t.gold.toFixed(1);
       o.floor=[L.mk(0).gold,L.mk(1).gold,L.mk(2).gold];startMiniLoop();return o})()""")
-    kit.add(G, "mean_habit", abs(r["g10"] - 10) < .2 and r["out"] == 0 and r["floor"] == [0, 14, 30], f"10 s over gold gives {r['g10']} s, 10 s outside gives {r['out']}, practice floors {r['floor']}")
+    kit.add(G, "mean_habit", abs(r["g10"] - 10) < .2 and r["out"] == 0 and r["floor"] == [0, 47, 94], f"10 s over gold gives {r['g10']} s, 10 s outside gives {r['out']}, practice floors {r['floor']}")
 
     # 8. lantern table: 2 = under 24 s outside the gold in all, 3 = under 10 s
     rt = await pg.evaluate("(()=>{const g=__G.g,f=o=>g.rate(Object.assign({off:0},o));return [f({}),f({off:9.9}),f({off:10}),f({off:23.9}),f({off:24}),f({off:80})]})()")
     kit.add(G, "mean_lanterns", rt == [3, 3, 2, 2, 1, 1], f"rate for 0 / 9.9 / 10 / 23.9 / 24 / 80 s outside = {rt} (want 3,3,2,2,1,1)")
 
-    # 9. a paced first play: a human who sees the needle with a delay and anticipates; each stage takes 50 to 70 s
+    # 9. a paced first play: a human who sees the needle with a delay and anticipates (fixed seed): the 0.3 s human takes 50 to 70 s per stage and earns 2 lanterns; the 0.25 s human earns 3
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const out=[];
       for(const [dl,sl] of [[.25,.5],[.3,.6]]){const s=L.mk(0),lag=[];let prev=0,begin=0,last=0;const T=[];const k=Math.round(dl/.05);
         for(let i=0;i<4000;i++){const x=L.inp();lag.push({e:s.lean-s.c});if(lag.length>k){const q=lag[lag.length-1-k];lag.splice(0,lag.length-k-1);const h=hw(s);let d=0;const toward=prev&&prev===-Math.sign(q.e);
             if(Math.abs(q.e)>h*sl+(toward?1.6*dl*.7:0))d=-Math.sign(q.e);prev=d;x.dx=d}
-          s.t+=0;const r=L.step(s,x,.05);if(s.st!==last){T.push(+(s.t-begin).toFixed(1));begin=s.t;last=s.st}if(r==="win"){T.push(+(s.t-begin).toFixed(1));break}}
-        out.push({T,off:+s.off.toFixed(1),rate:G.rate(s)})}
+          const r=L.step(s,x,.05);if(s.st!==last){T.push(+(s.t-begin).toFixed(1));begin=s.t;last=s.st}if(r==="win"){T.push(+(s.t-begin).toFixed(1));break}}
+        out.push({dl,T,off:+s.off.toFixed(1),rate:G.rate(s)})}
       startMiniLoop();return out})()""")
-    ok = all(len(q["T"]) == 3 and all(48 <= t <= 72 for t in q["T"]) for q in r)
-    kit.add(G, "mean_paced", ok, f"paced play (stage seconds, outside seconds, lanterns): {r}")
+    h25, h30 = r
+    ok = len(h30["T"]) == 3 and all(50 <= t <= 70 for t in h30["T"]) and h30["rate"] == 2 and h25["rate"] == 3 and len(h25["T"]) == 3
+    kit.add(G, "mean_paced", ok, f"0.25 s human {h25}; 0.3 s human {h30} (stage seconds 50-70, outside seconds, lanterns)")
+
+    # 9b. the input matters: the same seed with no input earns 1 lantern, the 0.25 s human earns 3; random taps and random holds to the end earn 1 (outside time over 24 s)
+    r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
+      const play=(fn)=>{const s=L.mk(0);let w=false;for(let i=0;i<6000;i++){const x=L.inp();fn(s,x,i);if(L.step(s,x,.05)==="win"){w=true;break}}return {off:+s.off.toFixed(1),rate:G.rate(s),won:w,t:+s.t.toFixed(0)}};
+      o.none=play(()=>{});
+      const lag=[];let prev=0;const dl=.25,k=5;o.human=play((s,x)=>{lag.push(s.lean-s.c);if(lag.length>k){const e=lag[lag.length-1-k];lag.splice(0,lag.length-k-1);const toward=prev&&prev===-Math.sign(e);let d=0;if(Math.abs(e)>hw(s)*.5+(toward?1.6*dl*.7:0))d=-Math.sign(e);prev=d;x.dx=d}});
+      let sd=12345;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+      o.taps=play((s,x,i)=>{if(rnd()<.5)x.dx=rnd()<.5?-1:1});
+      let hd=0,left=0;o.holds=play((s,x,i)=>{if(left<=0){left=1+Math.floor(rnd()*12);hd=rnd()<.34?0:(rnd()<.5?-1:1)}left--;x.dx=hd});
+      startMiniLoop();return o})()""")
+    kit.add(G, "mean_input_matters", r["none"]["rate"] == 1 and r["none"]["off"] > 24 and r["human"]["rate"] == 3 and r["taps"]["rate"] == 1 and r["taps"]["off"] > 24 and r["holds"]["rate"] == 1 and r["holds"]["off"] > 24,
+            f"same seed: no input {r['none']}, 0.25 s human {r['human']}, random taps {r['taps']}, random holds {r['holds']}")
 
     # 10. draw every path: no input at all (every creature winds up and shoves, he pauses), each stage's outro, the big moment, the bloom, with Reduce Motion too
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={err:[],shoves:[0,0,0],views:0};

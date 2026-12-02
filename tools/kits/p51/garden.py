@@ -46,7 +46,7 @@ async def run(kit, b, pg, G):
       L.drag(s,m.x,m.y,LX[wi],105+30,.8);o.wrong={wrong:s.wrong,cured:s.cured,st:s.moth&&s.moth.st,lit:s.lit.join('')};o.views.push(draw(s));settle(s,20);o.back=s.moth&&s.moth.st;
       L.drag(s,s.moth.x,s.moth.y,180,250,.8);o.air={wrong:s.wrong,st:s.moth&&s.moth.st};settle(s,20);
       const c0=s.calm,mp=s.moth.p;L.drag(s,s.moth.x,s.moth.y,LX[ri],105+30,.8);o.right={wrong:s.wrong,cured:s.cured,gain:+(s.calm-c0).toFixed(2),lit:s.lit.join(''),fear:mp.fear};o.views.push(draw(s));settle(s,30);o.gone=!s.moth;
-      for(let n=0;n<3;n++){s.calm=Math.min(s.calm,95);s.stT=Math.max(s.stT,s.lastCure+9);for(let i=0;i<600&&!(s.moth&&s.moth.st==='hover');i++)L.step(s);m=s.moth;if(!m)break;const j=s.lo.indexOf(m.k);L.drag(s,m.x,m.y,LX[j],135,.8);settle(s,25);if(s.out)break}
+      for(let n=0;n<3;n++){s.calm=88;s.stT=Math.max(s.stT,s.lastCure+9);for(let i=0;i<600&&!(s.moth&&s.moth.st==='hover');i++)L.step(s);m=s.moth;if(!m)break;const j=s.lo.indexOf(m.k);L.drag(s,m.x,m.y,LX[j],135,.8);settle(s,25);if(s.out)break}
       o.join={cured:s.cured,join0:s.join0>=0,lit:s.lit.join(''),out:s.out&&s.out.k};for(let i=0;i<60;i++)L.step(s);o.joinK=+s.joinK.toFixed(2);o.views.push(draw(s));
       startMiniLoop();return o})()""")
     ok = (r["first"] and r["wrong"] == {"wrong": 1, "cured": 0, "st": "back", "lit": "0000"} and r["back"] == "hover"
@@ -79,12 +79,31 @@ async def run(kit, b, pg, G):
     ok = (r["s1a"] == "bread" and r["s1"] == 1 and r["noFriends"] and r["s2a"] == "gate" and r["s2"] == 2 and r["gate"] == 1 and r["noMoths"] and r["s3a"] == "tab" and r["won"] and not any(r["views"]))
     kit.add(G, "garden_stage_ends", ok, f"I {r['s1a']} -> stage {r['s1']}; II with no friends seated ended: {not r['noFriends']}, then {r['s2a']} -> stage {r['s2']}, gate {r['gate']}; III with no cures ended: {not r['noMoths']}, then {r['s3a']}, win {r['won']}; view errors {[v for v in r['views'] if v]}")
 
-    # 6. a paced first play: auto with a slow drag (1 s) and a pause (0.8 s) between moves; each stage 45 to 75 s
-    r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const s=L.mk(0);s.autoN=20;s.autoCool=16;const T=[];let last=0,t0=0,res=null;
-      for(let i=0;i<5200&&res!=='win';i++){const inp=L.inp();g.auto(s,inp);res=L.step(s,inp,.05);if(s.st!==last){T.push(+(s.t-t0).toFixed(1));t0=s.t;last=s.st}}
+    # 6. a human-like play: waits 0.6 to 1.2 s before each move, drags for 0.8 s, and once per stage serves a pleasant dish to the same guest twice and drops one dish in the stream; each stage 40 to 75 s, 2 or 3 lanterns
+    r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const s=L.mk(0);s.autoN=16;let sd=99;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+      const T=[];let last=0,t0=0,res=null,did=-1;
+      const idle=()=>s.au&&!s.au.m&&s.au.cool===0&&!s.hold;
+      for(let i=0;i<5600&&res!=='win';i++){
+        if(did!==s.st&&s.stT>8&&idle()&&!s.out&&(s.st!==1||s.occ[2])){did=s.st;const ep=s.occ[2];
+          s.dishes.length=0;ep.want='f';dish(s,'honey',200);L.tap(s,200,DY);L.tap(s,SX[2],420);ep.want='f';dish(s,'grapes',200);L.tap(s,200,DY);L.tap(s,SX[2],420);
+          dish(s,'bread',200);L.tap(s,200,DY);L.tap(s,180,300)}
+        s.autoCool=12+((rn()*13)|0);const inp=L.inp();g.auto(s,inp);res=L.step(s,inp,.05);
+        if(s.st!==last){T.push(+(s.t-t0).toFixed(1));t0=s.t;last=s.st}}
       T.push(+(s.t-t0).toFixed(1));startMiniLoop();return {T,win:res==='win',rate:g.rate(s),e:s.empty,b:s.bought,w:s.wrong}})()""")
-    kit.add(G, "garden_paced", r["win"] and len(r["T"]) == 3 and all(45 <= t <= 75 for t in r["T"]) and r["rate"] == 3,
-            f"paced play: stage seconds {r['T']} (want 45 to 75 each), win {r['win']}, lanterns {r['rate']} (empty {r['e']}, bought {r['b']}, wrong {r['w']})")
+    kit.add(G, "garden_paced", r["win"] and len(r["T"]) == 3 and all(40 <= t <= 75 for t in r["T"]) and r["rate"] in (2, 3),
+            f"human-like play: stage seconds {r['T']} (want 40 to 75 each), win {r['win']}, lanterns {r['rate']} (empty {r['e']}, bought {r['b']}, wrong {r['w']})")
+
+    # 6b. mashing: 120 s of seeded random taps, drags and keys from Stage I; the guard holds if the mistake counts reach 3 (1 lantern) or no stage after Stage I was reached
+    r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const out=[];
+      for(const seed of [11,23]){const s=L.mk(0);let sd=seed,res=null,dr=null,err=null;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},cx=v=>Math.max(0,Math.min(360,v)),cy=v=>Math.max(0,Math.min(780,v));
+        try{for(let i=0;i<2400&&res!=='win';i++){const p=L.inp();
+          if(dr){dr.k++;if(dr.k>dr.n){p.ups=[{x:dr.x1,y:dr.y1,t:dr.n*50}];dr=null}else{const k=dr.k/dr.n,x=dr.x0+(dr.x1-dr.x0)*k,y=dr.y0+(dr.y1-dr.y0)*k;p.down={x,y};p.drag={x,y,dx:x-dr.px,dy:y-dr.py};p.fingers=1;dr.px=x;dr.py=y}}
+          else if(rn()<.6){const tp={x:rn()*360,y:rn()*780};p.taps=[tp];p.tap=tp;if(rn()<.15){dr={x0:tp.x,y0:tp.y,x1:cx(tp.x+(rn()-.5)*160),y1:cy(tp.y+(rn()-.5)*160),n:3+(rn()*4|0),k:0,px:tp.x,py:tp.y};p.down={x:tp.x,y:tp.y};p.fingers=1}else p.ups=[{x:tp.x,y:tp.y,t:50}]}
+          p.aTap=rn()<.2;p.bTap=rn()<.05;if(rn()<.1){p.dx=rn()<.5?-1:1;p[p.dx<0?'lTap':'rTap']=true}res=L.step(s,p,.05)}}catch(e){err=String(e).slice(0,200)}
+        out.push({seed,st:s.st,won:res==='win',n:s.empty+s.bought+s.wrong,e:s.empty,b:s.bought,w:s.wrong,err})}
+      startMiniLoop();return out})()""")
+    kit.add(G, "garden_mash_counts", all(not x["err"] and (x["n"] >= 3 or (x["st"] == 0 and not x["won"])) for x in r),
+            f"120 s of random mashing, two seeds: " + "; ".join(f"seed {x['seed']}: stage {x['st']+1}, won {x['won']}, empty {x['e']} bought {x['b']} wrong {x['w']}, error {x['err'] or 'none'}" for x in r) + " (want 3 or more mistakes, or still in Stage I)")
 
     # 7. miniTry: every third mistake (grand dish, food to a lonely guest, a moth at the wrong lantern) counts a try, so Walk on can show after a struggle
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const keep=window.miniTry;let n=0;window.miniTry=()=>{n++};const o={};

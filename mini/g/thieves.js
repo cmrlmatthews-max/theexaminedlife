@@ -148,7 +148,7 @@ PAINT.game({id:"thieves",who:"seneca",land:"l2",title:"Time Thieves",
   walk:["Keep the hourglass. Watch it on your worst days.","Take the letters. I wrote to my friend Lucilius about exactly this.","Take the ring. I sealed many orders with it. The best seal was on a day well spent."],
   fl:["You saw the day through to its seal.","You guarded most of the day, and kept what mattered.","Every good hour let in, every thief shown out."],
   flNext:["Shoo more thieves, and let the guests through.","Greet every guest, and never mistake one for a thief."],
-  pad:true,ab:true,bloomT:BT,art:ART,
+  art:ART,
   init(s){Object.assign(s,{shooed:0,shoos:0,regrets:0,missed:0,gold:0,plain:100,stolen:0,log:[],seed:7919,fx:[],hv:0,nid:0,goldDusk:null,cur:{x:CUR0[0],y:CUR0[1],on:false}});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;
@@ -220,7 +220,7 @@ PAINT.game({id:"thieves",who:"seneca",land:"l2",title:"Time Thieves",
     for(let i=0;i<V.mp.length;i++){const v=V.mp[i],m=st===2&&s.mom[i];if(!m){v.c.visible=false;continue}viewMom(V,v,m,T,rm)}
     /* Seneca: idle, writes in the evening, presses the seal, nods when a stage ends */
     const o=s.out,pose=st===2&&s.ph==="seal"&&s.hold||(o&&o.k==="ring"&&o.t<1.8)?"seal":o&&o.t>.2&&o.t<2.2&&o.k!=="ring"||o&&o.k==="ring"&&o.t>=1.8?"nod":st===2&&s.ph!=="day"&&s.ph!=="seal"?"write":"idle";
-    if(V.sen.clip!==pose)V.sen.play(pose);
+    if(V.pose!==pose){V.pose=pose;V.sen.play(pose)}
     /* the letter, its wax and the seal */
     V.wax.alpha=st===2?1:0;const sg=V.sealG;sg.clear();
     if(st===2&&s.ph==="seal"){const pr=cl(s.sealT/SEALT,0,1),pul=rm?.6:.55+.3*Math.sin(T*4);
@@ -257,7 +257,7 @@ function viewAct(V,v,a,T,rm){const c=v.c;c.visible=true;if(v.vi!==a.vi){v.vi=a.v
   else if(a.k==="b"){by=-Math.abs(Math.sin(T*9+a.id))*4*sway;rot=.08*a.face}
   else{by=-Math.abs(Math.sin(T*4.5+a.id))*2.5*sway;rot=.035*Math.sin(T*2.2+a.id)*sway}
   const al=walk?cl((1-k)/.1,0,1)*cl(a.t/.35,0,1):1-eo(cl(a.ft/FLEE,0,1)),sc=walk&&k>.9?1-.5*(k-.9)/.1:1;
-  c.position.set(a.x,a.y);c.zIndex=100+a.y;c.alpha=al;c.scale.set(sc);v.b.y=by;v.b.rotation=rot;v.b.scale.x=Math.abs(v.b.scale.x)*(a.face<0?-1:1)*(Math.sign(v.b.scale.x)||1)*(Math.sign(v.b.scale.x)<0?-1:1);
+  c.position.set(a.x,a.y);c.zIndex=100+a.y;c.alpha=al;c.scale.set(sc);v.b.y=by;v.b.rotation=rot;v.b.scale.x=Math.abs(v.b.scale.x)*(a.face<0?-1:1);
   v.sh.scale.set(1);v.sh.alpha=.45*(1+by/30);
   v.mk.visible=a.k==="f";if(a.k==="f"){v.mk.position.set(a.face*15,-40+by);v.mk.rotation=.28*a.face}
   /* a thief or flatterer that is shooed hops back; a shooed guest turns away */

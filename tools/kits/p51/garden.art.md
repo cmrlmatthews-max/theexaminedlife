@@ -45,4 +45,4 @@ Row 3:
 `ART` (keys back, props, mo, epi, ppl, plate), `R` (rects of sheet P and sheet M, px), `EPI_CELL`, `PPL_CELL`, `SEATX`, `SEAT_Y` (466, the lap cut), `TABLE` (centre x, top y, w, h), `STR_Y` (572, raft centre), `GATE` (180,270), `FW` (friend waiting spots), `LAN` (lantern positions), `RING` (calm ring). The frames and the half-size rule are in the Constants part of `mini/g/garden.js`.
 
 ## 6. Layout keys (design units)
-Seats x 52, 116, 180, 244, 308; lap cut y 466; table top y 440, table sprite y 438 to 506; stream band y 540-606, raft centre y 572; gate feet (180,270), friends wait at (138,312) and (222,312); lanterns at (58,105), (138,105), (222,105), (302,105); bubbles and moths above the heads at y about 345; calm ring at (180,690).
+Seats x 52, 116, 180, 244, 308; lap cut y 466; table top y 440, table sprite y 438 to 506; stream band y 540-606, raft centre y 572; gate feet (180,270), friends wait at (138,312) and (222,312); lanterns at (58,105), (138,105), (222,105), (302,105); bubbles and moths above the heads at y about 345; calm ring at (180,640).

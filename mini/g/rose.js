@@ -6,26 +6,27 @@
    I: one rose, 8 steps, the golden urn is a trap (flood: -2 steps, tools rest 5 s). II: shoots, 10 steps, the topiary frame is a trap (forced).
    III: lemon, rose, sunflower, 6 steps each; a window lights as each blooms; all three = lanterns rise. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* painted art later: sky (skyD, skyU, skyN), far, mid, play, near, atl (props + plants), walk, fidle, plate */
+const ART={back:"42da431151beba3c3b1df58416085322.webp",near:"4b2f79a499a4a55a6fb8e1d31dcf914d.webp",atl:"1d948ddbb85c012f6c5a7a69d2acfd05.webp",wpose:"46a711646491f130c2caa72d479ddacd.webp",fidle:"4bb20ff771c04f2670fa7dacf774c59c.webp",walk:"722a3398001272ffef27395bfcc9f0e9.webp",plate:"09a36b9b6dbf990e57a6e7e7b7c49c0f.webp"};
+const BACKY=-50; /* the back and near paintings sit 24 units higher than the tight cover (FRAMES-l1.md y -26), so the bed clears the tool buttons; the cover has 26 units of margin */
+const WP=[128,200,.45],FP=[72,220,.455]; /* pose sheets: cell w, cell h px, draw scale (Wanderer water/prune/sit; Fromm idle, idle-b); feet on the bottom centre */
 /* ---------- constants (design units 360 x 780; lead changes these when the art arrives) ---------- */
 const GY=556;                                   /* soil surface of the beds (FRAMES-l1.md) */
-const BY=596,BR=30,THUMB=660;                   /* tool buttons: centre y, half size; taps below y 660 are the ghost-pad corners (buttons moved up from y 700, see report) */
+const BY=606,BR=30,THUMB=660;                   /* tool buttons: centre y, half size; taps below y 660 are the ghost-pad corners (buttons moved up from y 700, see report) */
 const TOOLS=[{k:"water",x:58},{k:"shade",x:138},{k:"prune",x:218},{k:"sit",x:298}]; /* glass buttons; pad: left, up, right, down */
-const PLANTS=[[{k:"rose",x:180,need:8}],[{k:"rose",x:180,need:10}],[{k:"lemon",x:55,need:6},{k:"rose",x:180,need:6},{k:"sun",x:305,need:6}]]; /* plants of each stage */
-const HOME=[[272,560],[272,560],[106,560]],FROMM=[[330,560],[330,560],[258,560]]; /* the Wanderer and Fromm stand (feet) */
-const STOOL=[134,560],URN=[70,528];             /* the stool (all stages), the golden urn (Stage I) */
-const FRAME=[70,556];                           /* topiary frame (Stage II), left of the bush */
-const SLOT=[[-52,-14],[-30,6],[0,0],[30,-6],[52,12]],SLOTA=[-38,-18,0,16,36]; /* shoot slots on the bush: dx, dy; lean angle (deg) */
-const SLOTY=[100,128,150,126,96];               /* shoot length in units: sprite scale */
+const PLANTS=[[{k:"rose",x:180,dy:0,need:8}],[{k:"rose",x:180,dy:0,need:10}],[{k:"lemon",x:45,dy:-4,need:6},{k:"rose",x:180,dy:0,need:6},{k:"sun",x:315,dy:-4,need:6}]]; /* x; dy = base offset from the soil line (the painted bed soil centre is y 556; side beds are the bed sprite on the lawn) */ /* plants of each stage */
+const HOME=[[300,560],[300,560],[112,560]],FROMM=[[338,560],[338,560],[252,560]]; /* the Wanderer and Fromm stand (feet) */
+const STOOL=[150,560],URN=[52,540];             /* the stool (all stages), the golden urn (Stage I) */
+const FRAME=[40,556];                           /* topiary frame (Stage II), left of the bush */
+const SLOT=[[-70,-4],[-44,0],[0,-6],[44,0],[70,-4]],SLOTA=[-34,-16,0,16,34]; /* shoot slots on the bush: dx, dy from the base; lean angle (deg) */
+const SLOTY=[62,88,104,88,62];               /* shoot length in units */
 const HOUSES=[[-10,70,300],[55,86,255],[118,56,320],[180,92,225],[242,56,310],[305,86,255],[368,70,290]],LBASE=430; /* lane houses: centre x, width, roof top y; base y */
-const WINS=[[55,293],[180,263],[305,293]];      /* the lit windows (centre), one for each Stage III plant */
+const WINS=[[13,326,30,54],[191,358,38,46],[353,366,24,50]]; /* the painted dark windows (centre x,y, w, h): left, middle, right; one for each Stage III plant */
+const WINF=[[55,293,22,30],[180,263,22,30],[305,293,22,30]]; /* the stand-in houses' windows */
 const LANT=[[30,520],[85,540],[130,500],[180,530],[225,505],[275,535],[320,515],[60,470],[300,470]]; /* lantern start points over the lane gardens */
 const ICD=[1.5,1.5,2.5],GP=[4.3,4.2,5.2],ANS=5,REST=.4,SITT=1.5,ATTN=10,FLOODREST=5; /* icon delay, gap between signs, answer time, tool rest, sit, attention, urn rest */
 const ENDT=[2.2,2.2,3.2];                       /* outro length of each stage */
-const SZ={urn:[56,72],urnT:[84,56],coins:[96,34],stool:[34,30],letter:[36,26],lantern:[26,36],frame:[76,120],shoot:[24,70],crack:[70,22],glow:[96,96],leaf:[26,26],puddle:[74,20],nope:[36,36],
-  iW:[30,30],iS:[30,30],iP:[30,30],bW:[60,60],bS:[60,60],bP:[60,60],bT:[60,60],bed:[130,34],cloth:[110,60],
-  r0:[70,70],r1:[96,130],r2:[116,180],r3:[130,222],r4:[140,256],rd:[120,170],l0:[60,60],l1:[70,110],l2:[86,160],l3:[100,204],s0:[40,56],s1:[50,100],s2:[62,150],s3:[78,190]}; /* sprite sizes (game units) */
-const R={};(function(){let x=2,y=2,rh=0;for(const n in SZ){const w=SZ[n][0]*2,h=SZ[n][1]*2;if(x+w>2046){x=2;y+=rh+2;rh=0}R[n]=[x,y,w,h];x+=w+2;rh=Math.max(rh,h)}})(); /* atlas rects (px): a stand-in packing; the painter's real rects replace it */
+const SZ={r0:[65,66],r1:[97,107],r2:[112,127],r3:[135,140],r4:[157,145],rd:[128,117],l0:[35,40],l1:[57,57],l2:[78,68],l3:[89,86],s0:[46,38],s1:[49,72],s2:[55,87],s3:[60,100],shoot:[30,52],leaf:[23,26],frame:[55,93],urn:[39,61],urnT:[72,48],coins:[75,38],stool:[35,39],letter:[43,33],lantern:[22,43],bed:[89,48],crack:[64,41],puddle:[60,27],cloth:[72,76],iW:[32,22],iS:[33,24],iP:[30,27],glow:[96,96],nope:[36,36],bW:[60,60],bS:[60,60],bP:[60,60],bT:[60,60]}; /* sprite sizes (game units): the painted sprites, then the code-only ones */
+const R={"r4":[2,2,314,290],"r3":[318,2,270,280],"r2":[590,2,224,254],"rd":[816,2,256,234],"r1":[1074,2,194,214],"s3":[1270,2,120,200],"frame":[1392,2,110,186],"s2":[1504,2,110,174],"l3":[1616,2,178,172],"cloth":[1796,2,144,152],"s1":[1942,2,98,144],"l2":[2,294,156,136],"r0":[160,294,130,132],"urn":[292,294,78,122],"l1":[372,294,114,114],"shoot":[488,294,60,104],"bed":[550,294,178,96],"urnT":[730,294,144,96],"lantern":[876,294,44,86],"crack":[922,294,128,82],"l0":[1052,294,70,80],"stool":[1124,294,70,78],"coins":[1196,294,150,76],"s0":[1348,294,92,76],"letter":[1442,294,86,66],"puddle":[1530,294,120,54],"iP":[1652,294,60,54],"leaf":[1714,294,46,52],"iS":[1762,294,66,48],"iW":[1830,294,64,44]}; /* atlas rects (px) of the props sheet "atl"; game size = rect / 2 */
 const GOLD=0xF5C66A,LEAD=0x100B15;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const mixc=(a,b,k)=>{const ar=a>>16,ag=a>>8&255,ab=a&255,br=b>>16,bg=b>>8&255,bb=b&255;return(lerp(ar,br,k)<<16)|(lerp(ag,bg,k)<<8)|lerp(ab,bb,k)|0};
@@ -49,7 +50,7 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.rs6_sign){Object.as
 /* ---------- rules ---------- */
 const rnd=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647};
 const KINDS=["water","shade","prune"],TI={water:0,shade:1,prune:2,sit:3};
-function setStage(s,n){s.st=n;s.stT=0;s.out=null;s.plants=PLANTS[n].map((d,i)=>({k:d.k,x:d.x,need:d.need,step:0,bloom:false,sg:[],gap:1.2+i*1.4,drp:0,lastPud:-99,mark:null,lk:"",pop:0}));
+function setStage(s,n){s.st=n;s.stT=0;s.out=null;s.plants=PLANTS[n].map((d,i)=>({k:d.k,x:d.x,dy:d.dy,need:d.need,step:0,bloom:false,sg:[],gap:1.2+i*1.4,drp:0,lastPud:-99,mark:null,lk:"",pop:0}));
   s.cur=s.st===2?1:0;s.cs=0;s.sitT=-1;s.sitDone=false;s.attn=0;s.rest=0;s.frame=null;s.frT=7;s.shT=0;s.flood=null;s.urnTip=0;s.win=[0,0,0];s.winK=[0,0,0];s.lant=0;s.act=null;s.letter=0;
   s.shoots=[0,1,2,3,4].map(i=>({on:n===1&&(i===1||i===3),g:n===1&&(i===1||i===3)?.2:0}));s.w={x:HOME[n][0],y:HOME[n][1],face:-1,seat:0};s.bt=[0,0,0,0];s.stray=-1}
 function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)} /* stageUp (page) gives the cleared stage's artifact and shows the banner */
@@ -57,13 +58,13 @@ const gapOf=s=>(GP[s.st]+rnd(s))*(s.afast?.5:1);
 const iconOn=(s,sg)=>s.attn>0||sg.t>=ICD[s.st]; /* a sign shows the icon of its tool after 1.5 s (2.5 s in Stage III), or at once while the stool's attention runs */
 function slip(s){s.slips++;if(s.slips%2===0)tryN()}
 function spawn(s,p){const used=p.sg.map(g=>g.k);let k=KINDS[(rnd(s)*3)|0];if(k===p.lk||used.includes(k))k=KINDS[(KINDS.indexOf(k)+1)%3];p.lk=k;
-  const side=s.st===1?(p.sg.length?-p.sg[0].side:rnd(s)<.5?-1:1):0;p.sg.push({k,side,t:0});s.fx.push(["sign",p.x+side*30,GY-60]);snd("sign")}
-function grow(s,p,pi,sg){const i=p.sg.indexOf(sg);if(i>=0)p.sg.splice(i,1);p.step++;p.pop=.35;s.cur=pi;s.fx.push(["grow",p.x,GY-60]);snd("right");
+  const side=s.st===1?(p.sg.length?-p.sg[0].side:rnd(s)<.5?-1:1):0;p.sg.push({k,side,t:0});s.fx.push(["sign",p.x+side*30,(GY+p.dy)-60]);snd("sign")}
+function grow(s,p,pi,sg){const i=p.sg.indexOf(sg);if(i>=0)p.sg.splice(i,1);p.step++;p.pop=.35;s.cur=pi;s.fx.push(["grow",p.x,(GY+p.dy)-60]);snd("right");
   if(!p.sg.length)p.gap=gapOf(s);
-  if(p.step>=p.need&&!p.bloom){p.bloom=true;p.sg.length=0;s.fx.push(["bloom",p.x,GY-110]);if(s.st===2){s.win[pi]=1;snd("window");s.fx.push(["window",WINS[pi][0],WINS[pi][1]])}}}
+  if(p.step>=p.need&&!p.bloom){p.bloom=true;p.sg.length=0;s.fx.push(["bloom",p.x,(GY+p.dy)-110]);if(s.st===2){s.win[pi]=1;snd("window");s.fx.push(["window",pi,0])}}}
 function wrong(s,p,pi,k){s.over++;s.cur=pi;if(s.over%3===0)tryN();
-  if(k==="water"){p.mark={k:"pud",t:0};s.fx.push(["puddle",p.x,GY+4]);if(s.t-p.lastPud<8&&!p.bloom){p.drp=2.5;p.step=Math.max(0,p.step-1);s.fx.push(["droop",p.x,GY-60])}p.lastPud=s.t}
-  else{p.mark={k:"nope",t:0};s.fx.push(["nope",p.x,GY-70])}snd("wrong")}
+  if(k==="water"){p.mark={k:"pud",t:0};s.fx.push(["puddle",p.x,(GY+p.dy)+4]);if(s.t-p.lastPud<8&&!p.bloom){p.drp=2.5;p.step=Math.max(0,p.step-1);s.fx.push(["droop",p.x,(GY+p.dy)-60])}p.lastPud=s.t}
+  else{p.mark={k:"nope",t:0};s.fx.push(["nope",p.x,(GY+p.dy)-70])}snd("wrong")}
 /* a tool press: sit, or the matching sign on the cursor's plant (else the oldest elsewhere) grows a plant; otherwise a wrong tool */
 function useTool(s,k){const bi=TI[k];s.bt[bi]=.18;
   if(s.rest>0||(s.sitT>=0&&s.sitT<SITT)){s.fx.push(["rest",TOOLS[bi].x,BY]);snd("tick");return}
@@ -77,13 +78,13 @@ function useTool(s,k){const bi=TI[k];s.bt[bi]=.18;
   else{const pi=s.cur,p=s.plants[pi];act.px=p.x;act.ok=0;s.act=act;s.w.face=p.x<s.w.x?-1:1;wrong(s,p,pi,k)}}
 function urnFlood(s){if(s.st!==0||s.out||s.urnTip)return;const p=s.plants[0];s.floods++;if(!p.bloom)p.step=Math.max(0,p.step-2);s.rest=FLOODREST;s.cs=0;s.flood={t:0};snd("flood");s.fx.push(["flood",URN[0],URN[1]-40]);slip(s)}
 function cutShoot(s){const f=s.frame;if(s.st!==1||s.out||!f)return;const p=s.plants[0];s.forced++;if(!p.bloom)p.step=Math.max(0,p.step-1);
-  const sh=s.shoots[f.slot];sh.on=false;sh.g=0;s.frame=null;s.cs=0;s.frT=8+rnd(s)*3;s.shT=5;s.cutFall={slot:f.slot,t:0};s.fx.push(["cut",p.x+SLOT[f.slot][0],GY-SLOTY[f.slot]+SLOT[f.slot][1]]);snd("cut");slip(s)}
+  const sh=s.shoots[f.slot];sh.on=false;sh.g=0;s.frame=null;s.cs=0;s.frT=8+rnd(s)*3;s.shT=5;s.cutFall={slot:f.slot,t:0};s.fx.push(["cut",p.x+SLOT[f.slot][0],GY+SLOT[f.slot][1]-SLOTY[f.slot]*.6]);snd("cut");slip(s)}
 const strayTip=(s,sl)=>({x:s.plants[0].x+SLOT[sl][0]+Math.sin(SLOTA[sl]*Math.PI/180)*SLOTY[sl]*.85,y:GY+SLOT[sl][1]-Math.cos(SLOTA[sl]*Math.PI/180)*SLOTY[sl]*.85});
 function tapAt(s,x,y){
   for(let i=0;i<4;i++){const b=TOOLS[i];if(Math.abs(x-b.x)<=BR+4&&Math.abs(y-BY)<=BR+4){useTool(s,b.k);return}}
   if(s.st===0&&!s.urnTip&&x>URN[0]-36&&x<URN[0]+36&&y>URN[1]-82&&y<URN[1]+8){urnFlood(s);return}
   if(s.st===1&&s.frame){const t=strayTip(s,s.frame.slot);if(Math.hypot(x-t.x,y-t.y)<=34){cutShoot(s);return}}
-  for(let i=0;i<s.plants.length;i++){const p=s.plants[i];if(Math.abs(x-p.x)<56&&y>280&&y<GY+30){s.cur=i;s.fx.push(["sel",p.x,GY-40]);return}}}
+  for(let i=0;i<s.plants.length;i++){const p=s.plants[i];if(Math.abs(x-p.x)<56&&y>280&&y<(GY+p.dy)+30){s.cur=i;s.fx.push(["sel",p.x,(GY+p.dy)-40]);return}}}
 function input(s,inp){
   for(const tp of inp.taps||[]){if(tp.y>THUMB)continue;tapAt(s,tp.x,tp.y)}
   const dx=Math.sign(inp.dx||0),dy=Math.sign(inp.dy||0);
@@ -121,7 +122,7 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
   walk:["Leave the coins. Having more never made anyone more.","Take the rose. Tend something every day.","Take the letter. A Zen teacher taught me: pay full attention, and love follows."],
   fl:["The garden bloomed.","You read the signs and wasted little.","Every plant got just what it needed, and the whole lane lit up."],
   flNext:["Leave the golden urn alone, and don’t let many signs fade.","Let the shoots be, and give only the tool a sign asks for."],
-  pad:true,ab:true,bloomT:3,art:ART,iconOn,LAY:{TOOLS,BY,BR,URN,GY,HOME,FROMM,STOOL},
+  pad:true,ab:true,bloomT:3,art:ART,iconOn,LAY:{TOOLS,BY,BR,URN,GY,HOME,FROMM,STOOL,strayTip},
   init(s){Object.assign(s,{floods:0,forced:0,over:0,missed:0,slips:0,seed:4421,fx:[],pdx:0,pdy:0,sky:0,kbd:0,afast:0});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;
@@ -145,23 +146,28 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
 
   /* ---------- view ---------- */
   build(s){const V={T:{},stg:null,bst:-1};s.V=V;
-    V.scene=P.scene({land:"l1",layers:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"play",depth:1},{key:"near",depth:1.35}],fallback:{sky:["#6a5a8a","#d8a880"]}});
-    for(const L of V.scene.layers){const n=L.node;n.width=468;n.height=832;n.x=-54;n.y=-26} /* tight cover, FRAMES-l1.md */
-    V.lay={};for(const L of V.scene.layers)V.lay[L.key]=L;if(V.lay.near&&V.lay.near.node)V.lay.near.node.alpha=.2; /* the stand-in near edge is faint so it never hides the characters */
-    V.sky=["skyD","skyU","skyN"].map((k,i)=>{const sp=P.sprite(P.tex(k)||P.make("rs6-"+k,64,128,(c,w,h)=>paintSky(c,w,h,i)),{x:-54,y:-26,ax:0,ay:0,w:468,h:832,parent:V.lay.far.c});sp.alpha=i?0:1;return sp});
-    V.lane=P.sprite(P.tex("lane")||P.make("rs6-lane",468,230,paintLane),{x:-54,y:215,ax:0,ay:0,w:468,h:230,parent:V.lay.mid.c});
-    V.win=new PIXI.Graphics();V.win.blendMode="add";V.lay.mid.c.addChild(V.win);
+    const art=V.art=!!P.tex("back");V.WN=art?WINS:WINF;
+    V.scene=P.scene({land:"l1",layers:art?[{key:"back",depth:.15},{key:"near",depth:1.35}]:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"play",depth:1},{key:"near",depth:1.35}],fallback:{sky:["#6a5a8a","#d8a880"]}});
+    for(const L of V.scene.layers){const n=L.node;n.width=468;n.height=832;n.x=-54;n.y=art?BACKY:-26} /* tight cover, FRAMES-l1.md (the painted back and near sit at BACKY) */
+    V.lay={};for(const L of V.scene.layers)V.lay[L.key]=L;if(V.lay.near&&V.lay.near.node)V.lay.near.node.alpha=art?1:.2; /* the stand-in near edge is faint so it never hides the characters */
+    if(art){V.stars=new PIXI.Graphics();const r=P.rng(9);for(let i=0;i<46;i++){const x=6+r()*348,y=8+r()*150;if(x>250&&y>90)continue;V.stars.circle(x,y,.7+r()*1.1).fill({color:0xFFFFFF,alpha:.5+r()*.5})}
+      V.stars.alpha=0;V.lay.back.c.addChild(V.stars);V.moon=P.sprite(P.make("rs6-moon",64,64,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,2,w/2,w/2,w/2);g.addColorStop(0,"rgba(255,255,245,1)");g.addColorStop(.28,"rgba(240,244,255,.95)");g.addColorStop(.34,"rgba(200,215,255,.35)");g.addColorStop(1,"rgba(160,180,255,0)");c.fillStyle=g;c.fillRect(0,0,w,w)}),{x:78,y:74,w:96,h:96,parent:V.lay.back.c,alpha:0})}
+    else{V.sky=["skyD","skyU","skyN"].map((k,i)=>{const sp=P.sprite(P.tex(k)||P.make("rs6-"+k,64,128,(c,w,h)=>paintSky(c,w,h,i)),{x:-54,y:-26,ax:0,ay:0,w:468,h:832,parent:V.lay.far.c});sp.alpha=i?0:1;return sp});
+      V.lane=P.sprite(P.tex("lane")||P.make("rs6-lane",468,230,paintLane),{x:-54,y:215,ax:0,ay:0,w:468,h:230,parent:V.lay.mid.c})}
+    V.win=new PIXI.Graphics();V.win.blendMode="add";(art?V.lay.back.c:V.lay.mid.c).addChild(V.win);
     V.grade=P.grade&&P.grade("l1");P.vignette&&P.vignette({strength:.38});V.bloom=P.bloom&&P.bloom({strength:.3});
     V.key=P.light({x:300,y:120,r:240,color:GOLD,intensity:.26,flicker:.2});
     V.motes=P.particles&&P.particles("dust",{x:0,y:200,w:W,h:380,parent:P.over,rate:3});
     V.dim=P.sprite(PIXI.Texture.WHITE,{x:W/2,y:H/2,w:W+40,h:H+40,parent:P.ui,alpha:0,z:-6});V.dim.tint=0x0A0C2A;
     V.figs=new PIXI.Container();V.figs.zIndex=50;V.figs.sortableChildren=true;P.world.addChild(V.figs);
-    V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:12,anchor:[.5,1],clips:{idle:[0,0]},style:{kind:"wanderer",height:90}},{x:HOME[0][0],y:HOME[0][1],scale:P.tex("walk")?.45:1,parent:V.figs});V.hero.c.zIndex=20;V.shadow=P.shadow&&P.shadow(V.hero.c,{w:46,h:11,alpha:.4});
-    V.fromm=P.frames({tex:"fidle",cols:6,rows:2,count:12,fps:5,anchor:[.5,.99],clips:{idle:[0,11]},style:{kind:"thinker",height:100,palette:{cloak:"#1E2A4A",skin:"#E3CDB4",trim:"#8A8A8A"}}},{x:FROMM[0][0],y:FROMM[0][1],scale:P.tex("fidle")?.49:1,parent:V.figs});V.fromm.c.zIndex=20;V.fromm.face(-1);if(P.shadow)V.fshadow=P.shadow(V.fromm.c,{w:48,h:11,alpha:.4});
+    V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:12,anchor:[.5,1],clips:{idle:[0,0]},style:{kind:"wanderer",height:90}},{x:HOME[0][0],y:HOME[0][1],scale:P.tex("walk")?.45:1,parent:V.figs});V.hero.c.zIndex=20;
+    if(P.tex("wpose")){V.pose=P.frames({tex:"wpose",cols:3,rows:1,count:3,anchor:[.5,.99],clips:{water:[0,0],prune:[1,1],sit:[2,2]}},{x:HOME[0][0],y:HOME[0][1],scale:WP[2],parent:V.figs});V.pose.c.zIndex=21;V.pose.c.visible=false}V.shadow=P.shadow&&P.shadow(V.hero.c,{w:46,h:11,alpha:.4});
+    V.fromm=P.frames({tex:"fidle",cols:2,rows:1,count:2,fps:.4,anchor:[.5,.99],clips:{idle:[0,1]},style:{kind:"thinker",height:100,palette:{cloak:"#1E2A4A",skin:"#E3CDB4",trim:"#8A8A8A"}}},{x:FROMM[0][0],y:FROMM[0][1],scale:P.tex("fidle")?FP[2]:1,parent:V.figs});V.fromm.c.zIndex=20;V.fromm.face(-1);if(P.shadow)V.fshadow=P.shadow(V.fromm.c,{w:48,h:11,alpha:.4});
     V.stool=P.sprite(tex(V,"stool"),{x:STOOL[0],y:STOOL[1],ax:.5,ay:1,w:SZ.stool[0],h:SZ.stool[1],parent:V.figs,z:19});
     V.held=P.sprite(tex(V,"iW"),{x:0,y:0,parent:V.figs,z:40,alpha:0});V.letter=P.sprite(tex(V,"letter"),{x:STOOL[0],y:STOOL[1]-30,ax:.5,ay:1,w:SZ.letter[0],h:SZ.letter[1],parent:V.figs,z:21,alpha:0});
     V.cur=new PIXI.Graphics();V.cur.zIndex=45;V.figs.addChild(V.cur);V.sel=0;
     V.btn=TOOLS.map((b,i)=>P.sprite(tex(V,["bW","bS","bP","bT"][i]),{x:b.x,y:BY,w:BR*2,h:BR*2,parent:P.ui,z:20}));
+    if(art){V.bic=[["iW",1],["iS",1],["iP",1],["stool",.8]].map((q,i)=>P.sprite(tex(V,q[0]),{x:TOOLS[i].x,y:BY+(i===3?10:2),w:SZ[q[0]][0]*q[1]*(q[0]==="stool"?.9:1.1),h:SZ[q[0]][1]*q[1]*(q[0]==="stool"?.9:1.1),parent:P.ui,z:21}))}
     V.btnL=P.light({x:0,y:0,r:46,color:GOLD,intensity:0,parent:P.ui});
     V.plate=P.sprite(P.tex("plate")||P.make("rs6-plate",90,195,paintPlate),{x:W/2,y:H/2,w:W,h:H,parent:P.ui,alpha:0,z:50});
     P.paperGrain&&P.paperGrain(.08);Object.assign(P.cam,{x:W/2,tx:W/2,y:H/2,ty:H/2,k:3});if(P.wash)P.wash("in",{dur:.6})},
@@ -170,17 +176,21 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
     const k=Math.min(1,s.stT/.7);if(V.old){V.old.alpha=1-k;if(k>=1){V.old.destroy({children:true});V.old=null}}V.stg.alpha=V.old?k:1;
     P.camTo(W/2,H/2);if(P.cam)P.cam.rot=0;
     /* sky: three painted skies crossfade (tinted in code until the art is in) */
-    const sk=s.sky;V.sky[1].alpha=cl(1-Math.abs(sk-.5)*2.4,0,1);V.sky[2].alpha=cl(sk*2.2-1.1,0,1);V.dim.alpha=.3*cl(sk*2-1,0,1)+.08*cl(1-Math.abs(sk-.5)*2,0,1);
+    const sk=s.sky,nt=cl(sk*2-1,0,1);
+    if(V.art){const bn=V.lay.back.node;bn.tint=sk<.5?mixc(0xFFFFFF,0xE0A098,sk*2):mixc(0xE0A098,0x4C5898,nt);V.stars.alpha=cl(sk*2.4-1.1,0,1);V.moon.alpha=cl(sk*2.4-1.2,0,1);V.dim.alpha=.12*nt+.04*cl(1-Math.abs(sk-.5)*2,0,1)}
+    else{V.sky[1].alpha=cl(1-Math.abs(sk-.5)*2.4,0,1);V.sky[2].alpha=cl(sk*2.2-1.1,0,1);V.dim.alpha=.3*nt+.08*cl(1-Math.abs(sk-.5)*2,0,1)}
     V.key.set({color:mixc(GOLD,0xA8BAFF,cl(sk*2-1,0,1)),intensity:.26-.1*cl(sk*2-1,0,1)});
-    const g=V.win;g.clear();for(let i=0;i<3;i++){const wk=s.winK[i],base=.08+.5*cl(sk*1.6-.4,0,1);const a=Math.max(wk,base*(st===2?.9:.6)),x=WINS[i][0],y=WINS[i][1];
-      g.roundRect(x-18,y-24,36,48,6).fill({color:0xFFB050,alpha:.22*a});g.roundRect(x-11,y-15,22,30,3).fill({color:0xFFE0A0,alpha:.9*a})}
+    const g=V.win;g.clear();for(let i=0;i<3;i++){const wk=s.winK[i],base=(V.art?.03:.08)+(V.art?.1:.5)*cl(sk*1.6-.4,0,1);const a=Math.max(wk,base*(st===2?.9:.6)),q=V.WN[i],x=q[0],y=q[1],ww=q[2],hh=q[3];
+      g.roundRect(x-ww/2-7,y-hh/2-7,ww+14,hh+14,8).fill({color:0xFFB050,alpha:.2*a});g.roundRect(x-ww/2,y-hh/2,ww,hh,3).fill({color:0xFFE0A0,alpha:.88*a})}
     /* the Wanderer: stands, sits on the stool, acts (a held tool and a squash); Fromm stands calm and nods at a stage end */
-    const seat=w.seat?1:0,hy=w.y-(seat?4:0);V.hero.c.position.set(w.x,hy);V.hero.face(w.face);if(seat)V.hero.squash(.2);
+    const seat=w.seat?1:0,hy=w.y-(seat?4:0),pk=s.act&&s.act.k!=="shade"?s.act.k:null,pz=!!V.pose&&(seat||!!pk);V.hero.c.visible=!pz;V.hero.c.position.set(w.x,hy);V.hero.face(w.face);if(seat&&!pz)V.hero.squash(.2);
+    if(V.pose){V.pose.c.visible=pz;if(pz){V.pose.play(seat?"sit":pk);V.pose.c.position.set(w.x,hy);V.pose.face(w.face)}}
     if(V.shadow)V.shadow.set({alpha:.4});
     const a=s.act;if(a&&V.ai!==a.id){V.ai=a.id;V.hero.squash(.14)}
-    if(a){const q=a.t/a.d;V.held.texture=tex(V,["iW","iS","iP"][TI[a.k]]);V.held.width=V.held.height=40;V.held.alpha=1;V.held.position.set(w.x+w.face*26,w.y-60-(a.k==="shade"?20*q:0));
+    if(a){const q=a.t/a.d;V.held.texture=tex(V,["iW","iS","iP"][TI[a.k]]);const hz=SZ[["iW","iS","iP"][TI[a.k]]];V.held.width=hz[0]*1.2;V.held.height=hz[1]*1.2;V.held.alpha=pz&&a.k!=="shade"?0:1;V.held.position.set(w.x+w.face*26,w.y-60-(a.k==="shade"?20*q:0));
       V.held.rotation=rm?0:a.k==="water"?w.face*.9*Math.sin(Math.PI*q):a.k==="prune"?Math.sin(q*18)*.3:0}else V.held.alpha=0;
     V.fromm.c.position.set(FROMM[st][0],FROMM[st][1]);V.fromm.face(-1);if(s.out&&V.fn!==s.out.k&&s.out.t>.3){V.fn=s.out.k;V.fromm.squash(.25)}if(!s.out)V.fn=null;
+    {const bw=s.out&&s.out.t>.3&&s.out.t<1.5?Math.sin(Math.PI*(s.out.t-.3)/1.2):0;V.fromm.c.rotation=rm?0:-.13*bw} /* a small bow at each stage end */
     V.stool.position.set(STOOL[0],STOOL[1]);V.stool.alpha=1;
     /* the tool buttons: dip on press, dim while resting; a light behind the pressed one */
     for(let i=0;i<4;i++){const b=V.btn[i],d=s.bt[i]>0?.9:1;b.scale.set(BR*2/b.texture.width*d*(i===3&&s.sitT>=0?1.06:1),BR*2/b.texture.height*d);b.tint=s.rest>0&&!(i===3&&s.sitT>=0)?0x8E8AA0:0xFFFFFF}
@@ -206,15 +216,15 @@ function fxEvent(V,e){const x=e[1],y=e[2];if(!P.burst)return;const c=e[0];
   else if(c==="coins"){P.burst(x,y,{preset:"sparks",n:20,color:GOLD})}
   else if(c==="cut"){P.burst(x,y,{preset:"leaves",n:8,color:0x7E8F3B});P.pulse(x,y,{color:0xC8C0A0,r:30,dur:.4})}
   else if(c==="sit"){P.pulse(x,y,{color:0xFFE3A0,r:46,dur:.7});P.burst(x,y,{preset:"dust",n:6,color:0xFFE9B0})}
-  else if(c==="window"){P.pulse(x,y,{color:0xFFE0A0,r:60,dur:.8})}
+  else if(c==="window"){const q=V.WN[x];P.pulse(q[0],q[1],{color:0xFFE0A0,r:60,dur:.8})}
   else if(c==="frame"){P.pulse(x,y,{color:0xBFD08A,r:46,dur:.6})}
   else if(c==="petals"){P.burst(x,y,{preset:"petals",n:24,color:0xF2B6C6});P.pulse(x,y,{color:0xFFD9E0,r:110,dur:1})}
   else if(c==="sel"){P.pulse(x,y,{color:GOLD,r:34,dur:.35})}
   else if(c==="rest"){P.pulse(x,y,{color:0x8E8AA0,r:26,dur:.25})}}
 function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.bst=s.st;const C=V.stg=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;P.world.addChild(C);
   const O=V.o={};if(V.ext)for(const x of V.ext)try{x.destroy()}catch(e){}V.ext=[];
-  O.bed=s.plants.map(p=>spr(V,"bed",{x:p.x,y:GY+14,ax:.5,ay:.5,parent:C,z:1}));
-  O.pl=s.plants.map(p=>P.sprite(tex(V,p.k==="rose"?"r0":p.k==="lemon"?"l0":"s0"),{x:p.x,y:GY+6,ax:.5,ay:1,parent:C,z:5}));
+  O.bed=s.plants.map(p=>!V.art||p.dy?spr(V,"bed",{x:p.x,y:GY+(V.art?0:14),ax:.5,ay:.5,parent:C,z:1}):null);
+  O.pl=s.plants.map(p=>P.sprite(tex(V,p.k==="rose"?"r0":p.k==="lemon"?"l0":"s0"),{x:p.x,y:GY+p.dy+4,ax:.5,ay:1,parent:C,z:5}));
   O.sg=s.plants.map(p=>[0,1].map(()=>P.sprite(tex(V,"crack"),{ax:.5,ay:.5,parent:C,z:8,alpha:0})));
   O.ic=s.plants.map(p=>[0,1].map(()=>P.sprite(tex(V,"iW"),{ax:.5,ay:.5,w:30,h:30,parent:C,z:30,alpha:0})));
   O.mk=s.plants.map(p=>({pud:P.sprite(tex(V,"puddle"),{ax:.5,ay:.5,w:SZ.puddle[0],h:SZ.puddle[1],parent:C,z:9,alpha:0}),no:P.sprite(tex(V,"nope"),{ax:.5,ay:.5,w:SZ.nope[0],h:SZ.nope[1],parent:C,z:31,alpha:0}),cloth:P.sprite(tex(V,"cloth"),{ax:.5,ay:1,w:SZ.cloth[0],h:SZ.cloth[1],parent:C,z:12,alpha:0})}));
@@ -225,21 +235,21 @@ const FRN=(p)=>p.k==="rose"?["r0","r1","r2","r3","r4"]:p.k==="lemon"?["l0","l1",
 function plantFrame(p){const f=FRN(p),n=f.length-1;if(p.bloom)return f[n];if(p.k==="rose"&&p.drp>0)return"rd";return f[Math.min(n-1,Math.floor(p.step/p.need*n))]}
 function viewStage(s,V,t,rm){const O=V.o,sk=s.sky,night=cl(sk*2-1,0,1);
   for(let pi=0;pi<s.plants.length;pi++){const p=s.plants[pi],sp=O.pl[pi],fn=plantFrame(p);setTex(V,sp,fn);
-    const pop=p.pop>0&&!rm?1+.06*Math.sin(Math.PI*p.pop/.35):1;sp.scale.x*=pop;sp.scale.y*=pop;
+    const pop=p.pop>0&&!rm?1+.06*Math.sin(Math.PI*p.pop/.35):1;sp.width=SZ[fn][0]*pop;sp.height=SZ[fn][1]*pop;
     sp.rotation=p.drp>0?.06*(p.x<180?-1:1):rm?0:Math.sin(t/1700+pi*2)*.012;sp.tint=p.drp>0?0xC8C0B0:0xFFFFFF;sp.alpha=1;
     const h=SZ[fn][1];
     for(let j=0;j<2;j++){const sg=p.sg[j],ss=O.sg[pi][j],ic=O.ic[pi][j];
       if(!sg){ss.alpha=0;ic.alpha=0;continue}
       const fade=Math.min(1,sg.t/.4)*(sg.t>ANS-1?ANS-sg.t:1)*(1-.3*night*(s.st===2?1:0));
       const sx=p.x+sg.side*30;
-      if(sg.k==="water"){setTex(V,ss,"crack");ss.position.set(sx,GY)}
-      else if(sg.k==="shade"){setTex(V,ss,"glow");ss.position.set(p.x+46+sg.side*8,GY-Math.min(h,170)-6);ss.width=96*(1+(rm?0:.05*Math.sin(t/260)));ss.height=ss.width}
-      else{setTex(V,ss,"leaf");ss.position.set(sx+sg.side*8,GY-h*.55)}
+      if(sg.k==="water"){setTex(V,ss,"crack");ss.position.set(sx,GY+p.dy+8)}
+      else if(sg.k==="shade"){setTex(V,ss,"glow");ss.position.set(p.x+46+sg.side*8,(GY+p.dy)-Math.min(h,170)-6);ss.width=96*(1+(rm?0:.05*Math.sin(t/260)));ss.height=ss.width}
+      else{setTex(V,ss,"leaf");ss.position.set(sx+sg.side*8,(GY+p.dy)-h*.55)}
       ss.blendMode=sg.k==="shade"?"add":"normal";ss.alpha=fade;
       const on=iconOn(s,sg),tgt=on?1:0;ic.a2=(ic.a2||0)+(tgt-(ic.a2||0))*.25;setTex(V,ic,["iW","iS","iP"][TI[sg.k]]);
-      ic.position.set(sx,Math.max(130,GY-h-30)-(rm?0:Math.sin(t/300+j)*3));ic.alpha=ic.a2*Math.min(1,fade*2);const pl=1+(rm?0:.1*Math.sin(t/200));ic.width=ic.height=30*pl*(on?1:.8)}
-    const m=O.mk[pi],mk=p.mark;m.pud.alpha=mk&&mk.k==="pud"?1-mk.t/.9:0;m.pud.position.set(p.x,GY+6);m.no.alpha=mk&&mk.k==="nope"?1-mk.t/.9:0;m.no.position.set(p.x,GY-80-(rm?0:mk?mk.t*14:0));
-    const ac=s.act&&s.act.k==="shade"&&s.act.ok&&s.act.px===p.x?Math.sin(Math.PI*s.act.t/s.act.d):0;m.cloth.alpha=.7*ac;m.cloth.position.set(p.x+30,GY-h*.6)}
+      ic.position.set(sx,Math.max(130,(GY+p.dy)-h-30)-(rm?0:Math.sin(t/300+j)*3));ic.alpha=ic.a2*Math.min(1,fade*2);const pl=1+(rm?0:.1*Math.sin(t/200));const iz=SZ[ic.nm];ic.width=iz[0]*pl*(on?1:.8)*1.1;ic.height=iz[1]*pl*(on?1:.8)*1.1}
+    const m=O.mk[pi],mk=p.mark;m.pud.alpha=mk&&mk.k==="pud"?1-mk.t/.9:0;m.pud.position.set(p.x,(GY+p.dy)+6);m.no.alpha=mk&&mk.k==="nope"?1-mk.t/.9:0;m.no.position.set(p.x,(GY+p.dy)-80-(rm?0:mk?mk.t*14:0));
+    const ac=s.act&&s.act.k==="shade"&&s.act.ok&&s.act.px===p.x?Math.sin(Math.PI*s.act.t/s.act.d):0;m.cloth.alpha=.7*ac;m.cloth.position.set(p.x+30,(GY+p.dy)-h*.6)}
   if(s.st===0){const o=s.out,u=O.urn,tip=s.urnTip;setTex(V,u,tip>.5?"urnT":"urn");u.position.set(URN[0],URN[1]);
     const fl=s.flood;u.rotation=fl&&!rm?Math.sin(fl.t*30)*.04*(1-fl.t/1.4):0;u.rotation+=rm?0:tip<.5?tip*.5:0;
     O.coins.alpha=o&&o.k==="purse"?cl((o.t-.8)/.6,0,1):0;O.urnL.set({intensity:.3+(fl?.4*(1-fl.t/1.4):0)+(tip>.5?.2:0)});u.alpha=1;
@@ -318,7 +328,7 @@ function fbTex(n){const z=SZ[n]||[40,40];return P.make("rs6-"+n,z[0]*2,z[1]*2,(c
   else if(/^i[WSP]$/.test(n))icon(c,{iW:"water",iS:"shade",iP:"prune"}[n],w/2,h/2,w*.4);
   else if(/^b[WSPT]$/.test(n)){const col={bW:"110,170,220",bS:"150,130,200",bP:"110,180,100",bT:"220,170,90"}[n];const g=c.createRadialGradient(w*.42,h*.35,2,w/2,h/2,w*.5);g.addColorStop(0,`rgba(${col},.95)`);g.addColorStop(1,`rgba(${col},.55)`);
     c.beginPath();c.arc(w/2,h/2,w*.46,0,7);c.fillStyle="#2A2036";c.fill();c.beginPath();c.arc(w/2,h/2,w*.4,0,7);c.fillStyle=g;c.fill();c.strokeStyle="#100B15";c.lineWidth=5;c.beginPath();c.arc(w/2,h/2,w*.46,0,7);c.stroke();
-    c.strokeStyle="#F5C66A";c.lineWidth=3;c.beginPath();c.arc(w/2,h/2,w*.42,0,7);c.stroke();el(c,w*.4,h*.28,w*.2,h*.08,"rgba(255,255,255,.35)");icon(c,{bW:"water",bS:"shade",bP:"prune",bT:"sit"}[n],w/2,h/2+2,w*.3)}
+    c.strokeStyle="#F5C66A";c.lineWidth=3;c.beginPath();c.arc(w/2,h/2,w*.42,0,7);c.stroke();el(c,w*.4,h*.28,w*.2,h*.08,"rgba(255,255,255,.35)");if(!P.tex("atl"))icon(c,{bW:"water",bS:"shade",bP:"prune",bT:"sit"}[n],w/2,h/2+2,w*.3)}
   else{el(c,w/2,h/2,w*.4,h*.4,"rgba(255,255,255,.6)")}})}
 function paintPlate(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#0e1230");g.addColorStop(.5,"#2a2a58");g.addColorStop(1,"#1a1626");c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle="rgba(255,255,255,.85)";const r=P.rng(8);for(let i=0;i<25;i++)c.fillRect((r()*w)|0,(r()*h*.4)|0,1,1);
   c.fillStyle="#2a2038";for(let i=0;i<6;i++){const x=i*16-4;c.fillRect(x,h*.46,14,h*.2);c.fillStyle="#FFD27A";c.fillRect(x+4,h*.5,5,6);c.fillStyle="#2a2038"}

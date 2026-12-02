@@ -13,16 +13,16 @@ const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y (FRAMES-
 const GROUND=322,THUMB=660; /* ridge crest y (the horse lies on it); taps below this y are the thumb zone */
 const FLYB=[12,348,62,652],FLY0=[180,560]; /* fly bounds x0,x1,y0,y1; start position */
 const VMAX=620,KEYV=190,ARR=5,REST=.22,BUBT=3.4,RIP=.45,WAKET=.9; /* fly top speed u/s, arrow speed, arrival radius, sting rest s, bubble life s, ripple hop s, wake blink s */
-const SOC=[180,705],SOCCL=[150,640],FING=[14,-112]; /* Socrates feet; where he walks to drop the cloak; fingertip offset from his feet in the finger pose */
+const SOC=[168,700],SOCCL=[150,640],FING=[14,-112]; /* Socrates feet; where he walks to drop the cloak; fingertip offset from his feet in the finger pose */
 const CUP=[236,592],CLOAK=[128,592]; /* artifacts on the paving at the foot of the steps */
 const ROWY=[425,525],D3Y=[430,515,600],SC3=.8,BOFF=[82,73]; /* Stage I-II row feet y; Stage III band feet y; Stage III citizen scale; bubble centre above feet (stage I-II, III) */
 const HT={doze:44,wake:54,argue:64}; /* citizen heights in units (the painted figures) */
-const S12X=i=>48+56*i; /* Stage I-II x of citizen i in a row */
+const S12X=i=>78+48*i; /* Stage I-II x of citizen i in a row */
 const TAILR=[44,262],TAILL=190; /* tail root; tail length = hit radius */
 const WARN=1.25,SWISH=.5,TREST=.7,TAILGAP=[null,[2.2,3.4],[.2,1.4]]; /* tail glow s, swish s, return s, idle gap by stage */
-const GAPS=[[5,7.5],[9,12],[6.5,9.5]],CD0=[[1.8],[1.8,16],[2,6,10]]; /* seconds between one bubble and the next in a slot, by stage; first delays */
+const GAPS=[[3,4.5],[9,12],[6.5,9.5]],CD0=[[1.8],[1.8,5],[2,6,10]]; /* seconds between one bubble and the next in a slot, by stage; first delays */
 const HB={body:[155,GROUND],head:[300,GROUND],tail:TAILR,stand:[180,GROUND+4]}; /* horse part positions (art order: horse sheet) */
-const LAMPS=[[150,206],[262,200],[304,236]],NOSE=[342,300]; /* lamps: flank (market), neck (gymnasium), ear (harbour); the nose */
+const LAMPS=[[150,252],[262,200],[304,236]],NOSE=[342,300]; /* lamps: flank (market), neck (gymnasium), ear (harbour); the nose */
 const PE={cw:384,ch:458,fy:440,k:3.6,gw:384/3.6,gh:458/3.6}; /* people sheet cell px, feet line px, px per unit, cell size in units */
 const PR={bubble:[0,0,62],crack:[1,0,62],"shard-a":[2,0,20],"shard-b":[3,0,20],"shard-c":[4,0,20],crown:[0,1,36],coin:[1,1,36],laurel:[2,1,36],scroll:[3,1,36],sword:[4,1,36],mask:[0,2,36],
   ring:[1,2,70],cup:[2,2,36],cloak:[3,2,64],lamp:[4,2,40],"lamp-lit":[0,3,40],"fly-a":[1,3,36],"fly-b":[2,3,36]}; /* props sheet cells: col,row,size in units (cell 256 px) */
@@ -60,7 +60,7 @@ function row(s,L,xs,y,sc,d,runs,bels,t0){const i0=L.length;let k=0;
 function mkCit(s,n){const L=[];s.rid=0;
   if(n===0){const B=[2,0,4,1,5,3];for(let i=0;i<6;i++)cit(s,L,S12X(i),ROWY[i%2],1,-1,B[i],s.rid++,i)}
   else if(n===1){const xs=[0,1,2,3,4,5].map(S12X);row(s,L,xs,ROWY[0],1,-1,[2,2,2],[0,1,2],0);row(s,L,xs,ROWY[1],1,-1,[3,3],[3,4],3)}
-  else{const a=[0,1,2,3,4,5,6,7,8].map(k=>180+(k-4)*36),b=[0,1,2,3,4,5,6,7].map(k=>180+(k-3.5)*38),c=[0,1,2,3,4,5,6].map(k=>180+(k-3)*40);
+  else{const a=[0,1,2,3,4,5,6,7,8].map(k=>196+(k-4)*32),b=[0,1,2,3,4,5,6,7].map(k=>180+(k-3.5)*38),c=[0,1,2,3,4,5,6].map(k=>180+(k-3)*40);
     row(s,L,a,D3Y[0],SC3,0,[3,3,3],[4,5,2],0);row(s,L,b,D3Y[1],SC3,1,[4,4],[0,3],3);row(s,L,c,D3Y[2],SC3,2,[3,4],[1,2],1)}
   return L}
 function setStage(s,n){s.st=n;s.stT=0;s.out=null;s.rip=[];s.cap=null;s.cit=mkCit(s,n);
@@ -74,11 +74,13 @@ const inTail=(x,y,pad)=>{const dx=x-TAILR[0],dy=y-TAILR[1],d=Math.hypot(dx,dy);i
 const hot=s=>s.st>0&&!s.hz.up&&(s.hz.ph==="warn"||s.hz.ph==="swish");
 function tryCount(s){if((s.useless+s.tail)%3===0&&typeof miniTry==="function")miniTry()} /* every 3rd wrong sting or tail hit counts as a try (Walk on can show after a struggle) */
 /* input: taps (press), the held finger, releases (arm the sting), arrows, A */
+const camOf=s=>{if(s.st===2&&!s.rm&&!P.rm){const e=eio(cl(s.stT/1.6,0,1));return{z:lerp(1.18,1,e),y:lerp(470,390,e)}}return{z:1,y:390}}; /* Stage III pull-back: zoom 1.18 on the market row, easing to the full view over 1.6 s */
+const w2=(s,p)=>{const c=camOf(s);return{x:180+(p.x-180)/c.z,y:c.y+(p.y-390)/c.z}}; /* screen point to world point */
+/* input: taps (press), the held finger, releases (a TAP arms the sting; a drag only flies), arrows, A */
 function input(s,inp){const f=s.fly;
-  for(const tp of inp.taps||[]){if(tp.y>THUMB)continue;setT(f,tp.x,tp.y);f.hold=true;f.arm=false;f.key=false;s.fx.push(["tap",tp.x,tp.y])}
-  if(inp.down&&f.hold)setT(f,inp.down.x,inp.down.y);
-  if(inp.ups&&inp.ups.length&&f.hold){f.hold=false;f.arm=true;f.armT=0}
-  else if(f.hold&&!inp.down&&!(inp.taps&&inp.taps.length)){f.hold=false;f.arm=true;f.armT=0}
+  for(const tp of inp.taps||[]){if(tp.y>THUMB)continue;const w=w2(s,tp);setT(f,w.x,w.y);f.hold=true;f.arm=false;f.key=false;f.px=tp.x;f.py=tp.y;f.pt=s.t;f.mv=false;s.fx.push(["tap",w.x,w.y])}
+  if(inp.down&&f.hold){const w=w2(s,inp.down);setT(f,w.x,w.y);if(Math.hypot(inp.down.x-f.px,inp.down.y-f.py)>=12)f.mv=true}
+  if(f.hold&&((inp.ups&&inp.ups.length)||(!inp.down&&!(inp.taps&&inp.taps.length)))){f.hold=false;if(!f.mv&&s.t-f.pt<.35){f.arm=true;f.armT=0}}
   const dx=inp.dx||0,dy=inp.dy||0;
   if(dx||dy){const m=Math.hypot(dx,dy);f.key=true;f.kx=dx/m;f.ky=dy/m;f.hold=false;f.arm=false}else if(f.key){f.key=false;f.tx=f.x;f.ty=f.y}
   if(inp.aTap)sting(s)}
@@ -91,7 +93,7 @@ function flyStep(s,dt){const f=s.fly;f.rest=Math.max(0,f.rest-dt);f.sw=Math.max(
 function sting(s){const f=s.fly;if(s.out||f.stun>0||f.rest>0)return;f.rest=REST;f.sw=.18;s.stings++;snd("sting");s.fx.push(["sting",f.x,f.y]);
   if(s.st===2&&s.hz.nose&&!s.hz.up&&Math.abs(f.x-NOSE[0])<=30&&Math.abs(f.y-NOSE[1])<=30){horseUp(s);return}
   let best=null,bd=1e9;
-  for(const c of s.cit){if(!c.bub)continue;const dx=Math.abs(f.x-c.x),dy=Math.abs(f.y-bubY(c));if(dx<=26&&dy<=26&&dx+dy<bd){bd=dx+dy;best=c}}
+  for(const c of s.cit){if(!c.bub)continue;const dx=Math.abs(f.x-c.x),dy=Math.abs(f.y-bubY(c));if(dx<=22&&dy<=22&&dx+dy<bd){bd=dx+dy;best=c}}
   if(best){hitBubble(s,best);return}
   for(const c of s.cit){if(c.st!=="doze")continue;const k=c.sc;
     if(Math.abs(f.x-c.x)<=20*k&&f.y>=c.y-(HT.doze+4)*k&&f.y<=c.y+8){if(c.bub)hitBubble(s,c);else swat(s,c);return}}}
@@ -150,9 +152,9 @@ P.game({id:"gadfly",who:"socrates",land:"l2",title:"The Gadfly",
   lines:[null,"Look, they’re asking each other now. That’s how it spreads.","Now the horse itself. It won’t thank you."],
   win:"Wide awake, and furious with us both. Good. That’s the job.",
   walk:["Take the cup. I kept my promise to the city’s laws, even when it cost me.","Take the cloak. I never needed a better one to ask good questions.","Keep the little fly. Cities always need one."],
-  fl:["The sleepers stirred.","You stung only what was spoken.","No swats, no swishes, and a whole row woke at one word."],
+  fl:["The sleepers stirred.","You stung what was spoken, and kept clear of the tail.","No swats, no swishes, and a whole row woke at one word."],
   flNext:["Sting only a bubble that’s showing, and keep clear of the tail.","Stay clean: no swats, no swishes, and wake a whole row with one sting."],
-  pad:true,ab:true,bloomT:BT,art:ART,
+  art:ART,
   init(s){Object.assign(s,{seed:4217,fx:[],tail:0,useless:0,chain:0,stings:0});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;
@@ -195,6 +197,7 @@ P.game({id:"gadfly",who:"socrates",land:"l2",title:"The Gadfly",
     const k=Math.min(1,s.stT/.7);if(V.old){V.old.alpha=1-k;if(k>=1){V.old.destroy({children:true});V.old=null}}V.stg.alpha=V.old?k:1;
     V.lay.back1.node.alpha=s.st===2?(V.old?1-k:0):1;V.lay.back2.node.alpha=s.st===2?(V.old?k:1):0;
     const dw=dawnOf(s);V.dawn.alpha=.5*dw;V.key.set({intensity:.25+.3*dw,r:260+90*dw});
+    const cm=camOf(s);V.cam=cm;Object.assign(P.cam,{x:W/2,tx:W/2,y:cm.y,ty:cm.y,zoom:cm.z,tz:cm.z});
     for(const e of s.fx)fxEvent(V,e,rm);s.fx.length=0;
     viewHorse(s,V,t,rm);viewStage(s,V,t,rm);
     /* Socrates: calm; breathes a little */
@@ -269,18 +272,18 @@ function viewStage(s,V,t,rm){const O=V.o,cs=O.cs,h=s.hz;
       const x0=s.soc.x+10,y0=s.soc.y-60;O.cloak.position.set(lerp(x0,CLOAK[0],eio(k)),lerp(y0,CLOAK[1],eio(k))-(rm?0:26*Math.sin(Math.PI*k)))}}
   if(s.st===2&&O.lamp){for(let d=0;d<3;d++){const k=h.lamps[d]?Math.min(1,h.lampT[d]/.6):0,l=O.lit[d];l.alpha=k;O.ll[d].set({intensity:.85*k*(rm?1:.92+.08*Math.sin(t/200+d))});O.lamp[d].alpha=1-k}
     const a=h.nose&&!h.up?1:0;O.nr.alpha=a*(rm?.8:.55+.3*Math.sin(t/260));const sz=56*(rm?1:1+.12*Math.sin(t/260));O.nr.width=O.nr.height=sz}}
-function fxEvent(V,e,rm){const k=e[0],x=e[1],y=e[2];if(!P.burst)return;
-  if(k==="sting"){P.burst(x,y,{preset:"sparks",n:7,color:GOLD});P.pulse(x,y,{color:0xFFF4D6,r:24,dur:.3})}
-  else if(k==="tap")P.pulse(x,y,{color:0xFFE9B0,r:16,dur:.25});
+function fxEvent(V,e,rm){const k=e[0],x=e[1],y=e[2],c=V.cam||{z:1,y:390},px=W/2+(x-W/2)*c.z,py=H/2+(y-c.y)*c.z;if(!P.burst)return;
+  if(k==="sting"){P.burst(px,py,{preset:"sparks",n:7,color:GOLD});P.pulse(px,py,{color:0xFFF4D6,r:24,dur:.3})}
+  else if(k==="tap")P.pulse(px,py,{color:0xFFE9B0,r:16,dur:.25});
   else if(k==="crack"){const c=V.crk.find(q=>q.t>=.3)||V.crk[0];c.t=0;c.x=x;c.y=y;let n=0;for(const q of V.shd){if(q.t<.9)continue;q.t=0;q.x=x;q.y=y;q.vx=(n-1)*55+(Math.random()-.5)*30;q.vy=-70-Math.random()*40;q.r=(Math.random()-.5)*6;if(++n>=3)break}
-    P.burst(x,y,{preset:"dust",n:6,color:0xFFF4DC})}
-  else if(k==="wake"){P.burst(x,y-26,{preset:"dust",n:10,color:0xF5E6B8});P.pulse(x,y-26,{color:GOLD,r:34,dur:.5})}
+    P.burst(px,py,{preset:"dust",n:6,color:0xFFF4DC})}
+  else if(k==="wake"){P.burst(px,py-26,{preset:"dust",n:10,color:0xF5E6B8});P.pulse(px,py-26,{color:GOLD,r:34,dur:.5})}
   else if(k==="ripple"){const r=V.rng.find(q=>q.t>=.7)||V.rng[0];r.t=0;r.x=x;r.y=y}
   else if(k==="q"){const q=V.qs.find(z=>z.t>=.9)||V.qs[0];q.t=0;q.x=x;q.y=y}
-  else if(k==="useless"){P.burst(x,y,{preset:"dust",n:8,color:0xB8AFC4});P.pulse(x,y,{color:0xA9A8B6,r:30,dur:.4})}
-  else if(k==="tailhit"){P.burst(x,y,{preset:"dust",n:10,color:0xE8D8B0});P.pulse(x,y,{color:0xFFE3A0,r:36,dur:.45})}
-  else if(k==="lamp"){P.burst(x,y+10,{preset:"sparks",n:18,color:GOLD});P.pulse(x,y+10,{color:GOLD,r:60,dur:.7})}
-  else if(k==="horse"){P.burst(x,y,{preset:"sparks",n:40,color:GOLD});if(!rm)P.pulse(180,260,{color:0xFFE3A0,r:150,dur:1.1})}}
+  else if(k==="useless"){P.burst(px,py,{preset:"dust",n:8,color:0xB8AFC4});P.pulse(px,py,{color:0xA9A8B6,r:30,dur:.4})}
+  else if(k==="tailhit"){P.burst(px,py,{preset:"dust",n:10,color:0xE8D8B0});P.pulse(px,py,{color:0xFFE3A0,r:36,dur:.45})}
+  else if(k==="lamp"){P.burst(px,py+10,{preset:"sparks",n:18,color:GOLD});P.pulse(px,py+10,{color:GOLD,r:60,dur:.7})}
+  else if(k==="horse"){P.burst(px,py,{preset:"sparks",n:40,color:GOLD});if(!rm)P.pulse(180,260,{color:0xFFE3A0,r:150,dur:1.1})}}
 /* pooled effects: bubble cracks, shards, ripple rings, question marks (advance by frame time; they only read nothing from the state) */
 function fxTick(V,rm){const dt=1/60;
   for(const c of V.crk){if(c.t>=.3){c.sp.alpha=0;continue}c.t+=dt;c.sp.position.set(c.x,c.y);c.sp.alpha=1-c.t/.3}
@@ -328,7 +331,7 @@ function paintProps(c){const cx=n=>PR[n][0]*64+32,cy=n=>PR[n][1]*64+32;
   at("sword",()=>{c.fillStyle="#C6CCD6";c.strokeStyle="#3a4252";c.lineWidth=2;c.beginPath();c.moveTo(0,-22);c.lineTo(5,-6);c.lineTo(5,8);c.lineTo(-5,8);c.lineTo(-5,-6);c.closePath();c.fill();c.stroke();c.fillStyle="#B07A3E";c.fillRect(-13,8,26,5);c.strokeRect(-13,8,26,5);c.fillRect(-3,13,6,9);c.strokeRect(-3,13,6,9)});
   at("mask",()=>{c.fillStyle="#C9794A";c.strokeStyle="#4a2410";c.lineWidth=2;c.beginPath();c.ellipse(0,0,15,19,0,0,7);c.fill();c.stroke();c.fillStyle="#2a1408";c.beginPath();c.ellipse(-6,-5,3.6,2,.3,0,7);c.ellipse(6,-5,3.6,2,-.3,0,7);c.fill();c.strokeStyle="#2a1408";c.beginPath();c.arc(0,4,8,.2,Math.PI-.2);c.stroke()});
   at("ring",()=>{const g=c.createRadialGradient(0,0,10,0,0,30);g.addColorStop(0,"rgba(255,244,214,0)");g.addColorStop(.62,"rgba(255,230,160,.85)");g.addColorStop(1,"rgba(255,230,160,0)");c.fillStyle=g;c.beginPath();c.arc(0,0,30,0,7);c.fill()});
-  at("cup",()=>{const g=c.createLinearGradient(-14,0,14,0);g.addColorStop(0,"#B8683A");g.addColorStop(1,"#7a3e1e");c.fillStyle=g;c.strokeStyle="#3a1a0a";c.lineWidth=2;c.beginPath();c.moveTo(-14,-14);c.lineTo(14,-14);c.lineTo(10,14);c.lineTo(-10,14);c.closePath();c.fill();c.stroke();c.beginPath();c.arc(17,-2,7,-1.4,1.4);c.stroke();c.fillStyle="rgba(40,20,10,.6)";c.beginPath();c.ellipse(0,-14,14,3.5,0,0,7);c.fill()});
+  at("cup",()=>{const g=c.createLinearGradient(-14,0,14,0);g.addColorStop(0,"#B8683A");g.addColorStop(1,"#7a3e1e");c.fillStyle=g;c.strokeStyle="#3a1a0a";c.lineWidth=2;c.beginPath();c.moveTo(-14,-14);c.lineTo(14,-14);c.lineTo(10,14);c.lineTo(-10,14);c.closePath();c.fill();c.stroke();c.beginPath();c.arc(17,-2,7,-1.4,1.4);c.stroke();});
   at("cloak",()=>{const g=c.createLinearGradient(0,-16,0,16);g.addColorStop(0,"#9a8266");g.addColorStop(1,"#5f5040");c.fillStyle=g;c.strokeStyle="#2e251c";c.lineWidth=2;c.beginPath();c.moveTo(-24,6);c.quadraticCurveTo(-20,-16,-4,-14);c.quadraticCurveTo(14,-18,24,-4);c.lineTo(20,10);c.lineTo(14,6);c.lineTo(8,12);c.lineTo(2,7);c.lineTo(-6,13);c.lineTo(-12,7);c.lineTo(-18,13);c.closePath();c.fill();c.stroke()});
   const lamp=lit=>{c.strokeStyle="#4a3418";c.lineWidth=1.6;c.beginPath();c.moveTo(0,-30);c.lineTo(0,-14);c.stroke();const g=c.createLinearGradient(0,-14,0,10);g.addColorStop(0,"#D9A24A");g.addColorStop(1,"#7a5420");c.fillStyle=g;c.beginPath();c.moveTo(-12,-8);c.quadraticCurveTo(0,-16,12,-8);c.quadraticCurveTo(10,8,0,10);c.quadraticCurveTo(-10,8,-12,-8);c.fill();c.stroke();
     if(lit){c.fillStyle="#FFE9A0";c.beginPath();c.moveTo(0,-26);c.quadraticCurveTo(7,-16,0,-9);c.quadraticCurveTo(-7,-16,0,-26);c.fill()}};

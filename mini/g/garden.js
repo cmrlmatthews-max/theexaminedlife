@@ -24,7 +24,7 @@ const FR_H=46; /* friend centre is this far above its feet */
 const LAN=[[58,105],[138,105],[222,105],[302,105]],LAN_ZONE=[58,175,36]; /* lanterns (centre), and the drop zone (y from, y to, half width) */
 const JOIN=[180,285]; /* where the four lanterns join over the table */
 const MOTH_Y=350; /* a moth hovers over its guest at this y */
-const RING=[180,690,24]; /* calm ring: centre x, y, radius */
+const RING=[180,640,24]; /* calm ring: centre x, y, radius */
 const BANK=[536,606]; /* painted stream band y from, to (stand-in) */
 const SAT=[11,22,16]; /* seconds a guest is content after a right serve, by stage */
 const WANT_MORE=1.4,CLOUD_T=10,CLOUD_DR=1.2,PLEASANT_CAP=15; /* grand dish: seconds until he wants more, cloud time, cloud drain per second; pleasant cap seconds */
@@ -182,7 +182,7 @@ PAINT.game({id:"garden",who:"epicurus",land:"l2",title:"The Garden Table",
   walk:["Take the bread and water. They’re still the best meal I know.","Take the gate. Friends were always welcome in my garden.","Take the tablet. Four cures, small enough to remember."],
   fl:["You kept the table calm.","Simple food, and a friend when one was needed.","Nothing grand, nothing bought, and every fear named at its own lantern."],
   flNext:["Keep the grand dishes off the table, and bring a friend to a lonely guest.","Serve what is asked, and put each moth at its own lantern."],
-  pad:true,ab:true,bloomT:3.5,art:ART,
+  pad:true,ab:true,bloomT:3,art:ART,
   init(s){Object.assign(s,{empty:0,bought:0,wrong:0,mist:0,seed:4217,pid:0,did:0,t:s.t||0});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;
@@ -318,10 +318,10 @@ function bubble(g,x,y,k,t,rm){const bob=rm?0:Math.sin(t/700+x)*1.5;y+=bob;
 /* the four fear marks: gods (thunderbolt), death (setting sun), pain (thorn), lack (empty bowl); simple shapes */
 function drawMark(g,k,x,y,r,col,a){
   if(k===0){const p=[x+.25*r,y-r,x-.55*r,y+.1*r,x-.05*r,y+.1*r,x-.3*r,y+r,x+.6*r,y-.25*r,x+.1*r,y-.25*r];g.poly(p).fill({color:col,alpha:a}).stroke({width:1.4,color:LEAD,alpha:a})}
-  else if(k===1){g.arc(x,y+.35*r,.7*r,Math.PI,2*Math.PI).fill({color:col,alpha:a}).stroke({width:1.4,color:LEAD,alpha:a});g.moveTo(x-r,y+.35*r).lineTo(x+r,y+.35*r).stroke({width:2,color:col,alpha:a});
-    for(const d of [-.6,0,.6])g.moveTo(x+d*r,y-.5*r-Math.abs(d)*.3*r).lineTo(x+d*r*1.3,y-.9*r-Math.abs(d)*.3*r).stroke({width:1.6,color:col,alpha:a,cap:"round"})}
+  else if(k===1){const hy=y+.45*r;g.moveTo(x-.7*r,hy).arc(x,hy,.7*r,Math.PI,2*Math.PI).closePath().fill({color:col,alpha:a}).stroke({width:1.4,color:LEAD,alpha:a});g.moveTo(x-r,hy).lineTo(x+r,hy).stroke({width:2.2,color:col,alpha:a,cap:"round"});
+    for(const d of [-.7,0,.7])g.moveTo(x+d*.75*r,hy-.95*r-Math.abs(d)*.1*r).lineTo(x+d*1.1*r,hy-1.35*r-Math.abs(d)*.1*r).stroke({width:1.8,color:col,alpha:a,cap:"round"})}
   else if(k===2){g.poly([x-.55*r,y+r,x-.05*r,y-r,x+.45*r,y+r]).fill({color:col,alpha:a}).stroke({width:1.4,color:LEAD,alpha:a});g.moveTo(x-.9*r,y+.6*r).quadraticCurveTo(x,y+1.1*r,x+.9*r,y+.6*r).stroke({width:2,color:col,alpha:a,cap:"round"})}
-  else{g.arc(x,y-.15*r,.85*r,0,Math.PI).fill({color:col,alpha:a*.25}).stroke({width:2.4,color:col,alpha:a});g.moveTo(x-.55*r,y+.9*r).lineTo(x+.55*r,y+.9*r).stroke({width:2.4,color:col,alpha:a,cap:"round"});g.moveTo(x-.95*r,y-.15*r).lineTo(x+.95*r,y-.15*r).stroke({width:2,color:LEAD,alpha:a})}}
+  else{g.moveTo(x+.85*r,y-.15*r).arc(x,y-.15*r,.85*r,0,Math.PI).closePath().fill({color:col,alpha:a*.25}).stroke({width:2.4,color:col,alpha:a});g.moveTo(x-.55*r,y+.9*r).lineTo(x+.55*r,y+.9*r).stroke({width:2.4,color:col,alpha:a,cap:"round"});g.moveTo(x-.95*r,y-.15*r).lineTo(x+.95*r,y-.15*r).stroke({width:2,color:LEAD,alpha:a})}}
 function fxEvent(V,e,rm){if(!P.burst)return;const x=e[1],y=e[2];
   if(e[0]==="s"){P.burst(x,y,{preset:"leaves",n:rm?6:12,color:0x8FBF6A});P.pulse(x,y,{color:0xFFE3A0,r:46,dur:.5})}
   else if(e[0]==="p"){P.burst(x,y,{preset:"sparks",n:7});P.pulse(x,y,{color:0xFFE9B8,r:30,dur:.4})}
@@ -335,8 +335,8 @@ function fxEvent(V,e,rm){if(!P.burst)return;const x=e[1],y=e[2];
   else if(e[0]==="sit"){P.pulse(x,y,{color:0xFF9BAE,r:60,dur:.8});P.burst(x,y,{preset:"petals",n:12})}
   else if(e[0]==="mothin"){P.burst(x,y,{preset:"dust",n:8,color:0xC8B8E8})}
   else if(e[0]==="cure"){P.pulse(x,y,{color:KC[e[3]],r:70,dur:.8});P.burst(x,y,{preset:"sparks",n:16,color:KC[e[3]]})}}
-/* bloom 3.5 s: clouds gone, the lanterns one light over the table, cups raised, fireflies rise, the two friends wave at the open gate. 2 lanterns add shafts, 3 add motes. */
-function bloomView(s,V,k){const fl=s._fl||1,rm=P.rm||!!s.rm,t=k*3.5;
+/* bloom 3 s: clouds gone, the lanterns one light over the table, cups raised, fireflies rise, the two friends wave at the open gate. 2 lanterns add shafts, 3 add motes. */
+function bloomView(s,V,k){const fl=s._fl||1,rm=P.rm||!!s.rm,t=k*3;
   if(!V.bl){V.bl={cups:s.pp.map((p,i)=>spr(V,"water",{x:0,y:0,parent:V.top,z:55,w:30,h:30,alpha:0})),fr:[0,1].map(i=>P.frames({tex:"ppl",cols:4,rows:2,count:8,fps:6,anchor:[.5,.99],clips:{idle:[4+i*2,4+i*2]},style:{kind:"thinker",height:92,palette:FPAL[i]}},{x:FW[i][0],y:FW[i][1],scale:P.tex("ppl")?PPL_SC:1,parent:V.stg}))};
     for(const h of V.bl.fr)V.hs.push(h);
     if(!rm&&P.particles)V.bl.ff=P.particles("fireflies",{x:20,y:200,w:320,h:420,parent:P.fx,rate:7});
@@ -347,7 +347,7 @@ function bloomView(s,V,k){const fl=s._fl||1,rm=P.rm||!!s.rm,t=k*3.5;
   B.fr.forEach((h,i)=>{h.c.alpha=a;h.c.position.set(FW[i][0],FW[i][1]);h.c.rotation=rm?0:Math.sin(t*5+i*2)*.05});
   if(B.sh)B.sh.set({alpha:.2*Math.min(1,k*2)});
   V.jl.set({intensity:.9+(rm?0:.08*Math.sin(t*2))});
-  V.plate.alpha=rm?1:cl((k-.714)/.286,0,1)}
+  V.plate.alpha=rm?1:cl((k-.667)/.333,0,1)}
 /* ---------- code-painted stand-ins (used only when the art is missing) ---------- */
 function paintBack(c,w,h){const X=x=>(x+54)/2,Y=y=>(y+26)/2,L=(a,b,st)=>{const g=c.createLinearGradient(0,Y(a),0,Y(b));st.forEach((q,i)=>g.addColorStop(q[0],q[1]));return g};
   c.fillStyle=L(-26,262,[[0,"#243055"],[.55,"#5d6fa0"],[1,"#f1b88a"]]);c.fillRect(0,0,w,h);
