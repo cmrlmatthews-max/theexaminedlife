@@ -9,18 +9,18 @@
 const ART={}; /* painted art later: sky (skyD, skyU, skyN), far, mid, play, near, atl (props + plants), walk, fidle, plate */
 /* ---------- constants (design units 360 x 780; lead changes these when the art arrives) ---------- */
 const GY=556;                                   /* soil surface of the beds (FRAMES-l1.md) */
-const BY=626,BR=30,THUMB=660;                   /* tool buttons: centre y, half size; taps below y 660 are the ghost-pad corners (buttons moved up from y 700, see report) */
+const BY=596,BR=30,THUMB=660;                   /* tool buttons: centre y, half size; taps below y 660 are the ghost-pad corners (buttons moved up from y 700, see report) */
 const TOOLS=[{k:"water",x:58},{k:"shade",x:138},{k:"prune",x:218},{k:"sit",x:298}]; /* glass buttons; pad: left, up, right, down */
 const PLANTS=[[{k:"rose",x:180,need:8}],[{k:"rose",x:180,need:10}],[{k:"lemon",x:55,need:6},{k:"rose",x:180,need:6},{k:"sun",x:305,need:6}]]; /* plants of each stage */
-const HOME=[[272,588],[272,588],[106,588]],FROMM=[[330,588],[330,588],[258,588]]; /* the Wanderer and Fromm stand (feet) */
-const STOOL=[134,592],URN=[70,560];             /* the stool (all stages), the golden urn (Stage I) */
+const HOME=[[272,560],[272,560],[106,560]],FROMM=[[330,560],[330,560],[258,560]]; /* the Wanderer and Fromm stand (feet) */
+const STOOL=[134,560],URN=[70,528];             /* the stool (all stages), the golden urn (Stage I) */
 const FRAME=[70,556];                           /* topiary frame (Stage II), left of the bush */
 const SLOT=[[-52,-14],[-30,6],[0,0],[30,-6],[52,12]],SLOTA=[-38,-18,0,16,36]; /* shoot slots on the bush: dx, dy; lean angle (deg) */
 const SLOTY=[100,128,150,126,96];               /* shoot length in units: sprite scale */
 const HOUSES=[[-10,70,300],[55,86,255],[118,56,320],[180,92,225],[242,56,310],[305,86,255],[368,70,290]],LBASE=430; /* lane houses: centre x, width, roof top y; base y */
 const WINS=[[55,293],[180,263],[305,293]];      /* the lit windows (centre), one for each Stage III plant */
 const LANT=[[30,520],[85,540],[130,500],[180,530],[225,505],[275,535],[320,515],[60,470],[300,470]]; /* lantern start points over the lane gardens */
-const ICD=[1.5,1.5,2.5],GP=[4.0,4.2,5.2],ANS=5,REST=.4,SITT=1.5,ATTN=10,FLOODREST=5; /* icon delay, gap between signs, answer time, tool rest, sit, attention, urn rest */
+const ICD=[1.5,1.5,2.5],GP=[4.3,4.2,5.2],ANS=5,REST=.4,SITT=1.5,ATTN=10,FLOODREST=5; /* icon delay, gap between signs, answer time, tool rest, sit, attention, urn rest */
 const ENDT=[2.2,2.2,3.2];                       /* outro length of each stage */
 const SZ={urn:[56,72],urnT:[84,56],coins:[96,34],stool:[34,30],letter:[36,26],lantern:[26,36],frame:[76,120],shoot:[24,70],crack:[70,22],glow:[96,96],leaf:[26,26],puddle:[74,20],nope:[36,36],
   iW:[30,30],iS:[30,30],iP:[30,30],bW:[60,60],bS:[60,60],bP:[60,60],bT:[60,60],bed:[130,34],cloth:[110,60],
@@ -50,7 +50,7 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.rs6_sign){Object.as
 const rnd=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647};
 const KINDS=["water","shade","prune"],TI={water:0,shade:1,prune:2,sit:3};
 function setStage(s,n){s.st=n;s.stT=0;s.out=null;s.plants=PLANTS[n].map((d,i)=>({k:d.k,x:d.x,need:d.need,step:0,bloom:false,sg:[],gap:1.2+i*1.4,drp:0,lastPud:-99,mark:null,lk:"",pop:0}));
-  s.cur=s.st===2?1:0;s.sitT=-1;s.sitDone=false;s.attn=0;s.rest=0;s.frame=null;s.frT=7;s.shT=0;s.flood=null;s.urnTip=0;s.win=[0,0,0];s.winK=[0,0,0];s.lant=0;s.act=null;s.letter=0;
+  s.cur=s.st===2?1:0;s.cs=0;s.sitT=-1;s.sitDone=false;s.attn=0;s.rest=0;s.frame=null;s.frT=7;s.shT=0;s.flood=null;s.urnTip=0;s.win=[0,0,0];s.winK=[0,0,0];s.lant=0;s.act=null;s.letter=0;
   s.shoots=[0,1,2,3,4].map(i=>({on:n===1&&(i===1||i===3),g:n===1&&(i===1||i===3)?.2:0}));s.w={x:HOME[n][0],y:HOME[n][1],face:-1,seat:0};s.bt=[0,0,0,0];s.stray=-1}
 function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)} /* stageUp (page) gives the cleared stage's artifact and shows the banner */
 const gapOf=s=>(GP[s.st]+rnd(s))*(s.afast?.5:1);
@@ -69,14 +69,15 @@ function useTool(s,k){const bi=TI[k];s.bt[bi]=.18;
   if(s.rest>0||(s.sitT>=0&&s.sitT<SITT)){s.fx.push(["rest",TOOLS[bi].x,BY]);snd("tick");return}
   s.rest=REST;
   if(k==="sit"){s.sitT=0;s.sitDone=false;snd("sit");s.fx.push(["sit",STOOL[0],STOOL[1]-20]);return}
+  if(k==="prune"&&s.st===1&&s.frame&&!s.plants[0].sg.some(g=>g.k==="prune")){s.act={k,t:0,d:.6,ok:0,px:s.plants[0].x,id:(s.actN=(s.actN||0)+1)};cutShoot(s);return} /* the frame's temptation: shears with no dead leaf cut the glowing shoot */
   const act={k,t:0,d:.6,id:(s.actN=(s.actN||0)+1)};let best=null,bp=-1;
   const order=[s.cur];for(let i=0;i<s.plants.length;i++)if(i!==s.cur)order.push(i);
   for(const pi of order){const p=s.plants[pi];if(p.bloom)continue;for(const sg of p.sg)if(sg.k===k&&(!best||(bp===s.cur&&pi!==s.cur?false:pi===s.cur&&bp!==s.cur?true:sg.t>best.t))){best=sg;bp=pi}}
   if(best){const p=s.plants[bp];act.px=p.x;act.ok=1;s.act=act;s.w.face=p.x<s.w.x?-1:1;grow(s,p,bp,best)}
   else{const pi=s.cur,p=s.plants[pi];act.px=p.x;act.ok=0;s.act=act;s.w.face=p.x<s.w.x?-1:1;wrong(s,p,pi,k)}}
-function urnFlood(s){if(s.st!==0||s.out||s.urnTip)return;const p=s.plants[0];s.floods++;if(!p.bloom)p.step=Math.max(0,p.step-2);s.rest=FLOODREST;s.flood={t:0};snd("flood");s.fx.push(["flood",URN[0],URN[1]-40]);slip(s)}
+function urnFlood(s){if(s.st!==0||s.out||s.urnTip)return;const p=s.plants[0];s.floods++;if(!p.bloom)p.step=Math.max(0,p.step-2);s.rest=FLOODREST;s.cs=0;s.flood={t:0};snd("flood");s.fx.push(["flood",URN[0],URN[1]-40]);slip(s)}
 function cutShoot(s){const f=s.frame;if(s.st!==1||s.out||!f)return;const p=s.plants[0];s.forced++;if(!p.bloom)p.step=Math.max(0,p.step-1);
-  const sh=s.shoots[f.slot];sh.on=false;sh.g=0;s.frame=null;s.frT=8+rnd(s)*3;s.shT=5;s.cutFall={slot:f.slot,t:0};s.fx.push(["cut",p.x+SLOT[f.slot][0],GY-SLOTY[f.slot]+SLOT[f.slot][1]]);snd("cut");slip(s)}
+  const sh=s.shoots[f.slot];sh.on=false;sh.g=0;s.frame=null;s.cs=0;s.frT=8+rnd(s)*3;s.shT=5;s.cutFall={slot:f.slot,t:0};s.fx.push(["cut",p.x+SLOT[f.slot][0],GY-SLOTY[f.slot]+SLOT[f.slot][1]]);snd("cut");slip(s)}
 const strayTip=(s,sl)=>({x:s.plants[0].x+SLOT[sl][0]+Math.sin(SLOTA[sl]*Math.PI/180)*SLOTY[sl]*.85,y:GY+SLOT[sl][1]-Math.cos(SLOTA[sl]*Math.PI/180)*SLOTY[sl]*.85});
 function tapAt(s,x,y){
   for(let i=0;i<4;i++){const b=TOOLS[i];if(Math.abs(x-b.x)<=BR+4&&Math.abs(y-BY)<=BR+4){useTool(s,b.k);return}}
@@ -89,18 +90,19 @@ function input(s,inp){
   const L=inp.lTap||(dx<0&&s.pdx>=0),R_=inp.rTap||(dx>0&&s.pdx<=0),U=inp.uTap||(dy<0&&s.pdy>=0),D=inp.dTap||(dy>0&&s.pdy<=0);s.pdx=dx;s.pdy=dy;
   if(L||R_||U||D)s.kbd=1;
   if(L)useTool(s,"water");if(U)useTool(s,"shade");if(R_)useTool(s,"prune");if(D)useTool(s,"sit");
-  if(inp.aTap){s.kbd=1;if(s.st===0)urnFlood(s);else if(s.st===1)cutShoot(s)}
-  if(inp.bTap){s.kbd=1;if(s.st===2){s.cur=(s.cur+1)%3;s.fx.push(["sel",s.plants[s.cur].x,GY-40])}}}
+  if(inp.aTap){s.kbd=1;if(s.st===0&&s.cs===1)urnFlood(s);else if(s.st===1&&s.cs===1&&s.frame)cutShoot(s);else{s.fx.push(["rest",s.plants[s.cur].x,GY-40]);snd("tick")}} /* A acts only on what the cursor is on */
+  if(inp.bTap){s.kbd=1;if(s.st===2)s.cur=(s.cur+1)%3;else if(s.st===0)s.cs=1-s.cs;else s.cs=s.frame?1-s.cs:0;const q=cursorXY(s);s.fx.push(["sel",q.x,q.y])}}
+const cursorXY=s=>s.st===0&&s.cs?{x:URN[0],y:URN[1]-36}:s.st===1&&s.cs&&s.frame?strayTip(s,s.frame.slot):{x:s.plants[s.cur].x,y:GY-50};
 function stepPlants(s,dt){
   for(let pi=0;pi<s.plants.length;pi++){const p=s.plants[pi];if(p.bloom)continue;
     for(let j=p.sg.length-1;j>=0;j--){const g=p.sg[j];g.t+=dt;if(g.t>=ANS){p.sg.splice(j,1);s.missed++;p.gap=Math.max(p.gap,gapOf(s)*.5)}}
-    if(!p.sg.length||(s.st===1&&p.sg.length<2&&p.sg[0].t>.8&&p.sg.dbl===undefined&&false)){p.gap-=dt;if(p.gap<=0){spawn(s,p);if(s.st===1&&rnd(s)<.35)spawn(s,p);p.gap=9}}
+    if(!p.sg.length){p.gap-=dt;if(p.gap<=0){spawn(s,p);if(s.st===1&&rnd(s)<.35)spawn(s,p);p.gap=9}}
     if(p.drp>0)p.drp-=dt;if(p.pop>0)p.pop-=dt;if(p.mark){p.mark.t+=dt;if(p.mark.t>.9)p.mark=null}}}
 function stepShoots(s,dt){const p=s.plants[0];if(s.shT>0)s.shT-=dt;if(s.cutFall){s.cutFall.t+=dt;if(s.cutFall.t>1)s.cutFall=null}
   let alive=0;for(const sh of s.shoots)if(sh.on){alive++;if(sh.g<1)sh.g=Math.min(1,sh.g+dt/1.5)}
   const want=Math.min(5,2+((p.step/3)|0));
   if(alive<want&&s.shT<=0&&!p.bloom){for(const i of [0,4,2,1,3]){const sh=s.shoots[i];if(!sh.on){sh.on=true;sh.g=0;break}}}
-  if(s.frame){s.frame.t+=dt;if(s.frame.t>=6.5){s.frame=null;s.frT=8+rnd(s)*3}}
+  if(s.frame){s.frame.t+=dt;if(s.frame.t>=6.5){s.frame=null;s.cs=0;s.frT=8+rnd(s)*3}}
   else if(!p.bloom){s.frT-=dt;if(s.frT<=0){const sl=[1,0].find(i=>s.shoots[i].on&&s.shoots[i].g>=1);if(sl!==undefined){s.frame={t:0,slot:sl};snd("frame");s.fx.push(["frame",FRAME[0],FRAME[1]-60])}else s.frT=1.5}}}
 function stepOut(s,dt){const o=s.out;o.t+=dt;
   if(o.k==="purse"){s.urnTip=Math.min(1,o.t/1.1);if(o.t>=.9&&!o.sd){o.sd=1;snd("coins");s.fx.push(["coins",URN[0]+40,URN[1]-6])}if(o.t>=ENDT[0]){goStage(s,1);return}}
@@ -135,7 +137,7 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
     if(!s.out){stepPlants(s,dt);if(s.st===1)stepShoots(s,dt);
       if(s.plants.every(p=>p.bloom)){s.out={k:["purse","rose","letter"][s.st],t:0};s.frame=null;s.sitT=-1;s.attn=0}}
     else{const r=stepOut(s,dt);if(r==="win")return"win"}},
-  rate(s){return s.floods===0&&s.forced===0&&s.over<=1&&s.missed<=1?3:s.floods===0&&s.missed<=3?2:1},
+  rate(s){return s.floods===0&&s.forced===0&&s.over<=1&&s.missed<=1?3:s.floods===0&&s.missed<=3&&s.over<=6?2:1},
   /* auto: answers the oldest sign with real taps on the tool buttons; it never takes the urn or the frame */
   auto(s,inp){s.afast=1;if(s.out||s.won||s.rest>0||(s.sitT>=0&&s.sitT<SITT))return;let best=null;
     for(const p of s.plants)if(!p.bloom)for(const g of p.sg)if(g.t>=.35&&(!best||g.t>best.t))best=g;
@@ -145,7 +147,7 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
   build(s){const V={T:{},stg:null,bst:-1};s.V=V;
     V.scene=P.scene({land:"l1",layers:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"play",depth:1},{key:"near",depth:1.35}],fallback:{sky:["#6a5a8a","#d8a880"]}});
     for(const L of V.scene.layers){const n=L.node;n.width=468;n.height=832;n.x=-54;n.y=-26} /* tight cover, FRAMES-l1.md */
-    V.lay={};for(const L of V.scene.layers)V.lay[L.key]=L;
+    V.lay={};for(const L of V.scene.layers)V.lay[L.key]=L;if(V.lay.near&&V.lay.near.node)V.lay.near.node.alpha=.2; /* the stand-in near edge is faint so it never hides the characters */
     V.sky=["skyD","skyU","skyN"].map((k,i)=>{const sp=P.sprite(P.tex(k)||P.make("rs6-"+k,64,128,(c,w,h)=>paintSky(c,w,h,i)),{x:-54,y:-26,ax:0,ay:0,w:468,h:832,parent:V.lay.far.c});sp.alpha=i?0:1;return sp});
     V.lane=P.sprite(P.tex("lane")||P.make("rs6-lane",468,230,paintLane),{x:-54,y:215,ax:0,ay:0,w:468,h:230,parent:V.lay.mid.c});
     V.win=new PIXI.Graphics();V.win.blendMode="add";V.lay.mid.c.addChild(V.win);
@@ -173,7 +175,7 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
     const g=V.win;g.clear();for(let i=0;i<3;i++){const wk=s.winK[i],base=.08+.5*cl(sk*1.6-.4,0,1);const a=Math.max(wk,base*(st===2?.9:.6)),x=WINS[i][0],y=WINS[i][1];
       g.roundRect(x-18,y-24,36,48,6).fill({color:0xFFB050,alpha:.22*a});g.roundRect(x-11,y-15,22,30,3).fill({color:0xFFE0A0,alpha:.9*a})}
     /* the Wanderer: stands, sits on the stool, acts (a held tool and a squash); Fromm stands calm and nods at a stage end */
-    const seat=w.seat?1:0,hy=w.y-(seat?6:0);V.hero.c.position.set(w.x,hy);V.hero.face(w.face);if(seat)V.hero.squash(.2);
+    const seat=w.seat?1:0,hy=w.y-(seat?4:0);V.hero.c.position.set(w.x,hy);V.hero.face(w.face);if(seat)V.hero.squash(.2);
     if(V.shadow)V.shadow.set({alpha:.4});
     const a=s.act;if(a&&V.ai!==a.id){V.ai=a.id;V.hero.squash(.14)}
     if(a){const q=a.t/a.d;V.held.texture=tex(V,["iW","iS","iP"][TI[a.k]]);V.held.width=V.held.height=40;V.held.alpha=1;V.held.position.set(w.x+w.face*26,w.y-60-(a.k==="shade"?20*q:0));
@@ -183,8 +185,7 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
     /* the tool buttons: dip on press, dim while resting; a light behind the pressed one */
     for(let i=0;i<4;i++){const b=V.btn[i],d=s.bt[i]>0?.9:1;b.scale.set(BR*2/b.texture.width*d*(i===3&&s.sitT>=0?1.06:1),BR*2/b.texture.height*d);b.tint=s.rest>0&&!(i===3&&s.sitT>=0)?0x8E8AA0:0xFFFFFF}
     const pb=s.bt.findIndex(v=>v>0);V.btnL.set(pb>=0?{x:TOOLS[pb].x,y:BY,intensity:.6}:{intensity:0});
-    const c=V.cur;c.clear();if(s.kbd&&!s.out){let cx=null,cy=GY-50;if(st===2||st===0)cx=s.plants[s.cur].x;if(st===1&&s.frame){const tp=strayTip(s,s.frame.slot);cx=tp.x;cy=tp.y}
-      if(cx!=null){const r=26+(rm?0:Math.sin(t/300)*2);c.circle(cx,cy,r).stroke({width:5,color:LEAD,alpha:.7});c.circle(cx,cy,r).stroke({width:2.5,color:GOLD,alpha:.95})}}
+    const c=V.cur;c.clear();if(s.kbd&&!s.out){const q=cursorXY(s),cx=q.x,cy=q.y,r=26+(rm?0:Math.sin(t/300)*2);c.circle(cx,cy,r).stroke({width:5,color:LEAD,alpha:.7});c.circle(cx,cy,r).stroke({width:2.5,color:GOLD,alpha:.95})}
     for(const e of s.fx)fxEvent(V,e);s.fx.length=0;
     viewStage(s,V,t,rm)},
   bloom(s,k,t){const V=s.V;if(!V)return;this.view(s,t);bloomView(s,V,k)},
@@ -231,13 +232,13 @@ function viewStage(s,V,t,rm){const O=V.o,sk=s.sky,night=cl(sk*2-1,0,1);
       if(!sg){ss.alpha=0;ic.alpha=0;continue}
       const fade=Math.min(1,sg.t/.4)*(sg.t>ANS-1?ANS-sg.t:1)*(1-.3*night*(s.st===2?1:0));
       const sx=p.x+sg.side*30;
-      if(sg.k==="water"){setTex(V,ss,"crack");ss.position.set(sx,GY+16)}
+      if(sg.k==="water"){setTex(V,ss,"crack");ss.position.set(sx,GY)}
       else if(sg.k==="shade"){setTex(V,ss,"glow");ss.position.set(p.x+46+sg.side*8,GY-Math.min(h,170)-6);ss.width=96*(1+(rm?0:.05*Math.sin(t/260)));ss.height=ss.width}
       else{setTex(V,ss,"leaf");ss.position.set(sx+sg.side*8,GY-h*.55)}
       ss.blendMode=sg.k==="shade"?"add":"normal";ss.alpha=fade;
       const on=iconOn(s,sg),tgt=on?1:0;ic.a2=(ic.a2||0)+(tgt-(ic.a2||0))*.25;setTex(V,ic,["iW","iS","iP"][TI[sg.k]]);
       ic.position.set(sx,Math.max(130,GY-h-30)-(rm?0:Math.sin(t/300+j)*3));ic.alpha=ic.a2*Math.min(1,fade*2);const pl=1+(rm?0:.1*Math.sin(t/200));ic.width=ic.height=30*pl*(on?1:.8)}
-    const m=O.mk[pi],mk=p.mark;m.pud.alpha=mk&&mk.k==="pud"?1-mk.t/.9:0;m.pud.position.set(p.x,GY+16);m.no.alpha=mk&&mk.k==="nope"?1-mk.t/.9:0;m.no.position.set(p.x,GY-80-(rm?0:mk?mk.t*14:0));
+    const m=O.mk[pi],mk=p.mark;m.pud.alpha=mk&&mk.k==="pud"?1-mk.t/.9:0;m.pud.position.set(p.x,GY+6);m.no.alpha=mk&&mk.k==="nope"?1-mk.t/.9:0;m.no.position.set(p.x,GY-80-(rm?0:mk?mk.t*14:0));
     const ac=s.act&&s.act.k==="shade"&&s.act.ok&&s.act.px===p.x?Math.sin(Math.PI*s.act.t/s.act.d):0;m.cloth.alpha=.7*ac;m.cloth.position.set(p.x+30,GY-h*.6)}
   if(s.st===0){const o=s.out,u=O.urn,tip=s.urnTip;setTex(V,u,tip>.5?"urnT":"urn");u.position.set(URN[0],URN[1]);
     const fl=s.flood;u.rotation=fl&&!rm?Math.sin(fl.t*30)*.04*(1-fl.t/1.4):0;u.rotation+=rm?0:tip<.5?tip*.5:0;

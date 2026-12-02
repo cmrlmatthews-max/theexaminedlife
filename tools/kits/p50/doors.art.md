@@ -24,3 +24,6 @@ Room (units, the Constants at the top of `mini/g/doors.js`): centre C = (180, 41
 
 ## 5. Constants the lead changes when art arrives
 `C`, `RF`, `RW`, `WINR`, `WINI`, `PANER`, `TRP`, `DOORR`, `ITR`, `MIR`, `LEDGE`, `TRAYP`, `HERO_MIR`, `TOWN_A`, `COV`, `R` (atlas rects), and `ART` (add keys far, mid, play, near, atl, plate; keep the key names).
+
+## Update (fit, December 2)
+Painted art is wired in (`ART` in `mini/g/doors.js`: far, play, near, atl, wanderer, townsfolk, sartre; plate still the stand-in; add `plate:"<md5>.webp"` when painted). Final numbers: centre (180, 410); floor radius 145; wall ring 145-166; doors at ring radius 150, trigger point radius 130, items at radius 118; window 160 units across (radius 80), panes turned to their places; mirror (115, 252) 36 x 68; spectacles (115, 288); tray lands (112, 356); herald ends (228, 312). Sartre stands at (142, 338), about 44 x 66 units, poses idle / gesture / nod (one row of 3 cells, 190 x 170 px, feet at bottom centre). Characters are painted side views: flipped left or right to face their way (`NAT`), not turned. The Wanderer sheet is `ART.wanderer` with `CHS.wanderer` (4 cells of 170 x 160 px, idle = cell 3); swap the steeper top-down sheet there. The mid layer is no longer used.

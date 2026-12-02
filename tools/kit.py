@@ -105,6 +105,29 @@ def _serve(directory):
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 
+class KitHang(BaseException):
+    """A painted page did not return within --mini-timeout (a BaseException, so a module's `except Exception` cannot hide it)."""
+    def __init__(self, secs):
+        super().__init__(f"page did not return in {secs} s"); self.secs = secs
+
+def _kill_chrome_children():
+    """Kill every chrome process below this process (the browser of this kit run only)."""
+    kids, todo = [], [os.getpid()]
+    while todo:
+        p = todo.pop()
+        try:
+            ch = open(f"/proc/{p}/task/{p}/children").read().split()
+        except OSError:
+            ch = []
+        for c in ch:
+            todo.append(int(c)); kids.append(int(c))
+    for c in kids:
+        try:
+            if "chrom" in open(f"/proc/{c}/cmdline", "rb").read().decode("utf-8", "replace"):
+                os.kill(c, 9)
+        except OSError:
+            pass
+
 class Kit:
     def __init__(self, path, args):
         self.path = os.path.abspath(path)
@@ -125,6 +148,9 @@ class Kit:
 
     def add(self, group, name, ok, detail=""):
         self.results.append((group, name, "PASS" if ok is True else ("INFO" if ok is None else "FAIL"), detail))
+        if getattr(self, "_live", None) == group:  # painted groups: print each line when it happens, so a hang shows the last check
+            self._last_check = name
+            print(f"{ {True: '✅', None: 'ℹ️ '}.get(ok, '❌')} [{group:4}] {name:<28}  {detail}", flush=True)
 
     async def page(self, b, w=393, h=852, dpr=3, reduced=False, init=None, block=None, extra_blobs=None, url=None, req_log=None, req_filter=None):
         ctx = await b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr,
@@ -2715,7 +2741,7 @@ return out})()""")
     PAINT_GROUPS = {"p49g": ["leap"], "p50": ["idols", "sisyphus", "doors", "cages", "rose"], "p51": ["gadfly", "mean", "garden", "thieves", "yours", "above"],
                     "p52": ["lute", "water", "butterfly", "shared", "kitchen"], "p53": ["lights", "rule", "corner", "web"], "p54": ["boss_b1", "boss_b2", "boss_b3", "boss_b4"]}
     # window.__G: page helpers for one painted game (id = __ID__). Units: 360 x 780 design units; taps are screen (stage) units, not world units.
-    PAINT_JS = r"""(()=>{const id=__ID__,B=()=>miniBlankInp(),stop=r=>r==='win'||r==='end';
+    PAINT_JS = r"""(()=>{const id=__ID__,B=()=>miniBlankInp(),stop=r=>r==='win'||r==='end',CAP=12000,cap=(n,nm)=>{if(!(n>=0&&n<=CAP))throw new Error('G.'+nm+': step limit');return n};
 const G=window.__G={id,get g(){return MINI[id]},who:MINI[id]&&MINI[id].who,n:((MINI[id]&&MINI[id].stages)||[]).length||1,boss:!!(MINI[id]&&MINI[id].boss),nofl:!!(MINI[id]&&MINI[id].nofl),
  /* open the game as the page does (land from MINI[id].land); resolves true when the painted state is up */
  open:async()=>{const g=MINI[id];if(screen!=='world'&&screen!=='mini')__kitEnter(g.land||'l1');if(MS)closeMini();startMini(id);
@@ -2724,16 +2750,16 @@ const G=window.__G={id,get g(){return MINI[id]},who:MINI[id]&&MINI[id].who,n:((M
  mk:(st)=>{const g=MINI[id],s=newMiniState(g);if(st)g.toStage(s,st);return s},
  inp:()=>B(),
  step:(s,inp,dt)=>{dt=dt||.05;s.t+=dt;return MINI[id].step(s,dt,inp||B())},
- run:(s,sec,fn)=>{let r;for(let i=0;i<Math.round(sec*20);i++){r=G.step(s,fn?fn(s):null);if(stop(r))return r}return r},
+ run:(s,sec,fn)=>{let r;const n=cap(Math.round(sec*20),'run');for(let i=0;i<n;i++){r=G.step(s,fn?fn(s):null);if(stop(r))return r}return r},
  tap:(s,x,y)=>{const i=B();PAINT.autoTap(i,x==null?180:x,y==null?300:y);return G.step(s,i)},
  key:(s,k)=>{const i=B();i[k]=true;return G.step(s,i)},
- hold:(s,x,y,sec)=>{const n=Math.max(1,Math.round((sec==null?.5:sec)*20));let r;for(let i=0;i<n;i++){const p=B();p.down={x,y};p.fingers=1;if(i===0){p.taps=[{x,y}];p.tap=p.taps[0]}r=G.step(s,p);if(stop(r))return r}
+ hold:(s,x,y,sec)=>{const n=cap(Math.max(1,Math.round((sec==null?.5:sec)*20)),'hold');let r;for(let i=0;i<n;i++){const p=B();p.down={x,y};p.fingers=1;if(i===0){p.taps=[{x,y}];p.tap=p.taps[0]}r=G.step(s,p);if(stop(r))return r}
    const u=B();u.ups=[{x,y,t:n*50}];return G.step(s,u)},
- drag:(s,x0,y0,x1,y1,sec)=>{const n=Math.max(2,Math.round((sec==null?.4:sec)*20));let r,px=x0,py=y0;{const p=B();p.taps=[{x:x0,y:y0}];p.tap=p.taps[0];p.down={x:x0,y:y0};p.fingers=1;r=G.step(s,p);if(stop(r))return r}
+ drag:(s,x0,y0,x1,y1,sec)=>{const n=cap(Math.max(2,Math.round((sec==null?.4:sec)*20)),'drag');let r,px=x0,py=y0;{const p=B();p.taps=[{x:x0,y:y0}];p.tap=p.taps[0];p.down={x:x0,y:y0};p.fingers=1;r=G.step(s,p);if(stop(r))return r}
    for(let i=1;i<=n;i++){const k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k,p=B();p.down={x,y};p.drag={x,y,dx:x-px,dy:y-py};p.fingers=1;px=x;py=y;r=G.step(s,p);if(stop(r))return r}
    const u=B(),dx=x1-x0,dy=y1-y0;u.ups=[{x:x1,y:y1,t:n*50}];if(Math.hypot(dx,dy)>=40&&n*50<500)u.swipe=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');return G.step(s,u)},
  /* the page plays the game with g.auto from the current card to the result card (miniTick .05, render every 12th step) */
- autoPlay:async(o)=>{o=o||{};const max=o.max||6000,ev=o.every||12,errors=[],onE=e=>errors.push(String(e.message||e).slice(0,300));addEventListener('error',onE);
+ autoPlay:async(o)=>{o=o||{};const max=cap(o.max||6000,'autoPlay'),ev=o.every||12,errors=[],onE=e=>errors.push(String(e.message||e).slice(0,300));addEventListener('error',onE);
    miniPlay(false);MS.auto=true;stopMiniLoop();const seen=new Set(),R=PAINT.render,ts={};let i=0,rot=0,sh=0;PAINT.render=()=>{if(++i%ev===0)R()};
    try{for(let k=0;k<max&&MS&&(MS.mode==='play'||MS.mode==='bloom');k++){const st=MS.s.st||0;if(!seen.has(st)){seen.add(st);ts[st]=+MS.s.t.toFixed(1)}
      miniTick(.05);rot=Math.max(rot,Math.abs(PAINT.cam.rot||0));sh=Math.max(sh,Math.abs(PAINT.cam.shake||0));if(k%40===0)await new Promise(r=>setTimeout(r,0))}}
@@ -2743,7 +2769,7 @@ const G=window.__G={id,get g(){return MINI[id]},who:MINI[id]&&MINI[id].who,n:((M
    if(MS)startMiniLoop();return out},
  /* seeded random taps, short drags and keys over the whole screen for sec game seconds, on a fresh Stage I state (step only) */
  mash:(sec,seed)=>{const g=MINI[id],s=G.mk(0);let sd=seed||11,res=null,err=null,dr=null;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},cx=v=>Math.max(0,Math.min(360,v)),cy=v=>Math.max(0,Math.min(780,v));
-   try{for(let i=0;i<Math.round(sec*20)&&!stop(res);i++){const p=B();
+   const nM=cap(Math.round(sec*20),'mash');try{for(let i=0;i<nM&&!stop(res);i++){const p=B();
      if(dr){dr.k++;if(dr.k>dr.n){p.ups=[{x:dr.x1,y:dr.y1,t:dr.n*50}];dr=null}else{const k=dr.k/dr.n,x=dr.x0+(dr.x1-dr.x0)*k,y=dr.y0+(dr.y1-dr.y0)*k;p.down={x,y};p.drag={x,y,dx:x-dr.px,dy:y-dr.py};p.fingers=1;dr.px=x;dr.py=y}}
      else if(rnd()<.6){const tp={x:rnd()*360,y:rnd()*780};p.taps=[tp];p.tap=tp;if(rnd()<.15){dr={x0:tp.x,y0:tp.y,x1:cx(tp.x+(rnd()-.5)*160),y1:cy(tp.y+(rnd()-.5)*160),n:3+(rnd()*4|0),k:0,px:tp.x,py:tp.y};p.down={x:tp.x,y:tp.y};p.fingers=1}else p.ups=[{x:tp.x,y:tp.y,t:50}]}
      p.aTap=rnd()<.2;p.bTap=rnd()<.05;if(rnd()<.1){p.dx=rnd()<.5?-1:1;p[p.dx<0?'lTap':'rTap']=true}res=G.step(s,p);if(i%6===0&&g.view)g.view(s,i*50)}}catch(e){err=String((e&&e.stack)||e).slice(0,300)} /* the view runs too: a draw error on a path that auto never takes fails no_mash */
@@ -2756,9 +2782,55 @@ return true})()"""
     def paint_js(self, gid):
         return self.PAINT_JS.replace("__ID__", json.dumps(gid))
 
+    def mini_timeout(self):
+        return float(getattr(self.args, "mini_timeout", 0) or 300)
+
+    def paint_guard(self, ctx, pg):
+        """Painted pages only: every pg.evaluate gets the --mini-timeout limit and raises KitHang when the page does not return."""
+        self._paint_pages.append((ctx, pg))
+        ev, T = pg.evaluate, self.mini_timeout()
+        async def guarded(*a, **k):
+            try:
+                return await asyncio.wait_for(ev(*a, **k), T)
+            except asyncio.TimeoutError:
+                raise KitHang(T)
+        pg.evaluate = guarded
+        sh = pg.screenshot
+        async def guarded_shot(*a, **k):
+            try:
+                return await asyncio.wait_for(sh(*a, **k), T)
+            except asyncio.TimeoutError:
+                raise KitHang(T)
+        pg.screenshot = guarded_shot
+
+    async def paint_hang(self, G, gid, secs):
+        """A page hung: one ❌ line, then remove the pages (5 s each), close the browser (kill it if needed) and start a new one."""
+        self.add(G, f"kit_timeout_{gid}", False, f'KIT TIMEOUT {gid}: the page did not return in {secs:g} s after check "{self._last_check or "(none yet)"}" (endless loop in page JavaScript?)')
+        for ctx, pg in reversed(self._paint_pages):
+            try:
+                await asyncio.wait_for(ctx.close(), 5)
+            except BaseException:
+                break
+        self._paint_pages = []
+        await self.browser_close()
+        self.browser = await self.browser_launch()
+
+    async def browser_launch(self):
+        return await self._pw.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None, args=["--no-sandbox"])
+
+    async def browser_close(self):
+        """Close the browser; if it does not close in 10 s, kill this process's chrome children."""
+        try:
+            await asyncio.wait_for(self.browser.close(), 10)
+            return
+        except BaseException:
+            pass
+        _kill_chrome_children()
+
     async def paint_open(self, b, gid, reduced=False, block=None):
         """A fresh page with __G installed, P.f empty and the game open. Returns ctx, pg, errs, stacks (page errors with stacks), up."""
         ctx, pg, errs = await self.page(b, reduced=reduced, block=block, init=self.PAINT_DEV)  # the dev stubs of mini/g/_list.js load in the kit
+        self.paint_guard(ctx, pg)
         stacks = []; pg.on("pageerror", lambda e: stacks.append((getattr(e, "stack", None) or str(e))[:400]))
         await pg.evaluate(self.paint_js(gid)); await pg.evaluate("P.f={}")
         up = await pg.evaluate("__G.open()")
@@ -2774,11 +2846,18 @@ return true})()"""
         if not ids:
             return self.add(grp, f"{grp}_games", None, "no game of this group is in --mini-ids")
         kits = os.path.join(os.path.dirname(os.path.realpath(__file__)), "kits", grp)
-        for gid in ids:
-            try:
-                await self.paint_game(b, grp, gid, kits)
-            except Exception as e:
-                self.add(grp, f"{gid}_checks", False, f"check crashed: {str(e).splitlines()[0][:200] if str(e) else repr(e)}")
+        self._live = grp
+        try:
+            for gid in ids:
+                self._paint_pages, self._last_check = [], None
+                try:
+                    await self.paint_game(self.browser, grp, gid, kits)
+                except KitHang as h:
+                    await self.paint_hang(grp, gid, h.secs)
+                except Exception as e:
+                    self.add(grp, f"{gid}_checks", False, f"check crashed: {str(e).splitlines()[0][:200] if str(e) else repr(e)}")
+        finally:
+            self._live = None
 
     async def paint_game(self, b, G, gid, kits):
         root = os.path.dirname(self.path)
@@ -2796,6 +2875,7 @@ return true})()"""
             tot = sum(os.path.getsize(os.path.join(root, "a", x)) for x in names if x not in miss)
             self.add(G, f"{gid}_art_budget", not miss and tot < 6 * 1024 * 1024, f"{len(names)} art files named in ART, {tot/1048576:.2f} MB (line 6 MB); missing in a/: {miss or 'none'}")
         ctx, pg, errs = await self.page(b, init=self.PAINT_DEV)
+        self.paint_guard(ctx, pg)
         meta = await pg.evaluate("((id)=>{const g=MINI[id];return g?{paint:g.engine==='paint',who:g.who||null,land:g.land||null,n:(g.stages||[]).length,boss:!!g.boss,nofl:!!g.nofl}:null})(" + json.dumps(gid) + ")")
         await ctx.close()
         if not meta or not meta["paint"]:
@@ -2882,7 +2962,12 @@ return true})()"""
             if not up:
                 raise RuntimeError(f"the game did not open: {(stacks or errs)[:1]}")
             exec(compile(open(mod, encoding="utf-8").read(), mod, "exec"), ns)
-            await ns["run"](self, b, pg, G)
+            try:
+                await asyncio.wait_for(ns["run"](self, b, pg, G), self.mini_timeout())
+            except asyncio.TimeoutError:
+                raise KitHang(self.mini_timeout())
+        except KitHang:
+            raise
         except Exception as e:
             self.add(G, f"module_{gid}", False, f"tools/kits/{G}/{gid}.py raised: {str(e)[:200]}")
         await ctx.close()
@@ -4015,7 +4100,8 @@ return out})(""" + ("true" if blobs else "false") + ")")
         httpd = _serve(os.path.dirname(self.path))
         self.url = f"http://127.0.0.1:{httpd.server_address[1]}/{os.path.basename(self.path)}"
         async with async_playwright() as p:
-            b = await p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None, args=["--no-sandbox"])
+            self._pw = p
+            b = self.browser = await self.browser_launch()
             if self.args.dump_world:
                 json.dump(await self.dump_world(b), open(self.args.dump_world, "w"))
                 self.add("info", "dump_world", None, f"Level I world saved to {self.args.dump_world}")
@@ -4033,9 +4119,10 @@ return out})(""" + ("true" if blobs else "false") + ")")
                 if want and g not in want:
                     continue
                 try:
-                    await fn(b)
+                    await fn(self.browser)
                 except Exception as e:
                     self.add(g, g + "_checks", False, f"check crashed (usually means this phase isn't done yet): {str(e).splitlines()[0][:160]}")
+            b = self.browser  # a painted group may have started a new browser after a hung page
             if self.args.shots:
                 try:
                     await self.shots(b, self.args.shots)
@@ -4051,7 +4138,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
                     await self.tour(b, self.args.tour)
                 except Exception as e:
                     self.add("info", "tour", None, f"tour failed: {str(e)[:160]}")
-            await b.close()
+            await self.browser_close()
         httpd.shutdown()
 
 def main():
@@ -4067,6 +4154,7 @@ def main():
     ap.add_argument("--tour", default="")
     ap.add_argument("--mini-shots", dest="mini_shots", default="")
     ap.add_argument("--mini-ids", dest="mini_ids", default="")
+    ap.add_argument("--mini-timeout", dest="mini_timeout", type=float, default=300, help="painted groups: seconds one page call or one game module may take (default 300)")
     ap.add_argument("--legacy", default="")
     args = ap.parse_args()
     kit = Kit(args.game, args)

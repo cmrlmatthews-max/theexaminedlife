@@ -18,4 +18,4 @@ urn 56x72 (golden, anchor bottom-centre at (70,560)) · urnT 84x56 (tipped, spil
 A moonlit lane of small gardens, each with a glowing lantern over it, the full crimson rose in front.
 
 ## 5. Constants the lead changes when the art arrives
-`ART` (add skyD, skyU, skyN, far, mid, play, near, atl, walk, fidle, plate), `R` (atlas rects), `SZ` (sizes), `GY`, `HOUSES`, `WINS`, `LBASE`, `PLANTS` x positions, `HOME`, `FROMM`, `STOOL`, `URN`, `FRAME`, `SLOT`/`SLOTA`/`SLOTY` (shoot slots), `LANT`, `TOOLS` and `BY` (buttons at y 626, see report), `ICD`, `GP` (pacing).
+`ART` (add skyD, skyU, skyN, far, mid, play, near, atl, walk, fidle, plate), `R` (atlas rects), `SZ` (sizes), `GY`, `HOUSES`, `WINS`, `LBASE`, `PLANTS` x positions, `HOME`, `FROMM`, `STOOL`, `URN`, `FRAME`, `SLOT`/`SLOTA`/`SLOTY` (shoot slots), `LANT`, `TOOLS` and `BY` (buttons at y 596, see report), `ICD`, `GP` (pacing).

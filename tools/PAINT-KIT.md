@@ -15,6 +15,9 @@ grep "❌" /tmp/idols.log
 - Always use `flock /tmp/elkit.lock`. Only one kit run at a time.
 - Always `grep "❌"` the log. An `--only` run can print `RESULT: PASS` with ❌ lines.
 - `--mini-ids a,b` limits the group to those games. One game takes about 4 minutes.
+- Hang guard: each page call and each module's `run()` may take `--mini-timeout` seconds (default 300). Past that the kit adds `❌ kit_timeout_<id>` ("KIT TIMEOUT <id> … after check "<last check>""), drops the page, starts a new browser and goes on. Painted-group lines print as they happen, so the log shows the last check before a hang.
+- A kit run for one game takes less than 4 minutes. Never wait more than 8 minutes for a kit run: read the log. A KIT TIMEOUT line means an endless loop in your game code or your check. Use only loops with a fixed upper count in game code and checks.
+- `__G` helpers throw `G.<name>: step limit` above 12000 steps (600 game seconds).
 - Screenshots: add `--mini-shots DIR`. You get `<id>_stage1.png` … `<id>_stageN.png` (30 auto steps into each stage) and `<id>_result.png` (the result card).
   Always pass `--mini-ids` with it. Without it, the old screenshot pass also runs on every game and can time out.
 

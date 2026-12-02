@@ -11,7 +11,15 @@ const DEV={
   doors:{who:"sartre",land:"l1",title:"The Round Room",stages:["Bad Faith","Choosing for All","No Way Back"],pad:true,ab:false,bloomT:3.2},
   cages:{who:"beauvoir",land:"l1",title:"Open Together",stages:["Becoming","The Web of Chains","The Great Gate"],pad:true,ab:true,bloomT:4},
   rose:{who:"fromm",land:"l1",title:"The Well-Tended Rose",stages:["Not What Impresses","Respect","The Whole Garden"],pad:true,ab:true,bloomT:3},
-  boss_b1:{who:"b1",land:"l1",boss:"b1",nofl:true,title:"Carry It Anyway",stages:["The Plain","The Pull","The Long Dark"],pad:true,ab:true,bloomT:3}
+  boss_b1:{who:"b1",land:"l1",boss:"b1",nofl:true,title:"Carry It Anyway",stages:["The Plain","The Pull","The Long Dark"],pad:true,ab:true,bloomT:3},
+  /* Level II (group p51) and its boss round */
+  gadfly:{who:"socrates",land:"l2",title:"The Gadfly",stages:["The Sleepers","The Chain","Athens"],pad:true,ab:true,bloomT:3.5},
+  mean:{who:"aristotle",land:"l2",title:"The Golden Mean",stages:["Courage","Generosity","Truthfulness"],pad:true,ab:true,bloomT:3.5},
+  garden:{who:"epicurus",land:"l2",title:"The Garden Table",stages:["Bread and Water","The Garden’s Gate","The Four-Part Cure"],pad:true,ab:true,bloomT:3.5},
+  thieves:{who:"seneca",land:"l2",title:"Time Thieves",stages:["Morning","Afternoon","Evening"],pad:true,ab:true,bloomT:3.5},
+  yours:{who:"epictetus",land:"l2",title:"Only What’s Yours",stages:["Up to Us","Test the Impression","Use What Falls"],pad:true,ab:true,bloomT:3.5},
+  above:{who:"marcus",land:"l2",title:"The View from Above",stages:["Rising","The Quiet","The Return"],pad:true,ab:true,bloomT:3.5},
+  boss_b2:{who:"b2",land:"l2",boss:"b2",nofl:true,title:"The Still Center",stages:["The Turning","Her Gifts","The Storm"],pad:true,ab:true,bloomT:3}
 };if(/[?&]dev\b/.test(location.search)||window.__KIT_DEV)Object.assign(LIST,DEV);
 for(const id in LIST)paintStub(id,LIST[id])})();
 /* Test link (Phase 47): add ?paintdemo to the game's address to open the Paint Demo from the title screen. It returns to the title. */

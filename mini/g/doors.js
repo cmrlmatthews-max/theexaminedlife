@@ -6,14 +6,19 @@
    Stage I: 2 choices, 10 s, waiter door nearest. II: 3 choices, 7 s, town copies, sash door once. III: 3 choices, 5 s, far door, medal door, used doors barred.
    Lanterns: 2 = greys+roles <= 2; 3 = none. Art handoff: tools/kits/p50/doors.art.md. Frame: /home/claude/art/FRAMES-l1.md (tight cover 468x832, camera fixed at 180,390). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={};
+const ART={far:"9fac1c41d4a8c7bf92625aa8e63d9912.webp",play:"baae4f646ee2c103516041c86abe1146.webp",near:"6fe1d87945ccbe612c987efd37bcbc15.webp",atl:"c1c1050a3faf5048968ac7046fd9642a.webp",wanderer:"1788b931deb9bf2890a82d78b6a33eec.webp",townsfolk:"be482ca232416b460ba27f85b51b5be5.webp",sartre:"a64ca1c182e3b5a286a73c7a65774a44.webp"}; /* plate: add key plate:"<md5>.webp" when it is painted (1080 x 2340); the stand-in plate is used until then */
+/* painted atlas rects [x,y,w,h] px (page "atl"; game size = rect / 2); a name missing here falls back to the code stand-in */
+const RA={"lantern":[1762,2,31,60],"book":[1933,2,52,41],"spade":[184,324,32,27],"flute":[244,324,23,20],"bread":[2,324,52,40],"compass":[1894,2,37,44],"paintbrush":[218,324,24,20],"rope":[1987,2,52,41],"sash":[1833,2,59,52],"medal":[1795,2,36,59],"door-shut":[1558,2,120,107],"door-open":[1436,2,120,107],"door-grey":[1070,2,120,112],"door-waiter":[1314,2,120,109],"door-medal":[1192,2,120,109],"door-barred":[948,2,120,115],"tray":[56,324,68,38],"specs":[126,324,56,27],"mirror-off":[798,2,73,136],"mirror-on":[873,2,73,136],"herald":[1680,2,80,99],"window":[2,2,320,320],"pane-clear":[324,2,117,144],"pane-grey":[680,2,116,144],"pane-apron":[562,2,116,144],"pane-medal":[443,2,117,144]};
+/* character sheets: one row of equal cells, feet at the bottom centre (anchor CAN), drawn at CSC (2.4 px per unit); idle = the cell used standing still. CHAR_W: the Wanderer's sheet (swap the steeper top-down sheet by changing ART.wanderer and this entry) */
+const CHS={wanderer:{cw:170,ch:160,n:4,idle:2},townsfolk:{cw:110,ch:150,n:4,idle:0},sartre:{cw:190,ch:170,n:3,idle:0}},CSC=1/2.4,CAN=[.5,.975],ITEMK=1.35;
+
 /* ---- constants (design units 360 x 780) ---- */
 const C={x:180,y:410}; /* room centre (the floor window's centre) */
-const RF=150,RW=172; /* floor radius; wall ring outer radius (wall 150..172) */
-const WINR=62,WINI=12,PANER=40; /* window disc radius, hub radius, radius where a pane's item sits */
-const TRP=144,RT=30,RWK=140,SPD=80,SW=.35; /* door trigger radius from centre; trigger size; walk limit; walk speed; door swing seconds */
-const DOORR=161,ITR=130; /* door sprite centre radius; item sprite radius (just inside the floor edge) */
-const MIR={x:100,y:240,w:84,h:50},LEDGE={x:116,y:270},TRAYP={x:142,y:290},HERO_MIR={x:150,y:306}; /* mirror in the wall (upper left); spectacles ledge; where the tray lands; herald's spot by the mirror */
+const RF=145,RW=166; /* floor radius; wall ring outer radius (painted wall ring 145..166) */
+const WINR=80,WINI=10,PANER=46; /* window disc radius, hub radius, radius where a pane's item sits */
+const TRP=130,RT=30,RWK=132,SPD=80,SW=.35; /* door trigger radius from centre; trigger size; walk limit; walk speed; door swing seconds */
+const DOORR=150,ITR=118; /* door sprite centre radius (painted piece sits on the wall ring); item sprite radius (in front of the doorway) */
+const MIR={x:115,y:252,w:42,h:68},LEDGE={x:115,y:288},TRAYP={x:112,y:356},HERO_MIR={x:228,y:312},SART={x:142,y:338}; /* Sartre stands by the mirror; the herald ends at HERO_MIR */ /* mirror in the wall (upper left); spectacles ledge; where the tray lands; herald's spot by the mirror */
 const TOWN_A=1.1781,N_TOWN=6,THUMB=660; /* the town enters at 67.5 degrees (between doors 3 and 4); taps below y 660 are ignored */
 const NCH=[2,3,3],CT=[10,7,5],BASE=[0,2,5]; /* choices per stage; ring seconds; first pane of each stage */
 const CAMP={x:180,y:390}; /* fixed camera */
@@ -25,7 +30,7 @@ const SL=[[34,-40],[-34,-40],[0,-116],[26,-86],[-26,-86],[24,-26],[-24,-26],[0,-
 const R={lantern:[0,0,64,64],book:[64,0,64,64],spade:[128,0,64,64],flute:[192,0,64,64],bread:[256,0,64,64],compass:[320,0,64,64],paintbrush:[384,0,64,64],rope:[448,0,64,64],
  sash:[512,0,64,64],apron:[576,0,64,64],medal:[640,0,64,64],
  "door-shut":[0,64,112,64],"door-open":[112,64,112,64],"door-grey":[224,64,112,64],"door-waiter":[336,64,112,64],"door-medal":[448,64,112,64],"door-sash":[560,64,112,64],"door-barred":[672,64,112,64],
- "fig-wanderer":[0,128,96,96],"fig-town":[96,128,96,96],"fig-herald":[192,128,96,96],tray:[288,128,96,96],specs:[384,128,96,48],"mirror-off":[0,224,192,112],"mirror-on":[192,224,192,112]};
+ "fig-wanderer":[0,128,96,96],"fig-town":[96,128,96,96],"fig-herald":[192,128,96,96],tray:[288,128,96,96],specs:[384,128,96,48],"mirror-off":[0,224,84,136],"mirror-on":[192,224,84,136],"fig-sartre":[480,128,96,96]};
 const GOLD=0xF5C66A,LEAD=0x100B15,GREY=0xA9A8B6;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const DA=k=>-Math.PI/2+k*Math.PI/4;
@@ -50,18 +55,18 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.dr6_open){Object.as
 
 /* ---------- rules ---------- */
 const rnd=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647};
-function mkDoors(){const a=[];for(let k=0;k<8;k++)a.push({of:false,st:"off",kd:"",it:-1,T:0,tl:0,op:0,cl:1});return a}
+function mkDoors(){const a=[];for(let k=0;k<8;k++)a.push({of:false,st:"off",kd:"",it:-1,T:0,tl:0,op:0,cl:1,at:-1,dl:0});return a}
 function init(s){Object.assign(s,{greys:0,roles:0,seed:4217,fx:[],n:0,pv:0,lit:0,mir:0,autoN:-1,autoMode:"item",picks:[],bag:[],tickT:0,
   pr:{tray:0,specs:0,medal:0},pane:[],town:[],doors:mkDoors(),bar:[0,0,0,0,0,0,0,0],tg:{x:0,y:0},hasTg:false,drg:false,mv:0,S:{x:C.x,y:C.y+40},
-  hd:{x:0,y:0,vis:0,tx:0,ty:0,a:0},w:{x:C.x,y:C.y+44,a:-Math.PI/2,mv:false,ph:0,sq:0},fly:null,res:null,copyT:0,out:null});
+  hd:{x:0,y:0,vis:0,tx:0,ty:0,a:0,f:1},w:{x:C.x,y:C.y+44,a:-Math.PI/2,mv:false,ph:0,sq:0,f:1},anc:{x:180,y:600},jx:0,jy:0,jm:0,sart:{pose:"idle",t:0},fly:null,res:null,copyT:0,out:null});
   for(let i=0;i<8;i++)s.pane.push({k:"none",it:-1,pat:""});
   for(let i=0;i<N_TOWN;i++)s.town.push({x:0,y:0,a:0,it:-1,vis:0,pop:0});
   setStage(s,0)}
 function setStage(s,n){s.st=n;s.stT=0;s.ch=0;s.out=null;s.fly=null;s.res=null;s.n=BASE[n];s.bar=[0,0,0,0,0,0,0,0];s.doors=mkDoors();s.autoN=-1;s.hasTg=false;s.drg=false;s.lit=n>=2?0:s.lit;
   s.pr.tray=n>=1?1:0;s.pr.specs=n>=2?1:0;if(n===0)s.pr.medal=0;s.mir=Math.max(s.mir,n>=1?.5:0);
   for(let i=0;i<BASE[n];i++)if(s.pane[i].k==="none"){s.pane[i].k="item";s.pane[i].it=i%8}s.pv++;
-  if(n>=1&&!s.town[0].vis)for(let i=0;i<N_TOWN;i++){const t=s.town[i];t.vis=0;t.x=C.x+(RW-6)*Math.cos(TOWN_A);t.y=C.y+(RW-6)*Math.sin(TOWN_A)}
-  if(n===2){s.hd.vis=1;s.hd.x=C.x+RW*Math.cos(DA(0));s.hd.y=C.y+RW*Math.sin(DA(0))}
+  if(n>=1&&!s.town[0].vis)for(let i=0;i<N_TOWN;i++){const t=s.town[i];t.vis=0;t.x=C.x+(RW-4)*Math.cos(TOWN_A);t.y=C.y+(RW-4)*Math.sin(TOWN_A)}
+  if(n===2){s.hd.vis=1;s.hd.x=C.x+(RW-4)*Math.cos(DA(0));s.hd.y=C.y+(RW-4)*Math.sin(DA(0))}
   plan(s,true)}
 function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)}
 function bagItem(s,ex){if(s.bag.length<3){const a=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(rnd(s)*(i+1))|0,t=a[i];a[i]=a[j];a[j]=t}s.bag=a}
@@ -71,25 +76,25 @@ function plan(s){const st=s.st,T=CT[st],D=s.doors;let off,h;s.ph="intro";s.pt=0;
   for(const d of D){d.of=false;d.st=d.st==="grey"?"grey":"off";d.kd="";d.it=-1;d.cl=1}
   const mod=k=>((k%8)+8)%8,r=()=>rnd(s),ringF=[1,.85,.7];
   if(st===0){h=(r()*8)|0;off=[h,mod(h+(r()<.5?2:3)),mod(h-(r()<.5?2:3))];D[h].kd="waiter";D[off[1]].kd=D[off[2]].kd="item";
-    s.S.x=C.x+58*Math.cos(DA(h));s.S.y=C.y+58*Math.sin(DA(h));D[h].f=1;D[off[1]].f=r()<.5?.85:.7;D[off[2]].f=D[off[1]].f===.85?.7:.85}
+    s.S.x=C.x+58*Math.cos(DA(h));s.S.y=C.y+58*Math.sin(DA(h));}
   else if(st===1){const a=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(r()*(i+1))|0,t=a[i];a[i]=a[j];a[j]=t}
     off=[a[0],a[1],a[2]];for(const k of off)D[k].kd="item";if(s.ch===1)D[off[1]].kd="sash";h=off[0];s.S.x=C.x+40*Math.cos(DA(h));s.S.y=C.y+40*Math.sin(DA(h));
-    const q=[ringF[0],ringF[1],ringF[2]].sort(()=>r()-.5);off.forEach((k,i)=>D[k].f=q[i])}
+    }
   else{const free=[];for(let k=0;k<8;k++)if(!s.bar[k])free.push(k);const g=free[(r()*free.length)|0];let far=-1,bd=9;
     for(const k of free)if(k!==g){const dd=Math.min(mod(k-g-4),mod(g+4-k));if(dd<bd){bd=dd;far=k}}
     let th=-1;const rest=free.filter(k=>k!==g&&k!==far);th=rest[(r()*rest.length)|0];h=g;off=[g,far,th];D[g].kd="medal";D[far].kd=D[th].kd="item";
-    s.S.x=C.x+58*Math.cos(DA(g));s.S.y=C.y+58*Math.sin(DA(g));D[g].f=.7;D[far].f=1;D[th].f=.85;s.hTg=g}
-  s.off=off;const ex=[];
-  for(const k of off){const d=D[k];d.of=true;d.st="pre";d.T=T*d.f;d.tl=d.T;d.op=0;if(d.kd==="item"){d.it=bagItem(s,ex);ex.push(d.it)}}}
-function openDoors(s){for(const k of s.off){const d=s.doors[k];d.st="open";d.op=0;d.tl=d.T}snd("open");s.fx.push(["open",C.x,C.y]);s.ph="open";s.pt=0}
+    s.S.x=C.x+58*Math.cos(DA(g));s.S.y=C.y+58*Math.sin(DA(g));s.hTg=g}
+  for(let i=off.length-1;i>0;i--){const j=(r()*(i+1))|0,q=off[i];off[i]=off[j];off[j]=q}s.off=off;const ex=[]; /* the order the doors open in (0.15 s apart) */
+  for(const k of off){const d=D[k];d.of=true;d.st="pre";d.T=T;d.at=-1;d.dl=0;d.tl=d.T;d.op=0;if(d.kd==="item"){d.it=bagItem(s,ex);ex.push(d.it)}}}
+function openDoors(s){s.off.forEach((k,i)=>{const d=s.doors[k];d.dl=i*.15;d.op=0;d.tl=d.T;if(!i){d.st="open";d.at=s.t}});s.sart.pose="gesture";s.sart.t=0;snd("open");s.fx.push(["open",C.x,C.y]);s.ph="open";s.pt=0}
 function choose(s,k){const d=s.doors[k],n=s.n,p=s.pane[n];s.hasTg=false;s.drg=false;
   for(const j of s.off)if(j!==k&&s.doors[j].st==="open"){s.doors[j].st="shut";s.doors[j].cl=0}
   d.st="taken";d.cl=0;if(s.st===2)s.bar[k]=1;
   if(d.kd==="item"){p.k="item";p.it=d.it;p.pat="";s.picks.push(d.it);s.fly={it:d.it,x0:C.x+ITR*Math.cos(DA(k)),y0:C.y+ITR*Math.sin(DA(k)),x1:C.x+PANER*Math.cos(DA(n)),y1:C.y+PANER*Math.sin(DA(n)),t:0,pane:n};snd("choose");s.fx.push(["choose",dpx(k),dpy(k),ITC[d.it]])}
-  else{s.roles++;p.k="role";p.it=-1;p.pat=d.kd;s.fly=null;snd(d.kd==="medal"?"medal":"role");s.fx.push(["role",dpx(k),dpy(k),0xB8A46A]);s.stampT=0}
+  else{s.roles++;p.k="role";p.it=-1;p.pat=d.kd==="waiter"?"apron":d.kd;s.fly=null;snd(d.kd==="medal"?"medal":"role");s.fx.push(["role",dpx(k),dpy(k),0xB8A46A]);s.stampT=0}
   if(s.st===1){s.copyT=.55;s.copyIt=d.kd==="item"?d.it:8}
   s.mir=Math.max(s.mir,s.st>=1?1:.5);s.pv++;s.w.sq=.3;s.ph="res";s.pt=0;s.res={k:"pick",d:k}}
-function greyOut(s){let b=-1;for(const k of s.off)if(b<0||s.doors[k].T>s.doors[b].T)b=k;const d=s.doors[b],p=s.pane[s.n];
+function greyOut(s){let b=-1;for(const k of s.off)if(b<0||s.doors[k].at>=s.doors[b].at)b=k; /* the door that opened last */const d=s.doors[b],p=s.pane[s.n];
   d.st="grey";d.cl=0;p.k="grey";p.it=-1;p.pat="";s.greys++;if(s.st===2)s.bar[b]=1;s.pv++;if(typeof miniTry==="function")miniTry();snd("grey");s.fx.push(["grey",dpx(b),dpy(b)]);s.ph="res";s.pt=0;s.res={k:"grey",d:b}}
 const rad=(x,y)=>Math.hypot(x-C.x,y-C.y);
 function clampR(o,R){const d=rad(o.x,o.y);if(d>R){o.x=C.x+(o.x-C.x)*R/d;o.y=C.y+(o.y-C.y)*R/d}}
@@ -97,20 +102,22 @@ function snapDoor(s,x,y){for(const k of s.off){const d=s.doors[k];if(d.st==="ope
 function setTg(s,x,y){const k=snapDoor(s,x,y);s.tg.x=k>=0?dpx(k):x;s.tg.y=k>=0?dpy(k):y;s.hasTg=true}
 /* walking: taps, drags, arrows; speed 80 units/s; stays inside the circle */
 function walk(s,dt,inp){const w=s.w;
-  for(const tp of inp.taps||[]){if(tp.y>THUMB)continue;setTg(s,tp.x,tp.y);s.drg=false;s.mv=0;s.fx.push(["tap",s.tg.x,s.tg.y]);snd("tap")}
+  for(const tp of inp.taps||[]){s.anc.x=tp.x;s.anc.y=tp.y;s.drg=false;s.mv=0;if(tp.y>THUMB)continue;setTg(s,tp.x,tp.y);s.fx.push(["tap",s.tg.x,s.tg.y]);snd("tap")}
   if(inp.down&&inp.drag){s.mv+=Math.abs(inp.drag.dx)+Math.abs(inp.drag.dy);if(s.mv>10)s.drg=true}
-  if(inp.down&&s.drg)setTg(s,inp.down.x,inp.down.y);
-  if(inp.ups&&inp.ups.length&&s.drg){s.hasTg=false;s.drg=false}
+  /* a drag is a relative joystick: walk the way the finger has moved from where it pressed (so the thumb can stay in the lower third) */
+  if(inp.down&&s.drg){s.jx=inp.down.x-s.anc.x;s.jy=inp.down.y-s.anc.y;s.jm=Math.hypot(s.jx,s.jy);s.hasTg=false}
+  if(inp.ups&&inp.ups.length&&s.drg){s.hasTg=false;s.drg=false;s.jm=0}
   let vx=0,vy=0;const dx=inp.dx||0,dy=inp.dy||0,m=Math.hypot(dx,dy);
   if(m>.2){vx=dx/Math.max(1,m);vy=dy/Math.max(1,m);s.hasTg=false;s.drg=false}
+  else if(s.drg&&s.jm>8){vx=s.jx/s.jm;vy=s.jy/s.jm}
   else if(s.hasTg){const ex=s.tg.x-w.x,ey=s.tg.y-w.y,d=Math.hypot(ex,ey);if(d<1.5)s.hasTg=false;else{const f=Math.min(1,d/(SPD*dt));vx=ex/d*f;vy=ey/d*f}}
   const x0=w.x,y0=w.y;w.x+=vx*SPD*dt;w.y+=vy*SPD*dt;clampR(w,RWK);const mv=Math.hypot(w.x-x0,w.y-y0);
-  if(mv>.01){w.a=Math.atan2(w.y-y0,w.x-x0);w.ph+=mv;if(!w.mv){w.mv=true;w.sq=.1}if(((w.ph/26)|0)!==(((w.ph-mv)/26)|0)){snd("step");s.fx.push(["step",w.x,w.y])}}else w.mv=false}
+  if(mv>.01){w.a=Math.atan2(w.y-y0,w.x-x0);if(Math.abs(w.x-x0)>.02)w.f=w.x>x0?1:-1;w.ph+=mv;if(!w.mv){w.mv=true;w.sq=.1}if(((w.ph/26)|0)!==(((w.ph-mv)/26)|0)){snd("step");s.fx.push(["step",w.x,w.y])}}else w.mv=false}
 function followers(s,dt){const w=s.w,fin=s.out&&s.out.k==="fin"&&s.out.t>.8;
   for(let i=0;i<N_TOWN;i++){const t=s.town[i];if(s.st<1)continue;if(!t.vis){if(s.stT>=.3+i*.4)t.vis=1;else continue}
-    let tx,ty;if(fin){const a=-Math.PI/2+Math.PI/6+i*Math.PI/3;tx=C.x+92*Math.cos(a);ty=C.y+92*Math.sin(a)}
+    let tx,ty;if(fin){const a=-Math.PI/2+Math.PI/6+i*Math.PI/3;tx=C.x+100*Math.cos(a);ty=C.y+100*Math.sin(a)}
     else{const a=w.a+Math.PI+(i-2.5)*.55,d=30+(i%2)*13;tx=w.x+d*Math.cos(a);ty=w.y+d*Math.sin(a)}
-    const ex=tx-t.x,ey=ty-t.y,dd=Math.hypot(ex,ey);if(dd>3){const f=Math.min(dd*3,95)*dt/dd;t.x+=ex*f;t.y+=ey*f;clampR(t,RWK+2);t.a=Math.atan2(ey,ex)}else t.a=Math.atan2(C.y-t.y,C.x-t.x)*(fin?1:0)+Math.atan2(w.y-t.y,w.x-t.x)*(fin?0:1);
+    const ex=tx-t.x,ey=ty-t.y,dd=Math.hypot(ex,ey);t.mv=dd>3;if(dd>3){const f=Math.min(dd*3,95)*dt/dd;t.x+=ex*f;t.y+=ey*f;clampR(t,RWK+2);t.a=Math.atan2(ey,ex)}else t.a=Math.atan2(C.y-t.y,C.x-t.x)*(fin?1:0)+Math.atan2(w.y-t.y,w.x-t.x)*(fin?0:1);
     if(t.pop>0)t.pop-=dt}
   const h=s.hd;if(h.vis){const ex=h.tx-h.x,ey=h.ty-h.y,dd=Math.hypot(ex,ey);if(dd>2){const f=Math.min(dd*2.5,100)*dt/dd;h.x+=ex*f;h.y+=ey*f;h.a=Math.atan2(ey,ex)}else h.a=Math.atan2(C.y-h.y,C.x-h.x)}}
 function stepOut(s,dt){const o=s.out;o.t+=dt;
@@ -123,18 +130,20 @@ function stepOut(s,dt){const o=s.out;o.t+=dt;
 function stepRules(s,dt,inp){const D=s.doors;
   if(s.ph==="open")walk(s,dt,inp);
   for(const d of D)if(d.cl<1)d.cl=Math.min(1,d.cl+dt/.3);
+  {const sa=s.sart;sa.t+=dt;if(sa.pose!=="idle"&&sa.t>(sa.pose==="nod"?1.2:.9))sa.pose="idle"}
   if(s.out){const r=stepOut(s,dt);if(r==="win")return"win"}
-  else if(s.ph==="intro"){s.pt+=dt;const S=s.S,w=s.w,ex=S.x-w.x,ey=S.y-w.y,d=Math.hypot(ex,ey);if(d>1){const f=Math.min(d*4,110)*dt/d;w.x+=ex*f;w.y+=ey*f;w.a=Math.atan2(ey,ex);w.mv=true}else w.mv=false;
-    if(s.st===2){s.hd.vis=1;s.hd.tx=C.x+124*Math.cos(DA(s.hTg));s.hd.ty=C.y+124*Math.sin(DA(s.hTg))}
-    if(s.pt>=1.1)openDoors(s)}
+  else if(s.ph==="intro"){s.pt+=dt;const S=s.S,w=s.w,ex=S.x-w.x,ey=S.y-w.y,d=Math.hypot(ex,ey);if(d>1){const f=Math.min(d,SPD*dt)/d;w.x+=ex*f;w.y+=ey*f;w.a=Math.atan2(ey,ex);if(Math.abs(ex)>.02)w.f=ex>0?1:-1;w.mv=true}else w.mv=false; /* back to the standing spot at walking speed */
+    if(s.st===2){s.hd.vis=1;s.hd.tx=C.x+112*Math.cos(DA(s.hTg));s.hd.ty=C.y+112*Math.sin(DA(s.hTg))}
+    if(s.pt>=1.1&&d<=1)openDoors(s)}
   else if(s.ph==="open"){s.pt+=dt;let alive=0,mf=9;
+    for(const k of s.off){const d=D[k];if(d.st==="pre"){d.dl-=dt;if(d.dl<=0){d.st="open";d.op=0;d.tl=d.T;d.at=s.t}}}
     for(const k of s.off){const d=D[k];if(d.st!=="open")continue;if(d.op>=SW&&d.tl>0&&Math.hypot(s.w.x-dpx(k),s.w.y-dpy(k))<=RT){choose(s,k);return}}
-    for(const k of s.off){const d=D[k];if(d.st!=="open")continue;d.op+=dt;d.tl-=dt;if(d.tl<=0){d.tl=0;d.st="shut";d.cl=0;snd("shut")}else{alive++;mf=Math.min(mf,d.tl/d.T)}}
+    for(const k of s.off){const d=D[k];if(d.st==="pre"){alive++;continue}if(d.st!=="open")continue;d.op+=dt;d.tl-=dt;if(d.tl<=0){d.tl=0;d.st="shut";d.cl=0;snd("shut")}else{alive++;mf=Math.min(mf,d.tl/d.T)}}
     s.tickT-=dt;if(alive&&mf<.3&&s.tickT<=0){s.tickT=.5;snd("tick");s.fx.push(["tick"])}
     if(!alive)greyOut(s)}
   else if(s.ph==="res"){s.pt+=dt;s.w.mv=false;if(s.fly)s.fly.t+=dt;s.stampT=(s.stampT||0)+dt;
     if(s.copyT>0){s.copyT-=dt;if(s.copyT<=0){for(const t of s.town){t.it=s.copyIt;t.pop=.35}snd("copy");s.fx.push(["copy"])}}
-    if(s.pt>=(s.res.k==="grey"?1.3:1.5)){s.n++;s.ch++;if(s.ch>=NCH[s.st]){s.ph="out";s.out={k:["tray","specs","fin"][s.st],t:0}}else plan(s)}}}
+    if(s.pt>=(s.res.k==="grey"?1.3:1.5)){s.n++;s.ch++;if(s.ch>=NCH[s.st]){s.ph="out";s.out={k:["tray","specs","fin"][s.st],t:0};s.sart.pose="nod";s.sart.t=0}else plan(s)}}}
 
 PAINT.game({id:"doors",who:"sartre",land:"l1",title:"The Round Room",
   setup:["A paper knife is made to a plan. You weren’t. You show up first, then you make yourself.","Every door is open. They won’t stay that way."],
@@ -157,22 +166,22 @@ PAINT.game({id:"doors",who:"sartre",land:"l1",title:"The Round Room",
     if(b<0)return;s.autoN=s.n;P.autoTap(inp,dpx(b),dpy(b))},
 
   /* ---------- view ---------- */
-  build(s){const V={T:{},door:[],dit:[],pit:[],town:[],bst:-1};s.V=V;
-    V.scene=P.scene({land:"l1",layers:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"play",depth:1},{key:"near",depth:1.35}]});
+  build(s){const V={T:{},door:[],dit:[],pit:[],psp:[],town:[],ext:[],bst:-1,art:!!P.tex("atl")};s.V=V;
+    V.scene=P.scene({land:"l1",layers:[{key:"far",depth:.15},{key:"play",depth:1},{key:"near",depth:1.35}]});
     for(const L of V.scene.layers){if(!P.tex(L.key))V.scene.setLayer(L.key,layerTex(L.key));const n=L.node;n.width=COV.w;n.height=COV.h;n.x=COV.x;n.y=COV.y}
     V.grade=P.grade&&P.grade("l1");P.vignette&&P.vignette({strength:.4});V.bloom=P.bloom&&P.bloom({strength:.4});
     V.key=P.light({x:250,y:300,r:230,color:GOLD,intensity:.22,flicker:.25});
     V.stg=new PIXI.Container();V.stg.sortableChildren=true;V.stg.zIndex=10;P.world.addChild(V.stg);const C0=V.stg;
     V.pg=new PIXI.Graphics();V.pg.zIndex=1;C0.addChild(V.pg);V.pgl=new PIXI.Graphics();V.pgl.zIndex=2;V.pgl.blendMode="add";C0.addChild(V.pgl);
+    if(V.art){V.win=spr(V,"window",{x:C.x,y:C.y,parent:C0,z:.5});for(let i=0;i<8;i++){const q=V.psp[i]=spr(V,"pane-clear",{x:C.x+PANER*Math.cos(DA(i)),y:C.y+PANER*Math.sin(DA(i)),parent:C0,z:1.5});q.rotation=DA(i)+Math.PI/2}} /* painted window; each pane wedge turned to its place */
     for(let i=0;i<8;i++)V.pit[i]=spr(V,"lantern",{x:C.x+PANER*Math.cos(DA(i)),y:C.y+PANER*Math.sin(DA(i)),parent:C0,z:3,sc:.62});
-    for(let k=0;k<8;k++){const a=DA(k);V.door[k]=spr(V,"door-shut",{x:C.x+DOORR*Math.cos(a),y:C.y+DOORR*Math.sin(a),parent:C0,z:4});V.door[k].rotation=a+Math.PI/2;
+    for(let k=0;k<8;k++){const a=DA(k);V.door[k]=spr(V,"door-shut",{x:C.x+DOORR*Math.cos(a),y:C.y+DOORR*Math.sin(a),parent:C0,z:4});V.door[k].rotation=V.art?drot(k):a+Math.PI/2;
       V.dit[k]=spr(V,"lantern",{x:C.x+ITR*Math.cos(a),y:C.y+ITR*Math.sin(a),parent:C0,z:6,sc:.9})}
     V.rg=new PIXI.Graphics();V.rg.zIndex=7;C0.addChild(V.rg);V.gl=new PIXI.Graphics();V.gl.zIndex=8;V.gl.blendMode="add";C0.addChild(V.gl);
-    V.mirror=spr(V,"mirror-off",{x:MIR.x,y:MIR.y,parent:C0,z:5});V.mf=figH(V,C0,6);
+    V.mirror=spr(V,"mirror-off",{x:MIR.x,y:MIR.y,parent:C0,z:5,ay:.5});V.mf=figH(V,C0,6);
     V.tray=spr(V,"tray",{x:TRAYP.x,y:TRAYP.y,parent:C0,z:9,alpha:0});V.specs=spr(V,"specs",{x:LEDGE.x,y:LEDGE.y-3,parent:C0,z:9,alpha:0});V.medal=spr(V,"medal",{x:HERO_MIR.x,y:HERO_MIR.y+14,parent:C0,z:9,alpha:0,sc:.8});
-    for(let i=0;i<N_TOWN;i++){const f=spr(V,"fig-town",{x:0,y:0,parent:C0,z:20,tint:[0xD8D2E0,0xCDC7D6,0xE0D6D0,0xC8C4DA,0xD6D0C6,0xCFCADB][i]}),it=spr(V,"lantern",{x:0,y:0,parent:C0,z:21,sc:.55});f.visible=it.visible=false;V.town.push({f,it,tk:""})}
-    V.herald=spr(V,"fig-herald",{x:0,y:0,parent:C0,z:20});V.herald.visible=false;
-    V.hero=spr(V,"fig-wanderer",{x:s.w.x,y:s.w.y,parent:C0,z:22});
+    for(let i=0;i<N_TOWN;i++){const c=mkCh(V,"townsfolk","fig-town",{tint:(V.art?TT:TTS)[i]}),it=spr(V,"lantern",{parent:C0,z:21,sc:1});c.vis=0;it.visible=false;V.town.push({c,it})}
+    V.herald=mkCh(V,"herald","fig-herald");V.sart=mkCh(V,"sartre","fig-sartre",{sw:34});V.hero=mkCh(V,"wanderer","fig-wanderer",{});
     V.fly=spr(V,"lantern",{x:0,y:0,parent:C0,z:30,sc:.9,alpha:0});
     V.plate=P.sprite(P.tex("plate")||P.make("dr6-plate",90,195,paintPlate),{x:W/2,y:H/2,w:W,h:H,parent:P.ui,alpha:0,z:50});
     P.paperGrain&&P.paperGrain(.07);Object.assign(P.cam,{x:CAMP.x,tx:CAMP.x,y:CAMP.y,ty:CAMP.y,k:3});if(P.wash)P.wash("in",{dur:.6})},
@@ -181,37 +190,57 @@ PAINT.game({id:"doors",who:"sartre",land:"l1",title:"The Round Room",
   release(){}});
 
 /* ---------- view helpers ---------- */
-function tx(V,n){if(V.T[n])return V.T[n];const r=R[n];let T=P.frameTex("atl",r);if(!T){const b=P.make("dr6-atl",1024,384,drawAtlas);T=new PIXI.Texture({source:b.source,frame:new PIXI.Rectangle(r[0],r[1],r[2],r[3])})}return V.T[n]=T}
-function spr(V,n,o){const r=R[n],sc=o.sc||1;return P.sprite(tx(V,n),{x:o.x,y:o.y,w:r[2]/2*sc,h:r[3]/2*sc,parent:o.parent,z:o.z,alpha:o.alpha,tint:o.tint})}
-function setT(V,sp,n){if(sp.dn!==n){sp.dn=n;sp.texture=tx(V,n)}}
+function tx(V,n){if(V.T[n])return V.T[n];let T=V.art&&RA[n]?P.frameTex("atl",RA[n]):null;if(!T){const r=R[n],b=P.make("dr6-atl",1024,384,drawAtlas);T=new PIXI.Texture({source:b.source,frame:new PIXI.Rectangle(r[0],r[1],r[2],r[3])})}return V.T[n]=T}
+const sz=(V,n)=>V.art&&RA[n]?RA[n]:R[n]; /* the rect used for a name: painted when the art is loaded, else the stand-in */
+function spr(V,n,o){const r=sz(V,n),sc=o.sc||1,q=P.sprite(tx(V,n),{x:o.x,y:o.y,w:r[2]/2*sc,h:r[3]/2*sc,parent:o.parent,z:o.z,alpha:o.alpha,tint:o.tint,ax:o.ax,ay:o.ay});q.sk=sc;q.dn=n;q.dm=1;q.bsy=q.scale.y;return q}
+/* give a sprite another texture (size = rect / 2 x its base factor x m) */
+function setT(V,sp,n,m){m=m||1;if(sp.dn!==n||sp.dm!==m){sp.dn=n;sp.dm=m;sp.texture=tx(V,n);const r=sz(V,n);sp.width=r[2]/2*sp.sk*m;sp.height=r[3]/2*sp.sk*m;sp.bsy=sp.scale.y}}
 const kindT=it=>it>=0&&it<8?ITEMS[it]:"sash";
+const NAT={wanderer:-1,townsfolk:1,sartre:1,herald:1}; /* which way each painted figure faces in its sheet (1 = right); a figure is flipped to face its way of travel */
+const TT=[0xFFFFFF,0xEEE8F4,0xFFF0E6,0xE8E6F6,0xF4EEE2,0xEBE8F5],TTS=[0xD8D2E0,0xCDC7D6,0xE0D6D0,0xC8C4DA,0xD6D0C6,0xCFCADB];
+const drot=k=>{const r=((DA(k)+Math.PI/2+3*Math.PI)%(2*Math.PI))-Math.PI;return Math.abs(r)>2.1?0:cl(r,-1.05,1.05)}; /* painted doors: base toward the room, but never more than 60 degrees (upside-down doors do not read) */
+/* a character: painted frames (art) or a code stand-in sprite (seen from above, rotated to its heading) */
+function mkCh(V,key,fb,o){o=o||{};const d=CHS[key];let c;
+  if(key==="herald"){c=V.art?{art:2,s:spr(V,"herald",{ax:.5,ay:.97,parent:V.stg,z:20})}:{art:0,s:spr(V,fb,{parent:V.stg,z:20})}}
+  else if(V.art&&d&&P.tex(key)){const cl2={idle:[d.idle,d.idle],walk:[0,d.n-1]};if(key==="sartre"){cl2.gesture=[1,1];cl2.nod=[2,2]}
+    const h=P.frames({tex:key,cols:d.n,rows:1,count:d.n,fps:7,anchor:CAN,clips:cl2},{x:0,y:0,scale:CSC,parent:V.stg});if(o.tint!=null)h.set({tint:o.tint});
+    if(P.shadow)V.ext.push(P.shadow(h.c,{w:o.sw||30,h:9,alpha:.42}));c={art:1,h}}
+  else c={art:0,s:spr(V,fb,{parent:V.stg,z:20,tint:o.tint})};
+  c.nat=NAT[key]||1;return c}
+function chSet(c,x,y,a,f,mv,vis,sq,pose){
+  if(c.art===1){const h=c.h;h.c.visible=vis;if(!vis)return;h.c.position.set(x,y);h.c.zIndex=12+y/50;h.face(f*c.nat);h.play(pose||(mv?"walk":"idle"));if(sq>.28){if(!c.sqd){c.sqd=1;h.squash(.3)}}else c.sqd=0}
+  else{const s=c.s;s.visible=vis;if(!vis)return;s.position.set(x,y);s.zIndex=12+y/50;if(c.art===2)s.scale.x=Math.abs(s.scale.x)*f*c.nat;else s.rotation=a}}
+function placeT(V,i,tw,x,y,a){const T=V.town[i],f=Math.cos(a)>=0?1:-1;chSet(T.c,x,y,a,f,tw.mv,!!tw.vis,0,null);const it=T.it;it.visible=!!tw.vis&&tw.it>=0;
+  if(it.visible){setT(V,it,kindT(tw.it),V.art?1:.55);it.position.set(x+(V.art?f*10:14*Math.cos(a+1.15)),y+(V.art?-18:14*Math.sin(a+1.15)));it.zIndex=12.5+y/50}}
 /* the window figure (mirror and bloom): body Graphics plus 8 held-item sprites at the slots */
 function figH(V,parent,z){const c=new PIXI.Container();c.zIndex=z;parent.addChild(c);const g=new PIXI.Graphics(),its=[];c.addChild(g);
   for(let i=0;i<8;i++){const q=spr(V,"lantern",{parent:c,sc:.6});q.visible=false;its.push(q)}return{c,g,its}}
+const iconOf=(V,p)=>p.k==="item"?ITEMS[p.it]:p.k==="role"&&!V.art?p.pat:null;
 function figUpdate(V,F,s,x,y,sc,hd,town){const g=F.g;g.clear();
-  if(town){for(let i=0;i<N_TOWN;i++){const t=s.town[i],px=x+(i-2.5)*20*sc*1.3,py=y-14*sc;g.ellipse(px,py-26*sc,9*sc,13*sc).fill({color:0xC8C4DA,alpha:.8});g.circle(px,py-44*sc,6*sc).fill({color:0xE3CDB4,alpha:.8});
+  if(town){for(let i=0;i<N_TOWN;i++){const t=s.town[i],px=x+(i-2.5)*20*sc*1.1,py=y-14*sc;g.ellipse(px,py-26*sc,9*sc,13*sc).fill({color:0xC8C4DA,alpha:.8});g.circle(px,py-44*sc,6*sc).fill({color:0xE3CDB4,alpha:.8});
       if(t.it>=0)g.circle(px+9*sc,py-24*sc,4*sc).fill({color:t.it<8?ITC[t.it]:0xB23A48})}}
   g.poly([x-9*sc,y-62*sc,x+9*sc,y-62*sc,x+16*sc,y-26*sc,x-16*sc,y-26*sc]).fill({color:0x8E3B5A,alpha:.95}).stroke({width:2,color:LEAD});
   g.rect(x-12*sc,y-28*sc,10*sc,28*sc).fill({color:0x4A5568}).stroke({width:1.5,color:LEAD});g.rect(x+2*sc,y-28*sc,10*sc,28*sc).fill({color:0x4A5568}).stroke({width:1.5,color:LEAD});
   g.moveTo(x-9*sc,y-60*sc).lineTo(x-30*sc,y-40*sc).stroke({width:5*sc,color:0x8E3B5A,cap:"round"});g.moveTo(x+9*sc,y-60*sc).lineTo(x+30*sc,y-40*sc).stroke({width:5*sc,color:0x8E3B5A,cap:"round"});
   g.circle(x,y-76*sc,11*sc).fill({color:0xE3CDB4}).stroke({width:2,color:LEAD});g.circle(x+hd*5*sc-3*sc,y-78*sc,1.5*sc).fill({color:LEAD});g.circle(x+hd*5*sc+3*sc,y-78*sc,1.5*sc).fill({color:LEAD});
-  for(let i=0;i<8;i++){const q=F.its[i],p=s.pane[i];if(p.k==="item"||p.k==="role"){q.visible=true;setT(V,q,p.k==="item"?ITEMS[p.it]:p.pat);q.position.set(x+SL[i][0]*sc,y+(SL[i][1]+24)*sc);q.scale.set(.6*sc*1.2)}else q.visible=false}}
+  for(let i=0;i<8;i++){const q=F.its[i],ic=iconOf(V,s.pane[i]);if(ic){q.visible=true;setT(V,q,ic,sc*(V.art?3:2.4));q.position.set(x+SL[i][0]*sc,y+(SL[i][1]+24)*sc)}else q.visible=false}}
 const WEDGE=(g,r0,r1,a0,a1,n)=>{const p=[];for(let i=0;i<=n;i++){const a=lerp(a0,a1,i/n);p.push(C.x+r1*Math.cos(a),C.y+r1*Math.sin(a))}for(let i=n;i>=0;i--){const a=lerp(a0,a1,i/n);p.push(C.x+r0*Math.cos(a),C.y+r0*Math.sin(a))}return g.poly(p)};
 function drawPanes(s,V){const g=V.pg;g.clear();for(let i=0;i<8;i++){const p=s.pane[i],a0=DA(i)-Math.PI/8,a1=DA(i)+Math.PI/8;if(p.k==="none")continue;
   const col=p.k==="item"?ITC[p.it]:p.k==="grey"?0x6A6A76:0x9A927A;WEDGE(g,WINI,WINR,a0,a1,6).fill({color:col,alpha:p.k==="grey"?.8:.72});
   if(p.k==="role")for(const r of [24,38,52])g.arc(C.x,C.y,r,a0+.08,a1-.08).stroke({width:3,color:0xD9A93A,alpha:.85});
   WEDGE(g,WINI,WINR,a0,a1,6).stroke({width:2.5,color:LEAD})}}
 function viewAll(s,V,t,rm){const w=s.w,D=s.doors,pe=s.ph==="open";
-  if(V.pv!==s.pv){V.pv=s.pv;drawPanes(s,V)}
+  if(V.pv!==s.pv){V.pv=s.pv;if(!V.art)drawPanes(s,V)}
+  if(V.art)for(let i=0;i<8;i++){const p=s.pane[i],q=V.psp[i];q.visible=p.k!=="none";if(q.visible){setT(V,q,p.k==="grey"?"pane-grey":p.k==="role"?(p.pat==="medal"?"pane-medal":"pane-apron"):"pane-clear");q.tint=p.k==="item"?ITC[p.it]:0xFFFFFF}}
   /* panes: item icons (hidden while that item flies there) */
-  for(let i=0;i<8;i++){const p=s.pane[i],q=V.pit[i],fl=s.fly&&s.fly.pane===i&&s.fly.t<.8;q.visible=(p.k==="item"||p.k==="role")&&!fl;if(q.visible){setT(V,q,p.k==="item"?ITEMS[p.it]:p.pat);q.alpha=.95}}
+  for(let i=0;i<8;i++){const p=s.pane[i],q=V.pit[i],fl=s.fly&&s.fly.pane===i&&s.fly.t<.8;const ic=iconOf(V,p);q.visible=!!ic&&!fl;if(q.visible){setT(V,q,ic,V.art?1.6:1);q.alpha=.95}}
   /* doors and items */
   const rg=V.rg,gl=V.gl;rg.clear();gl.clear();
   for(let k=0;k<8;k++){const d=D[k],sp=V.door[k],it=V.dit[k];let n="door-shut",a=1;
-    if(s.bar[k])n="door-barred";else if(d.st==="open"||d.st==="taken")n=d.kd==="waiter"?"door-waiter":d.kd==="medal"?"door-medal":d.kd==="sash"?"door-sash":"door-open";else if(d.st==="grey")n="door-grey";
-    setT(V,sp,n);sp.alpha=a;const sw=d.st==="open"?.82+.18*Math.min(1,d.op/SW):d.st==="pre"?.96+(rm?0:.03*Math.sin(t/160+k)):1;sp.scale.y=.5*sw*(R[n][3]/64);sp.scale.x=.5*R[n][2]/112*(112/R[n][2])*(R[n][2]/R[n][2]);sp.scale.x=.5;sp.scale.y=.5*sw;
-    const open=d.st==="open",show=d.of&&d.kd==="item"&&(open||(d.st==="shut"&&d.cl<1));
-    it.visible=show;if(show){setT(V,it,ITEMS[d.it]);const f=d.T?d.tl/d.T:0;it.alpha=open?(f<.3?.6+.4*Math.sin(t/90):1):1-d.cl;const bob=rm?0:Math.sin(t/340+k)*2;const a=DA(k);it.position.set(C.x+(ITR+bob)*Math.cos(a),C.y+(ITR+bob)*Math.sin(a))}
+    if(s.bar[k])n="door-barred";else if(d.st==="open"||d.st==="taken")n=d.kd==="waiter"?"door-waiter":d.kd==="medal"?"door-medal":d.kd==="sash"?(V.art?"door-open":"door-sash"):"door-open";else if(d.st==="grey")n="door-grey";
+    setT(V,sp,n);sp.alpha=a;const sw=d.st==="open"?.82+.18*Math.min(1,d.op/SW):d.st==="pre"?.96+(rm?0:.03*Math.sin(t/160+k)):1;sp.scale.y=sp.bsy*sw;
+    const open=d.st==="open",sash=V.art&&d.kd==="sash",show=d.of&&(d.kd==="item"||sash)&&(open||(d.st==="shut"&&d.cl<1));
+    it.visible=show;if(show){setT(V,it,sash?"sash":ITEMS[d.it],V.art?ITEMK:1);const f=d.T?d.tl/d.T:0;it.alpha=open?(f<.3?.6+.4*Math.sin(t/90):1):1-d.cl;const bob=rm?0:Math.sin(t/340+k)*2;const a=DA(k);it.position.set(C.x+(ITR+bob)*Math.cos(a),C.y+(ITR+bob)*Math.sin(a))}
     if(open){const f=d.tl/d.T,rr=8+22*f,cx=dpx(k),cy=dpy(k),col=d.kd==="waiter"?0xB8A46A:d.kd==="medal"?0xFFE08A:d.kd==="sash"?0xB8A46A:GOLD,low=f<.3&&!rm?.5+.5*Math.sin(t/110):1;
       rg.circle(cx,cy,rr).stroke({width:6,color:LEAD,alpha:.7});rg.circle(cx,cy,rr).stroke({width:3,color:col,alpha:.95*(f<.3?low:1)});
       gl.circle(cx,cy,rr+9).fill({color:col,alpha:.10});gl.circle(cx,cy,rr+3).fill({color:col,alpha:.12+.1*low});
@@ -219,13 +248,14 @@ function viewAll(s,V,t,rm){const w=s.w,D=s.doors,pe=s.ph==="open";
     else if(d.st==="pre"||d.st==="taken"){gl.circle(dpx(k),dpy(k),16).fill({color:GOLD,alpha:d.st==="taken"?.18:.07+(rm?0:.03*Math.sin(t/200))})}}
   /* panes glow (finale lights them one by one) */
   for(let i=0;i<8;i++){const p=s.pane[i],l=s.out&&s.out.k==="fin"?cl(s.lit-i,0,1):0;if(l>0){const a=DA(i);gl.circle(C.x+PANER*Math.cos(a),C.y+PANER*Math.sin(a),34).fill({color:p.k==="item"?ITC[p.it]:0xF5C66A,alpha:.32*l})}}
-  /* the Wanderer from above: faces its heading; a small bob while walking; squash on a choice */
-  const h=V.hero,bob=w.mv&&!rm?Math.sin(w.ph*.25)*.04:0;h.position.set(w.x,w.y);h.rotation=w.a;h.scale.set(.5*(1+bob-w.sq*.3),.5*(1-bob+w.sq*.3));
-  for(let i=0;i<N_TOWN;i++){const tw=s.town[i],T=V.town[i];T.f.visible=!!tw.vis;T.it.visible=!!tw.vis&&tw.it>=0;if(!tw.vis)continue;const pp=1+(tw.pop>0&&!rm?.25*Math.sin(tw.pop/.35*Math.PI):0);
-    T.f.position.set(tw.x,tw.y);T.f.rotation=tw.a;T.f.scale.set(.5*.92*pp);if(tw.it>=0){setT(V,T.it,kindT(tw.it));T.it.position.set(tw.x+14*Math.cos(tw.a+1.15),tw.y+14*Math.sin(tw.a+1.15));T.it.scale.set(.5*.55*pp)}}
-  const hd=s.hd;V.herald.visible=!!hd.vis;if(hd.vis){V.herald.position.set(hd.x,hd.y);V.herald.rotation=hd.a;V.herald.scale.set(.5)}
+  /* the Wanderer, the townsfolk, the herald and Sartre (painted frames, flipped to face their way; stand-ins are seen from above) */
+  chSet(V.hero,w.x,w.y,w.a,w.f,w.mv,true,w.sq);
+  for(let i=0;i<N_TOWN;i++){const tw=s.town[i];placeT(V,i,tw,tw.x,tw.y,tw.a)}
+  const hd=s.hd;chSet(V.herald,hd.x,hd.y,hd.a,Math.cos(hd.a)>=0?1:-1,0,!!hd.vis,0);
+  const sa=s.sart;chSet(V.sart,SART.x,SART.y+(sa.pose==="nod"&&!rm?Math.sin(sa.t*7)*1.5:0),.4,1,0,true,0,sa.pose);
+  if(sa.pose==="gesture")gl.circle(SART.x,SART.y-30,28+(rm?0:10*sa.t)).fill({color:GOLD,alpha:.14*(rm?.8:1-sa.t/.9)});
   /* flying item */
-  const f=s.fly,fs=V.fly;if(f&&f.t<.8){const k=f.t/.8,e=eio(k);fs.visible=true;setT(V,fs,ITEMS[f.it]);fs.alpha=rm?(k<.5?k*2:1):1;
+  const f=s.fly,fs=V.fly;if(f&&f.t<.8){const k=f.t/.8,e=eio(k);fs.visible=true;setT(V,fs,ITEMS[f.it],V.art?ITEMK:1);fs.alpha=rm?(k<.5?k*2:1):1;
     if(rm){fs.position.set(f.x1,f.y1)}else fs.position.set(lerp(f.x0,f.x1,e),lerp(f.y0,f.y1,e)-26*Math.sin(Math.PI*k))}else fs.visible=false;
   /* props: the tray, spectacles, medal (animated in their outro, then still) */
   const o=s.out,tr=V.tray;
@@ -236,7 +266,7 @@ function viewAll(s,V,t,rm){const w=s.w,D=s.doors,pe=s.ph==="open";
   V.medal.alpha=s.pr.medal;if(s.pr.medal)gl.circle(HERO_MIR.x,HERO_MIR.y+14,22).fill({color:GOLD,alpha:.18});
   /* mirror: off, then on; shows the figure with its things, and the town in Stages II and III */
   setT(V,V.mirror,s.mir>.7?"mirror-on":"mirror-off");V.mf.c.visible=s.mir>.45;
-  if(V.mf.c.visible)figUpdate(V,V.mf,s,MIR.x,MIR.y+22,.36,0,s.st>=1&&s.town[0].vis);
+  if(V.mf.c.visible)figUpdate(V,V.mf,s,MIR.x,MIR.y+14,.28,0,s.st>=1&&s.town[0].vis);
   if(s.mir>.7)gl.circle(MIR.x,MIR.y,46).fill({color:0xFFE3A0,alpha:.07*s.mir});
   if(V.key)V.key.set({intensity:.22+.1*(s.lit/8)});
   for(const e of s.fx)fxEvent(V,e);s.fx.length=0}
@@ -258,9 +288,8 @@ function bloomView(s,V,k){const fl=s._fl||1,rm=P.rm||!!s.rm,T=3.2;
   const B=V.bl,g=B.g;g.clear();const pulse=rm?1:.75+.25*Math.sin(k*9);
   for(let i=0;i<8;i++){const a=DA(i),p=s.pane[i];g.circle(C.x+PANER*Math.cos(a),C.y+PANER*Math.sin(a),38).fill({color:p.k==="item"?ITC[p.it]:0xF5C66A,alpha:.34*pulse})}
   g.circle(C.x,C.y,WINR+10).fill({color:GOLD,alpha:.1*pulse});
-  V.hero.visible=true;figUpdate(V,B.fig,s,C.x,C.y+54,.95,rm?.6:Math.sin(Math.min(1,k/.7)*Math.PI)*1.2,false);B.fig.c.alpha=.5+.4*eo(Math.min(1,k/.4));
-  const kk=rm?1:eo(cl(k/.6,0,1));for(let i=0;i<N_TOWN;i++){const tw=s.town[i],a=-Math.PI/2+Math.PI/6+i*Math.PI/3,r=lerp(92,128,kk),T2=V.town[i];if(!tw.vis)continue;T2.f.position.set(C.x+r*Math.cos(a),C.y+r*Math.sin(a));T2.f.rotation=a+Math.PI;
-    if(tw.it>=0)T2.it.position.set(T2.f.x+14*Math.cos(a+Math.PI+1.15),T2.f.y+14*Math.sin(a+Math.PI+1.15))}
+  figUpdate(V,B.fig,s,C.x,C.y+54,.95,rm?.6:Math.sin(Math.min(1,k/.7)*Math.PI)*1.2,false);B.fig.c.alpha=.5+.4*eo(Math.min(1,k/.4));
+  const kk=rm?1:eo(cl(k/.6,0,1));for(let i=0;i<N_TOWN;i++){const tw=s.town[i],a=-Math.PI/2+Math.PI/6+i*Math.PI/3,r=lerp(100,125,kk);if(!tw.vis)continue;placeT(V,i,tw,C.x+r*Math.cos(a),C.y+r*Math.sin(a),a+Math.PI)}
   V.plate.alpha=rm?1:cl((k-(T-1)/T)/(1/T),0,1)}
 
 /* ---------- code stand-ins (used while there is no art) ---------- */
@@ -320,6 +349,7 @@ function drawAtlas(c){const cell=(n,f)=>{const r=R[n];c.save();c.translate(r[0],
   cell("fig-wanderer",fig("#8E3B5A","#6e2c46","#3a2a22",()=>{c.strokeStyle="#D9A93A";c.lineWidth=4;c.beginPath();c.arc(42,48,12,-1.2,1.2);c.stroke()}));
   cell("fig-town",fig("#CFC8D6","#B0A8BC","#8a8498"));
   cell("fig-herald",fig("#D9A93A","#B88A28","#5a3a1e",()=>{c.fillStyle="#F5C66A";c.beginPath();c.arc(54,48,18,0,7);c.fill();c.fillStyle="#5a3a1e";c.beginPath();c.arc(54,48,9,0,7);c.fill();c.fillStyle="#B23A48";c.fillRect(46,26,3,14)}));
+  cell("fig-sartre",fig("#5a2a3a","#3a1a28","#d9c4ae"));
   cell("tray",()=>{c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.arc(50,52,34,0,7);c.fill();const g=c.createRadialGradient(40,40,4,48,48,34);g.addColorStop(0,"#e6e6f0");g.addColorStop(1,"#9a9aa8");c.fillStyle=g;c.beginPath();c.arc(48,48,34,0,7);c.fill();c.strokeStyle="#6a6a78";c.lineWidth=3;c.beginPath();c.arc(48,48,28,0,7);c.stroke();c.fillStyle="#F2E8D0";c.beginPath();c.arc(62,40,8,0,7);c.fill();c.strokeStyle="#100B15";c.lineWidth=2;c.stroke()});
   cell("specs",()=>{c.strokeStyle="#2a2030";c.lineWidth=4;for(const x of [28,68]){c.beginPath();c.arc(x,26,14,0,7);c.stroke()}c.beginPath();c.moveTo(42,24);c.quadraticCurveTo(48,18,54,24);c.stroke();c.lineWidth=3;c.beginPath();c.moveTo(14,24);c.lineTo(4,18);c.moveTo(82,24);c.lineTo(92,18);c.stroke();c.fillStyle="rgba(200,220,255,.25)";for(const x of [28,68]){c.beginPath();c.arc(x,26,12,0,7);c.fill()}});
   const mir=on=>(w,h)=>{c.fillStyle="#6a4a2a";c.beginPath();c.roundRect(2,2,w-4,h-4,12);c.fill();c.strokeStyle="#D9A93A";c.lineWidth=3;c.stroke();const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,on?"#d8ecf0":"#2a3446");g.addColorStop(1,on?"#f6e3b0":"#161c2a");c.fillStyle=g;c.beginPath();c.roundRect(12,12,w-24,h-24,6);c.fill();c.strokeStyle="rgba(255,255,255,.18)";c.lineWidth=6;c.beginPath();c.moveTo(w*.3,h-14);c.lineTo(w*.55,14);c.stroke()};

@@ -20,7 +20,8 @@ const POS3=[[64,462],[128,512],[232,512],[296,462],[180,352]]; /* Stage III: fou
 const ADJ=[[[5,1],[0,2],[1,3],[2,4],[3,5],[4,0]], /* Stage I ring */
   [[1,3],[0,2,4,3],[1,5],[0,6,4,1],[1,3,5,7],[2,4,8,7],[3,7],[6,8,4,5],[5,7]], /* Stage II planar graph: grid plus diagonals 1-3 and 5-7 */
   [[1,3,4],[0,2],[1,3],[2,0,4],[0,3]]]; /* Stage III: ring of four, lock linked to cages 0 and 3 */
-const START=[[3,2],[5,3],[3,2]]; /* random turns from all open, and the fewest the start must need at least */
+const START=[3,5,3]; /* random turns from all open; the start is picked again until the search gives exactly this many fewest turns (or the graph's largest distance) */
+const VP=.1178; /* gate rise per second with the whole crowd on the rope: 5 s from the last join (g is about .41 then) */
 const HIT=30,THUMB=660,HINT_T=25,LOCK_T=.36,CAGE_W=56,CAGE_H=64,MINE=[76,84]; /* tap box half-size; thumb zone; hint wait s; key animation s; sprite sizes */
 const GATE=[110,250,250,410],GATE_C=[180,330],ROPE=[180,352,640],HERO_H=60,BV=[318,412,98]; /* gate box x0,y0,x1,y1; centre; rope x,top y,bottom y; hero height; Beauvoir x,feet y,height */
 const SLX=[26,52,78,104],SLY=[655,630,605],HOLD=[90,300,270,660]; /* crowd slots: x offsets from the rope (both sides) and row y; hold zone x0,y0,x1,y1 */
@@ -52,13 +53,14 @@ const G=ADJ.map((adj,st)=>{const n=adj.length,pos=[];
     else if(st===1)pos.push({x:S2X[i%3],y:S2Y[(i/3)|0]});else pos.push({x:POS3[i][0],y:POS3[i][1]})}
   const M=adj.map((a,i)=>a.reduce((m,k)=>m|1<<k,1<<i)),full=(1<<n)-1,dist=new Int8Array(1<<n).fill(-1),q=[full],edges=[];dist[full]=0;
   for(let h=0;h<q.length;h++){const x=q[h];for(let i=0;i<n;i++){const y=x^M[i];if(dist[y]<0){dist[y]=dist[x]+1;q.push(y)}}}
-  adj.forEach((a,i)=>a.forEach(k=>{if(i<k)edges.push([i,k])}));return{n,adj,pos,M,full,dist,edges}}); /* dist: fewest turns to all open, found by breadth-first search over the toggle states */
+  adj.forEach((a,i)=>a.forEach(k=>{if(i<k)edges.push([i,k])}));const maxd=Math.max(...dist),tg=Math.min(START[st],maxd),fb=dist.indexOf(tg);return{n,adj,pos,M,full,dist,edges,maxd,fb}}); /* fb: fixed fallback start */ /* dist: fewest turns to all open, found by breadth-first search over the toggle states */
 const rnd=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647};
-function scramble(s){const g=G[s.st],[k,mn]=START[s.st];let m=g.full;
-  for(let t=0;t<80;t++){m=g.full;const pick=[];while(pick.length<k){const i=(rnd(s)*g.n)|0;if(pick.indexOf(i)<0)pick.push(i)}for(const i of pick)m^=g.M[i];if(g.dist[m]>=mn)break}
+function scramble(s){const g=G[s.st],k=START[s.st],tg=Math.min(k,g.maxd);let m=g.full,ok=false;
+  for(let t=0;t<200&&!ok;t++){m=g.full;const pick=[];for(let z=0;pick.length<k&&z<200;z++){const i=(rnd(s)*g.n)|0;if(pick.indexOf(i)<0)pick.push(i)}for(const i of pick)m^=g.M[i];ok=g.dist[m]===tg}
+  if(!ok)m=g.fb;
   s.mask=m;s.fewest0=g.dist[m];s.bestD=s.fewest0;for(let i=0;i<g.n;i++)s.cf[i]=m>>i&1?1:0}
 function setStage(s,n){const g=G[n];s.st=n;s.stT=0;s.n=g.n;s.full=g.full;s.turns=0;s.pv=-1;s.lockT=0;s.fl=new Array(g.n).fill(0);s.cf=new Array(g.n).fill(1);s.out=null;s.ph=0;s.g=0;s.j=0;s.jt=0;s.holding=false;
-  s.idle=0;s.hint=-1;s.mineOpen=false;s.mineT=0;s.ph1T=0;s.cr=0;s.gw=0;s.crowd=[0,6,15][n];s.pdx=s.pdy=0;s.dt2=0;scramble(s)}
+  s.idle=0;s.hint=-1;s.mineOpen=false;s.mineT=0;s.ph1T=0;s.cr=0;s.gw=0;s.wk=new Array(g.n).fill(0);s.crowd=[0,6,15][n];s.pdx=s.pdy=0;s.dt2=0;scramble(s)}
 function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)} /* stageUp (page) gives the cleared stage's artifact and shows the banner */
 const busy=s=>s.out||s.won;
 function best(s,wrong){const g=G[s.st],d=g.dist[s.mask];let b=-1;for(let i=0;i<g.n;i++){const e=g.dist[s.mask^g.M[i]];if(wrong?e>=d:e===d-1){b=i;break}}return b}
@@ -82,7 +84,7 @@ const inHold=p=>p&&p.x>=HOLD[0]&&p.x<=HOLD[2]&&p.y>=HOLD[1]&&p.y<=HOLD[3];
 /* the pull: joiners every .35 s of holding; the gate rises to cap = 10% + 90% * joined / freed and never falls */
 function stepPull(s,dt,hold){s.holding=hold;PJ=1+s.j;
   if(hold){if(s.j<s.crowd){s.jt+=dt;while(s.jt>=.35&&s.j<s.crowd){s.jt-=.35;s.j++;snd("join");s.fx.push(["join",180+(s.j%2?-1:1)*SLX[(s.j>>1)%4],SLY[0]])}}
-    const cap=.1+.9*(s.crowd?s.j/s.crowd:0);s.g=Math.min(cap,s.g+.01*(1+s.j)*dt);
+    const cap=.1+.9*(s.crowd?s.j/s.crowd:0);s.g=Math.min(cap,s.g+VP*(1+s.j)/(1+s.crowd)*dt);
     s.cr-=dt;if(s.cr<=0){s.cr=.55;snd("pull");s.fx.push(["dustpull",180,SLY[0]+4])}
     if(s.j>=s.crowd&&s.crowd>0&&s.g>=cap-1e-9){s.g=1;s.out={k:"gate",t:0};snd("gate")}}}
 function stepOut(s,dt){const o=s.out;o.t+=dt;
@@ -94,7 +96,7 @@ PAINT.game({id:"cages",who:"beauvoir",land:"l1",title:"Open Together",
   setup:["These cages open together or not at all.","Every key turns more than one lock. Try freeing only yourself, and see how far you get."],
   how:"Tap a cage to see which locks its key turns. Tap it again to turn the key.",
   goal:"Open every cage together, then pull the great gate with everyone.",
-  ctl:"Tap a cage to preview its key, tap it again to turn it. Hold the rope to pull (arrows, Z).",
+  ctl:"Tap a cage to preview its key, tap again to turn it. Hold the rope to pull (arrows, Z).",
   stages:["Becoming","The Web of Chains","The Great Gate"],
   lines:[null,"Chains run between these. What you open, you open for all of them.","This one takes all of us. Hold the rope, and wait for them."],
   hint1:"No one is born in a cage. Labels make them.",
@@ -111,12 +113,13 @@ PAINT.game({id:"cages",who:"beauvoir",land:"l1",title:"Open Together",
       for(const tp of inp.taps||[]){if(tp.y>THUMB||pull)continue;tapAt(s,tp.x,tp.y)}
       if(inp.aTap&&!pull){if(s.pv<0)cursor(s,0,0);else turn(s,s.pv)}
       const dx=sgn(inp.dx),dy=sgn(inp.dy);
-      if(inp.lTap)cursor(s,-1,0);else if(inp.rTap)cursor(s,1,0);else if(dx&&dx!==s.pdx)cursor(s,dx,0);
-      if(inp.uTap)cursor(s,0,-1);else if(inp.dTap)cursor(s,0,1);else if(dy&&dy!==s.pdy)cursor(s,0,dy);
+      if(!pull){if(inp.lTap)cursor(s,-1,0);else if(inp.rTap)cursor(s,1,0);else if(dx&&dx!==s.pdx)cursor(s,dx,0);
+      if(inp.uTap)cursor(s,0,-1);else if(inp.dTap)cursor(s,0,1);else if(dy&&dy!==s.pdy)cursor(s,0,dy)}
       s.pdx=dx;s.pdy=dy}
     s.lockT=Math.max(0,s.lockT-dt);const g=G[s.st];
     for(let k=0;k<g.n;k++){s.fl[k]=Math.max(0,s.fl[k]-dt);const t=s.mask>>k&1,d=t-s.cf[k];s.cf[k]+=sgn(d)*Math.min(Math.abs(d),dt*2.8)}
     if(s.mineOpen)s.mineT=Math.min(1,s.mineT+dt);
+    if(s.st===2)for(let k=0;k<4;k++){const d=(s.mask>>k&1)-s.wk[k];s.wk[k]+=sgn(d)*Math.min(Math.abs(d),dt/1.2)} /* a freed person walks to the rope at once, and back if the cage shuts */
     if(s.st===1&&!s.out){s.idle+=dt;if(s.idle>=HINT_T&&s.hint<0){s.hint=best(s);snd("hint");s.fx.push(["hint",g.pos[s.hint].x,g.pos[s.hint].y])}}
     if(pull&&!s.out){s.ph1T+=dt;stepPull(s,dt,!!(inp.a||inHold(inp.down)))}else s.holding=false;
     if(s.out){const r=stepOut(s,dt);if(r==="win")return"win"}},
@@ -130,7 +133,7 @@ PAINT.game({id:"cages",who:"beauvoir",land:"l1",title:"Open Together",
   /* ---------- view ---------- */
   build(s){const V={T:{},stg:null,bst:-1};s.V=V;
     V.scene=P.scene({land:"l1",layers:[{key:"far",depth:.15},{key:"mid",depth:.45},{key:"play",depth:1},{key:"near",depth:1.35}],fallback:{sky:["#1c1430","#4a2a44"]}});
-    V.lay={};for(const L of V.scene.layers){V.lay[L.key]=L;const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]}
+    V.lay={};for(const L of V.scene.layers){V.lay[L.key]=L;const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3];if(L.key==='near'&&L.fallback)n.alpha=0} /* the code near layer would hide the side cages */
     codeScenery(V);
     V.grade=P.grade&&P.grade("l1");P.vignette&&P.vignette({strength:.4});V.bloom=P.bloom&&P.bloom({strength:.4});
     V.key=P.light({x:300,y:200,r:260,color:GOLD,intensity:.24,flicker:.3});
@@ -229,11 +232,11 @@ function stage3(s,V,O,g,t,rm){const o=s.out,hero=V.hero,gw=s.gw,gp=s.g;
   O.glow.alpha=.15+.85*Math.max(gp*.6,gw);const lk=O.lock;lk.alpha=s.ph===1?Math.max(0,1-s.ph1T/.6)*(1-gw):1;
   lk.texture=tex(V,"lock");lk.width=R.lock[2]/2;lk.height=R.lock[3]/2;lk.tint=s.cf[4]>.5?0xFFE9A8:0xC8C2D8;
   const rk=s.ph===1?eo(cl(s.ph1T/.6,0,1)):0,hold=s.holding;O.rope.alpha=rk*(1-gw);O.rope.height=(ROPE[2]-ROPE[1])*rk;O.rope.width=10;O.rope.x=ROPE[0]+(hold&&!rm?Math.sin(t/60)*1.2:0);O.rope.tint=hold?0xFFE9B0:0xFFFFFF;
-  for(let i=0;i<4;i++){const p=g.pos[i],cf=eo(s.cf[i]),pe=O.crowd[15+i],q=slot(15+i),w=eo(cl((s.ph1T-.2)/1.2,0,1)),ins=lerp(p.y+14,p.y+24,cf);
-    let x=lerp(p.x,p.x+(i%2?-34:34),cf),y=ins;if(s.ph===1){x=lerp(x,q.x,w);y=lerp(y,q.y,w)}pe.c.position.set(x,y);pe.c.zIndex=y+(cf>.3?3:-1);pe.face(x>180?-1:1)}
+  for(let i=0;i<4;i++){const p=g.pos[i],cf=eo(s.cf[i]),pe=O.crowd[15+i],q=slot(15+i),w=eo(s.wk[i]),ins=lerp(p.y+14,p.y+24,cf);
+    let x=lerp(p.x,p.x+(i%2?-34:34),cf),y=ins;x=lerp(x,q.x,w);y=lerp(y,q.y,w);pe.c.position.set(x,y);pe.c.zIndex=y+(cf>.3?3:-1);pe.face(x>180?-1:1)}
   for(let i=0;i<15;i++){const pe=O.crowd[i],q=slot(i);pe.c.position.set(q.x,q.y);pe.face(q.x>180?-1:1)}
   for(let i=0;i<19;i++){const pe=O.crowd[i],joined=i<s.j,lean=joined&&!rm&&hold?.12+.04*Math.sin(t/180+i):joined?.1:0,dir=pe.c.x>180?-1:1;
-    pe.c.rotation=lean*dir*-1;pe.c.alpha=(i<15||s.ph===1)?(joined?1:.62):(s.cf[i-15]>.2?1:.9)}
+    pe.c.rotation=lean*dir*-1;pe.c.alpha=i<15?(joined?1:.62):(joined||s.wk[i-15]>0||s.cf[i-15]>.2?1:.9)}
   hero.c.position.set(180,712);hero.c.zIndex=712;hero.face(1);hero.c.rotation=hold&&!rm?-.08:0;
   /* the big moment: the crowd walks through the gate holding golden threads; the cages burst into birds; the rosary lies on the gate's stone */
   const th=O.th;let prev=null;
