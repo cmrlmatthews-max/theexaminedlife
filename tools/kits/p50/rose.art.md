@@ -7,12 +7,12 @@
 - **near** (1.35): dark hedge and fence framing x < 30 and x > 330, low (y > 600); mostly transparent.
 
 ## 2. Sprites (game size in units; atlas key `atl`, rects in `R`, px = 2x)
-urn 56x72 (golden, anchor bottom-centre at (70,560)) · urnT 84x56 (tipped, spilling) · coins 96x34 · stool 34x30 · letter 36x26 (Zen letter) · lantern 26x36 (glowing) · frame 76x120 (topiary wire frame, left of the bush at x 70) · shoot 24x70 (a bright-tipped shoot, anchor bottom-centre, drawn upright, code rotates and stretches) · crack 70x22 (dry soil) · glow 96x96 (harsh sun glow) · leaf 26x26 (dead leaf) · puddle 74x20 · nope 36x36 · cloth 110x60 (shade cloth) · icons iW iS iP 30x30 (can, cloth, shears) · glass buttons bW bS bP bT 60x60 (code draws stand-ins; painted icons wanted) · bed 130x34.
+urn 56x72 (golden, anchor bottom-centre at (70,528)) · urnT 84x56 (tipped, spilling) · coins 96x34 · stool 34x30 · letter 36x26 (Zen letter) · lantern 26x36 (glowing) · frame 76x120 (topiary wire frame, left of the bush at x 70) · shoot 24x70 (a bright-tipped shoot, anchor bottom-centre, drawn upright, code rotates and stretches) · crack 70x22 (dry soil) · glow 96x96 (harsh sun glow) · leaf 26x26 (dead leaf) · puddle 74x20 · nope 36x36 · cloth 110x60 (shade cloth) · icons iW iS iP 30x30 (can, cloth, shears) · glass buttons bW bS bP bT 60x60 (code draws stand-ins; painted icons wanted) · bed 130x34.
 - Plants (anchor bottom-centre at the soil, y 562): rose r0 70x70, r1 96x130, r2 116x180, r3 130x222, r4 140x256 (full bloom, top at y 300), rd 120x170 (drooping); lemon tree l0 60x60, l1 70x110, l2 86x160, l3 100x204 (lemons); sunflower s0 40x56, s1 50x100, s2 62x150, s3 78x190 (open flower).
 
 ## 3. Characters
-- Wanderer, 90 units: idle (walk frame 0), water, prune, sit (12 frames each; sheets `wwater`, `wprune`, `wsit`); faces left or right toward the plant. Stands at (272,588) in Stages I and II, (106,588) in III; sits at the stool (148,592).
-- Fromm, 100 units, faces left, calm: idle (12 frames, `fidle`) at (330,588) in I and II, (258,588) in III; a small nod at each stage end (squash in code now; a nod clip is welcome).
+- Wanderer, 90 units: idle (walk frame 0), water, prune, sit (12 frames each; sheets `wwater`, `wprune`, `wsit`); faces left or right toward the plant. Stands at (272,560) in Stages I and II, (106,560) in III (feet); sits at the stool (148,560).
+- Fromm, 100 units, faces left, calm: idle (12 frames, `fidle`) at (330,560) in I and II, (258,560) in III; a small nod at each stage end (squash in code now; a nod clip is welcome).
 
 ## 4. Plate
 A moonlit lane of small gardens, each with a glowing lantern over it, the full crimson rose in front.

@@ -2898,7 +2898,7 @@ return true})()"""
                 if shotdir:
                     os.makedirs(shotdir, exist_ok=True)
                     for st in range(n):
-                        await pg.evaluate(f"(()=>{{stopMiniLoop();miniPlay(false);const g=MS.g,s=__G.mk({st});MS.s=s;for(let i=0;i<30;i++){{const inp=miniBlankInp();g.auto(s,inp);__G.step(s,inp);g.view(s,performance.now());PAINT.frame(.05)}}PAINT.render()}})()")
+                        await pg.evaluate(f"(()=>{{stopMiniLoop();const g=MS.g,s=__G.mk({st});MS.s=s;miniPlay(false);miniPips();for(let i=0;i<30;i++){{const inp=miniBlankInp();g.auto(s,inp);__G.step(s,inp);g.view(s,performance.now());PAINT.frame(.05)}}PAINT.render()}})()")
                         await pg.screenshot(path=os.path.join(shotdir, f"{gid}_stage{st+1}.png"))
                     await pg.evaluate("(async()=>{closeMini();await __G.open()})()")
             before = await pg.evaluate("JSON.stringify(P)") if boss else None

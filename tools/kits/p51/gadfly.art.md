@@ -42,8 +42,8 @@ Cell stand-b [640,0,640,640]: the same horse, mane tossed, head turned slightly 
 Cell body [0,640,800,384]: the horse lying on its belly, facing right, legs tucked, a neck stump on the right end, NO head, NO tail; about 250 u long and 120 u tall (object 500 x 240 px); belly on the cell bottom.
 Cell head [800,640,320,384]: the sleeping head resting on the ground, facing right, eyes closed, one ear up; about 96 x 84 u (object 192 x 168 px); nose at the right edge of the object, 14 u of neck on the left to overlap the body.
 Cell tail [1120,640,160,384]: the tail hanging straight down, root at the TOP centre of the cell (the pivot), about 24 u wide and 175 u long, soft and flowing, teal-cream.
-Placement in the game: ground line y = 322; body centred at x 150; head overlaps the neck at x 285 to 345 (nose at (342,310)); tail root at (40,300).
-### lamps on the horse (code places them): flank (140,262), neck (262,256), ear (322,262).
+Placement in the game: ground line y = 322; body cell centred at x 155 (the body spans x 10 to 295); head cell centred at x 300 (head spans x 248 to 350, ear tip near (304,224), nose near (342,300)); tail root at (44,262), on the rump (the tail hangs 175 u down from there and swishes through a quarter circle to the right, radius 190).
+### lamps on the horse (code hangs them): flank (150,206) on the back, neck (262,200) at the mane, ear (304,236) beside the ear. Keep the mane and back free of detail at those three points.
 ### Other sizes (code, no art): the question ring, the bubble shards burst, the glow and the sparks are drawn by code.
 
 ## 3. Characters (people sheet; 3.6 px per unit; feet on the line y = 440 of each cell; figure centred; code draws a cell at 106.7 x 127.2 u)
@@ -56,4 +56,4 @@ Frames used in the game: citizens (col 0..2, row 0..5); Socrates (col 3, row 0..
 The great horse of Athens standing over the waking city at dawn, mane lifted, small crowds arguing in the plazas below, one tiny gadfly in the light above its head. 1080 x 2340.
 
 ## 5. Constants the lead changes when the art arrives
-`ART` (add back1, back2, props, horse, people, plate), `COVER` (468 x 832 unless the art differs), `GROUND` (322), `ROWS` (row feet y 425 and 525), `D3` (Stage III band feet y 430, 515, 600), `SOC` (Socrates feet (180,705)), `HORSE` (body, head, tail root, nose, lamps), `FING` (fingertip offset), `CUP`, `CLOAK`, rects `PR` (props cells), `HR` (horse cells), `PEOPLE` cell size and feet line.
+`ART` (add back1, back2, props, horse, people, plate), `COVER` (468 x 832 unless the art differs), `GROUND` (322), `ROWY` (row feet y 425 and 525), `D3Y` (Stage III band feet y 430, 515, 600), `SOC` (Socrates feet (180,705)), `HB` (horse part positions), `TAILR`/`TAILL` (tail root and reach), `LAMPS`, `NOSE`, `FING` (fingertip offset), `CUP`, `CLOAK`, rects `PR` (props cells), `HR` (horse cells), `PE` cell size and feet line.

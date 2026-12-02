@@ -84,14 +84,38 @@ async def run(kit, b, pg, G):
     ok = r["up"] and all(r["side"]) and r["A"] == [True, True, 1] and r["l"]
     kit.add(G, "boss_b1_pad", ok, f"pad up walks {r['up']}; sideways {r['side']}; A blocked the nearest wisp (nearest dead, far one not, 1 sent) {r['A']}; arrow steers {r['l']}")
 
-    # 8. a full round at a human pace: the whole round takes 60 to 75 s of play (the brief's number; the three waves are short)
+    # 8. a human-like round: stop 1 s every 12 s, tap one wisp in three, accept the hits: 60 to 75 s (three seeds)
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """
-      const s=L.mk(0);const tw=[0,0,0];let n=0;const out=L.run(s,200,x=>{const i=L.inp();const p=L.inp();i.down={x:200+60*Math.sin(s.t*.5),y:520};i.drag={x:i.down.x,y:520,dx:3,dy:-2};
-        /* a tap on the nearest wisp every ~1.2 s (reaction delay), then the finger returns */
-        if(Math.floor(s.t/1.2)!==n){n=Math.floor(s.t/1.2);const w=s.wisps.filter(w=>w.on&&!w.dead).sort((a,b)=>Math.hypot(a.x-(s.x+14),a.y-516)-Math.hypot(b.x-(s.x+14),b.y-516))[0];if(w){i.taps=[{x:w.x,y:w.y}];i.tap={x:w.x,y:w.y}}}
-        tw[s.st]=s.t;return i});
-      startMiniLoop();return {out,t:s.t,tw,hits:s.hits,blocked:s.blocked,st:s.st}})()""")
-    kit.add(G, "boss_b1_pace", r["out"] == "win" and 58 <= r["t"] <= 80, f"a paced round (drag walk, a tap every 1.2 s) won in {r['t']:.1f} s (want 58 to 80; brief says about 60-75 s; the 55 s is walking time); {r['blocked']} wisps blocked, {r['hits']} got through; waves ended at {[round(x,1) for x in r['tw']]}")
+      const out=[];for(const sd of [11,222,3333]){const s=L.mk(0);s.seed=sd;let lastTap=-9;
+        const res=L.run(s,200,x=>{const i=L.inp();if(s.t%12>=11)return i;i.down={x:200+60*Math.sin(s.t*.5),y:520};i.drag={x:i.down.x,y:520,dx:3,dy:-2};
+          if(s.t-lastTap>.9){const w=s.wisps.find(w=>w.on&&!w.dead&&w.y<420&&((w.ph*1000|0)%3===0));if(w){lastTap=s.t;i.taps=[{x:w.x,y:w.y}];i.tap={x:w.x,y:w.y}}}return i});
+        out.push({res,t:+s.t.toFixed(1),hits:s.hits})}
+      startMiniLoop();return out})()""")
+    ok = all(x["res"] == "win" and 60 <= x["t"] <= 75 for x in r)
+    kit.add(G, "boss_b1_pace", ok, f"human-like plays (a 1 s stop every 12 s, a tap on one wisp in three, hits accepted) won in {[x['t'] for x in r]} s (want 60 to 75 each) with hits {[x['hits'] for x in r]}; auto's floor is 59.6 s")
+
+    # 8b. tapping matters: the same seeds with no taps and with taps on the near wisps; hits in each wave
+    r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """
+      const play=(sd,tap)=>{const s=L.mk(0);s.seed=sd;const h=[0,0,0];let hl=0,lastTap=-9;
+        L.run(s,300,x=>{const i=L.inp();i.dy=-1;const st=s.st;
+          if(tap&&s.t-lastTap>.3){let b=null,bd=1e9;for(const w of s.wisps){if(!w.on||w.dead||w.y>430)continue;const d=Math.hypot(w.x-(s.x+14),w.y-516);if(d<bd){bd=d;b=w}}if(b&&s.lights.some(l=>l.cool<=0)){lastTap=s.t;i.taps=[{x:b.x,y:b.y}];i.tap={x:b.x,y:b.y}}}
+          return i},);
+        return s.hits};
+      const per=(tap)=>{const o=[];for(const sd of [11,222,3333,4444,55555,6]){const s=L.mk(0);s.seed=sd;const h=[0,0,0];let lastTap=-9;
+        L.run(s,300,x=>{const i=L.inp();i.dy=-1;h[x.st]=x.hits;
+          if(tap&&x.t-lastTap>.3){let b=null,bd=1e9;for(const w of x.wisps){if(!w.on||w.dead||w.y>430)continue;const d=Math.hypot(w.x-(x.x+14),w.y-516);if(d<bd){bd=d;b=w}}if(b&&x.lights.some(l=>l.cool<=0)){lastTap=x.t;i.taps=[{x:b.x,y:b.y}];i.tap={x:b.x,y:b.y}}}
+          return i});h[s.st]=s.hits;o.push([h[0],h[1]-h[0],h[2]-h[1]])}return o};
+      const a=per(false),b=per(true);startMiniLoop();return {a,b}})()""")
+    def avg(rows, k): return sum(x[k] for x in rows) / len(rows)
+    na = [avg(r["a"], k) for k in range(3)]; ta = [avg(r["b"], k) for k in range(3)]
+    ok = 1.5 <= na[2] <= 5 and ta[2] <= 1 and ta[2] < na[2] and na[0] <= 1 and na[1] <= 1.5 and ta[0] <= .5 and ta[1] <= .5
+    kit.add(G, "boss_b1_taps_matter", ok, f"mean hits per wave over 6 seeds, never tapping {[round(x,2) for x in na]} vs tapping the near wisps {[round(x,2) for x in ta]} (Wave III: want about 2-4 vs 0-1; Waves I, II gentle)")
+
+    # 8c. the banner names the wave on screen after each wave change in play
+    r = await pg.evaluate("""(async()=>{stopMiniLoop();closeMini();await __G.open();miniPlay(false);const o={};const g=MINI[__G.id],s=MS&&MS.s;if(!s||MS.mode!=="play")return {bad:'no play state '+(MS&&MS.mode)};
+      const i=__G.inp();i.dy=-1;s.p=1/3-.0005;s.spT=1e9;__G.step(s,i);__G.step(s,i);o.b1=[$("#mBanner").textContent,stageLabel(g,1),s.st];
+      s.p=2/3-.0005;__G.step(s,i);__G.step(s,i);o.b2=[$("#mBanner").textContent,stageLabel(g,2),s.st];closeMini();startMiniLoop();return o})()""")
+    kit.add(G, "boss_b1_banner", "bad" not in r and r["b1"][0] == r["b1"][1] and r["b1"][2] == 1 and r["b2"][0] == r["b2"][1] and r["b2"][2] == 2, f"after each wave change in play MS shows the new wave's banner: {r}")
 
     # 9. a boss round calls miniTry when you slip all the way back in Wave II (so Walk on can come after a struggle)
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """

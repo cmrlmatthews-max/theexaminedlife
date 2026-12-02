@@ -22,7 +22,8 @@ const TILE=256; /* stand-in ground tile size, px; the painted play tile replaces
 const VOID_X=180,ROBE=[300,300],ROBE_TOP=40,FACE_Y=104,FACE_R=30,HANDS=[[-104,156],[104,156]]; /* the Void: robe size, robe top y, face centre y, face radius, hand rest offsets from x 180 */
 const T1=1/3,T2=2/3,WALK=55,RECOV=4,FLY=.22,HITT=2,SLIP=.019,GRACE=.5,SEND_R=34,HIT_R=18,MAXW=16; /* wave borders, seconds of walking, recovery s, light flight s, hit slow s, slip per s, walk grace s, tap radius, arrival radius, wisp pool */
 const RX=[36,36,20],RY=[25,25,14],OM=[.9,.9,1.4]; /* orbit radii and speed per wave: wide, wide, close */
-const SPAWN=[[1.3,1.7],[1.0,1.4],[.65,.85]]; /* seconds between wisps per wave (Wave III is twice as thick as Wave I) */
+const SPAWN=[[1.3,1.7],[1.0,1.4],[.65,.85]]; /* seconds between wisps per wave (Waves I, II); Wave III comes in bunches, see BUNCH */
+const BUNCH=[8,.25,4.25]; /* Wave III: wisps per bunch, gap inside a bunch s, gap after a bunch s (mean .75 s = twice as thick as Wave I; a bunch is one more wisp than the seven lights) */
 const COLS=[0x7A3E6E,0xB0283A,0xD9A93A,0xE08A2E,0xE8A59A,0xF5C66A,0x5FBF5A]; /* the seven lights: Kierkegaard plum, Nietzsche crimson, Camus gold, Sartre amber, Beauvoir rose, Frankl light gold, Fromm green */
 const GLOW=[0xB07AA8,0xE05A66,0xF0C860,0xF0A850,0xF2C0B8,0xFFE090,0x8FE08A]; /* the same, lifted so each reads on the dark plain */
 const NAMES=["Kierkegaard","Nietzsche","Camus","Sartre","Beauvoir","Frankl","Fromm"];
@@ -60,8 +61,9 @@ function send(s,w){let best=null,bd=1e9;for(const l of s.lights){if(l.cool>0)con
 function hit(s,w){w.dead=true;w.dying=0;w.wait=0;s.dim=HITT;s.slow=HITT;s.hits++;snd("dim");s.fx.push(["hit",w.x,w.y,0])}
 function spawn(s){const n=1;for(let i=0;i<n;i++){let w=null;for(const q of s.wisps)if(!q.on){w=q;break}if(!w)break;
   const L=lc(s);let x=0,y=0;for(let k=0;k<5;k++){if(rnd(s)<.65){x=50+rnd(s)*260;y=HOR+14+rnd(s)*30}else{x=rnd(s)<.5?10:350;y=HOR+60+rnd(s)*190}if(Math.hypot(x-L.x,y-L.y)>110)break}
-  w.on=true;w.x=x;w.y=y;w.vx=w.vy=0;w.fast=false;w.dead=false;w.dying=0;w.wait=0;w.ph=rnd(s)*6;s.spawned++}
-  const r=SPAWN[s.st];s.spT=r[0]+rnd(s)*(r[1]-r[0])}
+  w.on=true;w.x=x;w.y=y;w.vx=w.vy=0;w.fast=false;w.dead=false;w.dying=0;w.wait=0;w.ph=s.st===2?s.bph+rnd(s)*.3:rnd(s)*6;s.spawned++}
+  if(s.st===2){s.bn++;if(s.bn>=BUNCH[0]){s.bn=0;s.bph=rnd(s)*6;s.spT=BUNCH[2]}else s.spT=BUNCH[1]}
+  else{const r=SPAWN[s.st];s.spT=r[0]+rnd(s)*(r[1]-r[0])}}
 /* the nearest live wisp to a point within r (null if none) */
 function wispAt(s,x,y,r){let best=null,bd=r;for(const w of s.wisps){if(!w.on||w.dead)continue;const d=Math.hypot(w.x-x,w.y-y);if(d<bd){bd=d;best=w}}return best}
 /* wisp at a position the player taps: wisps are tracked in world = screen units (fixed camera) */
@@ -116,7 +118,7 @@ PAINT.game({id:"boss_b1",who:"b1",land:"l1",title:"Carry It Anyway",boss:"b1",no
   win:"You carried it anyway. The Void recoils.",
   walk:[WALKL,WALKL,WALKL],
   pad:true,ab:true,bloomT:3,art:ART,
-  init(s){Object.assign(s,{gt:0,seed:4242,fx:[],st:0,stT:0,p:0,x:180,walkT:0,walking:false,ig:false,slow:0,dim:0,sw:0,dawn:0,blocked:0,hits:0,spawned:0,spT:1.2,pullT:0,slipped:false,tried:false,stepT:0,
+  init(s){Object.assign(s,{gt:0,seed:4242,fx:[],st:0,stT:0,p:0,x:180,walkT:0,walking:false,ig:false,slow:0,dim:0,sw:0,dawn:0,blocked:0,hits:0,spawned:0,spT:1.2,bn:0,bph:0,pullT:0,slipped:false,tried:false,stepT:0,
     rx:RX[0],ry:RY[0],om:OM[0],lights:mkLights(),wisps:mkWisps()});place(s)},
   toStage(s,n){goStage(s,n);s.p=n/3;s.sw=n>=1?1:0;s.rx=RX[n];s.ry=RY[n];s.om=OM[n];s.dawn=n>=2?.3:0;place(s)},
   step,

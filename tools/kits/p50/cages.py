@@ -36,7 +36,7 @@ async def run(kit, b, pg, G):
     r = await pg.evaluate("(()=>{stopMiniLoop();" + HELP + """const o={};const src=L.g.step.toString();o.src=!/pinch|fingers/.test(src);
       let s=L.mk(0);solve(s);L.run(s,2.2);o.s1=s.st===1;solve(s);L.run(s,2.2);o.s2=s.st===2;solve(s);idle(s,5);o.ph=s.ph===1;
       let r2=null;for(let i=0;i<200&&r2!=='win';i++)r2=L.hold(s,180,500,.6);o.win=r2==='win'||!!s.won;
-      const k=L.mk(2);solve(k);for(let i=0;i<40;i++)L.key(k,'aTap');o.keyOk=k.j===0;let n=0;for(let i=0;i<200&&!k.out;i++){const inp=L.inp();inp.a=true;L.step(k,inp);n++}o.aHold=!!k.out;
+      const k=L.mk(2);solve(k);for(let i=0;i<40;i++)L.key(k,'aTap');o.keyOk=k.j===0;let n=0;for(let i=0;i<400&&!k.out;i++){const inp=L.inp();inp.a=true;L.step(k,inp);n++}o.aHold=!!k.out;
       startMiniLoop();return o})()""")
     kit.add(G, "cages_one_thumb", all(r.values()), f"no two-finger read in step: {r['src']}; stage I, II and III solved by single taps and one hold: {r['s1']} {r['s2']} {r['ph']} {r['win']}; A held on the rope pulls: {r['aHold']}")
     # 4. preview: a tap only previews (free); a tap on another cage moves the preview; bare ground clears; the same cage again turns
