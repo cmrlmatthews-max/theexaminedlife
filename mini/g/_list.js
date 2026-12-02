@@ -10,7 +10,8 @@ const DEV={
   sisyphus:{who:"camus",land:"l1",title:"Sisyphus’s Hill",stages:["Night","The Walk Down","Dawn"],pad:true,ab:true,bloomT:4},
   doors:{who:"sartre",land:"l1",title:"The Round Room",stages:["Bad Faith","Choosing for All","No Way Back"],pad:true,ab:false,bloomT:3.2},
   cages:{who:"beauvoir",land:"l1",title:"Open Together",stages:["Becoming","The Web of Chains","The Great Gate"],pad:true,ab:true,bloomT:4},
-  rose:{who:"fromm",land:"l1",title:"The Well-Tended Rose",stages:["Not What Impresses","Respect","The Whole Garden"],pad:true,ab:true,bloomT:3}
+  rose:{who:"fromm",land:"l1",title:"The Well-Tended Rose",stages:["Not What Impresses","Respect","The Whole Garden"],pad:true,ab:true,bloomT:3},
+  boss_b1:{who:"b1",land:"l1",boss:"b1",nofl:true,title:"Carry It Anyway",stages:["The Plain","The Pull","The Long Dark"],pad:true,ab:true,bloomT:3}
 };if(/[?&]dev\b/.test(location.search)||window.__KIT_DEV)Object.assign(LIST,DEV);
 for(const id in LIST)paintStub(id,LIST[id])})();
 /* Test link (Phase 47): add ?paintdemo to the game's address to open the Paint Demo from the title screen. It returns to the title. */

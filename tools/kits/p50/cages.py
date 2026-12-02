@@ -79,3 +79,15 @@ async def run(kit, b, pg, G):
     # 12. the lantern table: g.rate on states with ex set
     rt = await pg.evaluate("(()=>{const g=__G.g;return [0,1,4,5,9].map(ex=>g.rate({ex}))})()")
     kit.add(G, "cages_lanterns", rt == [3, 2, 2, 1, 1], f"rate for ex 0 / 1 / 4 / 5 / 9 = {rt} (want 3,2,2,1,1)")
+    # 13. draw every path once: the paths auto does not take (preview, a wrong turn, a cursor, the hint, a part-held rope, the gate outro, the bloom) are driven, then the view is called
+    r = await pg.evaluate("(()=>{stopMiniLoop();" + HELP + """const o={err:[],n:0};const V=(s,tag,t)=>{try{L.g.view(s,t||0);o.n++}catch(e){o.err.push(tag+': '+e.message)}};
+      try{let s=L.mk(0);const p=G[0].pos[0];L.tap(s,p.x,p.y);V(s,'preview');L.tap(s,p.x,p.y);V(s,'turn');idle(s,3);V(s,'turn2',500);L.key(s,'rTap');V(s,'cursor');
+        for(let i=0;i<G[0].n;i++){const g0=G[0];if(g0.dist[s.mask^g0.M[i]]>=g0.dist[s.mask]){nap(s);doTurn(s,i);V(s,'wrong');break}}
+        solve(s);V(s,'out1');idle(s,12);V(s,'out1b');L.run(s,2);V(s,'stage2');
+        L.run(s,26);V(s,'hint',900);L.tap(s,G[1].pos[4].x,G[1].pos[4].y);V(s,'s2prev');solve(s);V(s,'keys');idle(s,12);V(s,'keys2');L.run(s,2);V(s,'stage3');
+        const q=G[2].pos[4];L.tap(s,q.x,q.y);V(s,'lockprev');solve(s);V(s,'rope');L.hold(s,200,500,2);V(s,'pull1');L.hold(s,200,500,4);V(s,'pull2',300);
+        for(let i=0;i<400&&!s.out;i++)L.hold(s,200,500,.5);V(s,'gate0');for(let i=0;i<5;i++){L.run(s,.7);V(s,'gate'+i,i*100)}
+        s._fl=3;try{L.g.bloom(s,.3,0);L.g.bloom(s,1,0);o.n++}catch(e){o.err.push('bloom: '+e.message)}
+        const z=L.mk(2);z.ph=1;z.crowd=0;L.hold(z,200,500,3);V(z,'alone')}catch(e){o.err.push('drive: '+e.message)}
+      startMiniLoop();return o})()""")
+    kit.add(G, "cages_views", not r["err"] and r["n"] >= 20, f"{r['n']} view calls on the off-auto paths, errors {r['err']}")
