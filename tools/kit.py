@@ -2746,7 +2746,7 @@ const G=window.__G={id,get g(){return MINI[id]},who:MINI[id]&&MINI[id].who,n:((M
    try{for(let i=0;i<Math.round(sec*20)&&!stop(res);i++){const p=B();
      if(dr){dr.k++;if(dr.k>dr.n){p.ups=[{x:dr.x1,y:dr.y1,t:dr.n*50}];dr=null}else{const k=dr.k/dr.n,x=dr.x0+(dr.x1-dr.x0)*k,y=dr.y0+(dr.y1-dr.y0)*k;p.down={x,y};p.drag={x,y,dx:x-dr.px,dy:y-dr.py};p.fingers=1;dr.px=x;dr.py=y}}
      else if(rnd()<.6){const tp={x:rnd()*360,y:rnd()*780};p.taps=[tp];p.tap=tp;if(rnd()<.15){dr={x0:tp.x,y0:tp.y,x1:cx(tp.x+(rnd()-.5)*160),y1:cy(tp.y+(rnd()-.5)*160),n:3+(rnd()*4|0),k:0,px:tp.x,py:tp.y};p.down={x:tp.x,y:tp.y};p.fingers=1}else p.ups=[{x:tp.x,y:tp.y,t:50}]}
-     p.aTap=rnd()<.2;p.bTap=rnd()<.05;if(rnd()<.1){p.dx=rnd()<.5?-1:1;p[p.dx<0?'lTap':'rTap']=true}res=G.step(s,p)}}catch(e){err=String((e&&e.stack)||e).slice(0,300)}
+     p.aTap=rnd()<.2;p.bTap=rnd()<.05;if(rnd()<.1){p.dx=rnd()<.5?-1:1;p[p.dx<0?'lTap':'rTap']=true}res=G.step(s,p);if(i%6===0&&g.view)g.view(s,i*50)}}catch(e){err=String((e&&e.stack)||e).slice(0,300)} /* the view runs too: a draw error on a path that auto never takes fails no_mash */
    let fl=null;try{if(!g.nofl&&g.rate)fl=g.rate(s)}catch(e){err=err||String(e).slice(0,300)}
    return {fl,st:s.st||0,won:res==='win',ended:res==='end',err}}};
 return true})()"""

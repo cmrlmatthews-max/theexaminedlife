@@ -70,7 +70,7 @@ Units: design space 360 × 780. Taps, holds and drags are in screen (stage) unit
 | `__G.hold(s,x,y,sec)` | A press at (x,y): first step has the tap, `inp.down` every step for sec s, then a release in `inp.ups` (`t` = ms held). |
 | `__G.drag(s,x0,y0,x1,y1,sec)` | A slide: press (tap + down) at the start, then `inp.down` and `inp.drag` (per-step `dx,dy`) each step, then a release in `inp.ups` (plus `swipe` if ≥ 40 units in < 0.5 s, as the page). |
 | `await __G.autoPlay({max,every})` | The page plays the game with `g.auto` (miniTick .05, renders every 12th step) to the result. Returns `{mode, fl, stages, ts, t, found, rot, sh, plate, card, errors}`. |
-| `__G.mash(sec,seed)` | Seeded random taps, short drags and keys on a fresh Stage I state. Returns `{fl, st, won, ended, err}`. |
+| `__G.mash(sec,seed)` | Seeded random taps, short drags and keys on a fresh Stage I state; it also calls `g.view` on every 6th step, so a draw error counts. Returns `{fl, st, won, ended, err}`. |
 
 ## Module template: `tools/kits/<group>/<id>.py`
 
@@ -85,6 +85,7 @@ async def run(kit, b, pg, G):
 ```
 
 - Rule checks: use fresh states from `__G.mk` and drive them with `step`, `tap`, `key`, `hold`, `drag`, `run`. Do not render.
+- **Draw every path once.** For each path that `auto` does not take (a wrong move, a trap door, a role, a refusal), write one check that drives that path and calls `__G.g.view(s, 0)` after it, inside `try`, and fails on an error. A rule check with no view call cannot see a draw bug (The Round Room shipped a crash on its waiter's door past every check this way).
 - Wrap rule code in `stopMiniLoop()` … `startMiniLoop()` so the live loop does not run in between.
 - Put game-specific helpers (like The Leap's `bead`, `settle`) inside the module's JS.
 - One `pg.evaluate` per check keeps a failure local. A Python exception fails `module_<id>` and skips the rest of the module.
