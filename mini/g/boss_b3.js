@@ -7,10 +7,10 @@
    When all eight cradles are full the spirit's arms slow to 55% (your hands stay full speed). After the 25th the spirit offers one last great treasure (a crown of light): a 3 s slow hold; the arms fall open and fade, fireflies rise.
    Fixed camera, tight cover (art/FRAMES-l1.md). Art handoff: tools/kits/p54/boss_b3.art.md */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={wup:"1977c8c3eee30ebb3b5a0b53209c24c4.png"}; /* only the existing Wanderer back-view sheet; back, spirit, treasure arrive later (rects SP, TP below) */
+const ART={wup:"1977c8c3eee30ebb3b5a0b53209c24c4.png",back:"e679a89f14c150b02732225a80a61cb2.webp",spirit:"b20eb2dea6d3add0f8f2ccfc49daa617.webp",treasure:"bd92f9802281e5ec30bc8fe1fb13cf8a.webp"}; /* back: tight-cover painting (1280 x 2293); spirit, treasure: atlases drawn at 0.5 px per unit (rects SP, TP below); the code stand-ins stay as the fallback */
 /* ---------- constants (design units 360 x 780) ---------- */
-const COVER=[-54,-26,468,832]; /* tight cover: x, y, w, h of the back painting */
-const HOR=330; /* valley floor mist line y */
+const COVER=[-54,-52,468,832]; /* tight cover: x, y, w, h of the back painting */
+const HOR=364; /* valley floor mist line y (painted at fy .5 with the layer raised 26 units: .5*832-52) */
 const CX=[54,138,222,306],CY=[430,520],TOFF=14; /* the eight cradle centres: columns, rows; a treasure sits TOFF above its cradle centre */
 const CRA=[72,44]; /* cradle size */
 const CROWN_AT=[180,475],CROWN_FROM=340,CROWN_SZ=[96,72]; /* the last great treasure: where it rests, the y it descends from, its size */
@@ -30,8 +30,10 @@ const RING_R=[30,54]; /* hold ring radius: heavy, crown */
 const DOT0=34,DOTS=292/25,DOTY=62; /* progress dots: first x, spacing, y (26 dots: 25 set downs and the crown) */
 const GOLD=0xF5C66A,LEAD=0x100B15,PALE=0xCFE3E4,MISTC=0xDCEBEA,WARM=0xFFE9A8,JADE=0x4F7E3E;
 /* painted sheets (when they arrive): [x,y,w,h] in px, drawn at game size; the lead fits these */
-const SP={body:[8,8,600,1000],head:[620,8,232,280],belly:[620,300,400,400],hand_open:[1040,8,160,192],hand_cup:[1210,8,160,192]};
-const TP={coin:[0,0,256,256],jewel:[256,0,256,256],tablet:[512,0,256,256],feast:[768,0,256,256],crown:[0,256,256,256],cradle:[256,256,256,256],firefly:[512,256,256,256]};
+const SP={body:[2,2,300,490],belly:[304,2,360,360],head:[666,2,110,146],hand_open:[778,2,80,95],hand_cup:[860,2,108,58]}; /* spirit atlas, px */
+const SPU={body:[150,245],head:[55,73],hand_open:[40,47.5],hand_cup:[54,29]}; /* painted sizes in units (own aspect) */
+const TP={crown:[2,2,192,130],feast:[196,2,136,92],cradle:[334,2,144,86],coin:[480,2,80,80],jewel:[562,2,80,80],tablet:[644,2,58,68],firefly:[704,2,48,48]}; /* treasure atlas, px */
+const TSZP={coin:[40,40],jewel:[40,40],tablet:[29,34],feast:[68,46],crown:[96,65]}; /* painted treasure sizes in units; the tablet is small and its carved marks are softened so that nothing reads as text */
 const WUP=[4,1,4,7]; /* Wanderer back-view sheet: cols, rows, count, fps; cell 100 x 200 px drawn at .47 (about 92 units) */
 const LANT_S=[14,-44],LANT_A=[-10,-26]; /* lantern offset from the feet: stand-in figure, painted figure */
 let LANT=LANT_S;
@@ -167,21 +169,22 @@ PAINT.game({id:"boss_b3",who:"b3",land:"l3",title:"Open Hands",boss:"b3",nofl:tr
     V.grade=P.grade&&P.grade("l3");P.vignette&&P.vignette({strength:.3});V.bloom=P.bloom&&P.bloom({strength:.35});
     const sp=P.tex("spirit");V.sp=!!sp;V.tr=!!P.tex("treasure");
     /* stand-in valley (painted when the back painting arrives): sky, three ridges, the pale floor and its mist */
+    V.bd=P.sprite(T(V,"backdrop"),{x:180,y:225,w:340,h:380,parent:P.world,alpha:.45});V.bd.zIndex=-610; /* soft dark fill behind the spirit (no light, no edge) so the pale mist reads on the painting */
     if(!ART_ON){const mk=(n,y,h,z,a)=>{const q=P.sprite(T(V,n),{x:W/2,y:y+h/2,w:COVER[2],h,parent:P.world,alpha:a==null?1:a});q.zIndex=z;return q};
-      V.sky=mk("sky",-26,HOR+26,-700);V.sun=P.sprite(T(V,"sun"),{x:180,y:90,w:300,h:300,parent:P.world,alpha:.22});V.bd=P.sprite(T(V,"backdrop"),{x:180,y:225,w:340,h:380,parent:P.world,alpha:.45});V.bd.zIndex=-610;V.sun.zIndex=-695;V.sun.blendMode="add";
+      V.sky=mk("sky",-26,HOR+26,-700);V.sun=P.sprite(T(V,"sun"),{x:180,y:90,w:300,h:300,parent:P.world,alpha:.22});V.sun.zIndex=-695;V.sun.blendMode="add";
       V.r1=mk("ridge1",HOR-190,200,-690);V.r2=mk("ridge2",HOR-150,170,-680);V.r3=mk("ridge3",HOR-120,150,-670);
       V.floor=mk("floor",HOR-6,806-HOR+6,-660);V.fm=mk("mist",HOR-30,90,-650,.7)}
     V.key=P.light({x:180,y:130,r:260,color:0xEBCB7A,intensity:.1,flicker:.15});
     V.amb=P.particles&&P.particles("fireflies",{x:0,y:370,w:W,h:290,parent:P.over,rate:1.2});V.ff=P.particles&&P.particles("b3_rise",{x:CROWN_AT[0]-56,y:CROWN_AT[1]-30,w:112,h:70,parent:P.over,rate:0});
     /* the spirit: a puppet of body, head, belly glow, six mist arms (code ribbons) and six hands */
     const fc=V.fc=new PIXI.Container();fc.zIndex=-600;P.world.addChild(fc);
-    V.body=P.sprite(fpart(V,"body"),{x:BODY[0],y:BODY[1],w:BODY[2],h:BODY[3],parent:fc});
-    V.belly=P.sprite(T(V,"belly"),{x:BELLY[0],y:BELLY[1],w:BELLY[2],h:BELLY[2],parent:fc,alpha:.3});V.belly.blendMode="add";
+    const bz=V.sp?SPU.body:[BODY[2],BODY[3]];V.body=P.sprite(fpart(V,"body"),{x:BODY[0],y:BODY[1],w:bz[0],h:bz[1],parent:fc});
+    V.belly=P.sprite(fpart(V,"belly"),{x:BELLY[0],y:BELLY[1],w:BELLY[2],h:BELLY[2],parent:fc,alpha:.3});V.belly.blendMode="add";
     V.arms=new PIXI.Graphics();fc.addChild(V.arms);
-    V.hands=[0,1,2,3,4,5].map(i=>{const h=P.sprite(fpart(V,"hand_open"),{x:HANDR[i][0],y:HANDR[i][1],w:40,h:48,parent:fc});if(i>2)h.scale.x*=-1;return h});
-    V.head=P.sprite(fpart(V,"head"),{x:HEAD[0],y:HEAD[1],w:HEAD[2],h:HEAD[3],parent:fc});
+    V.hands=[0,1,2,3,4,5].map(i=>{const hz=V.sp?SPU.hand_open:[40,48],h=P.sprite(fpart(V,"hand_open"),{x:HANDR[i][0],y:HANDR[i][1],w:hz[0],h:hz[1],parent:fc});if(i>2)h.scale.x*=-1;return h});
+    const hdz=V.sp?SPU.head:[HEAD[2],HEAD[3]];V.head=P.sprite(fpart(V,"head"),{x:HEAD[0],y:HEAD[1],w:hdz[0],h:hdz[1],parent:fc});
     V.fl=P.light({x:BELLY[0],y:BELLY[1],r:100,color:0xFFE2A0,intensity:.03});
-    V.mist=P.sprite(T(V,"mist"),{x:W/2,y:HOR+20,w:COVER[2],h:120,parent:P.world,alpha:.55});V.mist.zIndex=-570;
+    V.mist=P.sprite(T(V,"mist"),{x:W/2,y:HOR+20,w:COVER[2],h:120,parent:P.world,alpha:ART_ON?.22:.55});V.mist.zIndex=-570;if(ART_ON)V.mist.visible=false; /* the painting has its own mist; the stand-in band would show a hard top edge */
     /* the eight cradles, their glow, the heavy markers, the treasures sitting in them */
     for(let i=0;i<8;i++){const c=P.sprite(fpartT(V,"cradle"),{x:cx(i),y:cy(i),w:CRA[0],h:CRA[1],parent:P.world});c.zIndex=-300;V.cs.push(c)}
     V.cg=new PIXI.Graphics();V.cg.zIndex=-290;P.world.addChild(V.cg);
@@ -189,14 +192,14 @@ PAINT.game({id:"boss_b3",who:"b3",land:"l3",title:"Open Hands",boss:"b3",nofl:tr
     for(let i=0;i<8;i++){const q=P.sprite(ttex(V,"coin"),{w:40,h:40,parent:P.world,alpha:0});q.zIndex=30;q.visible=false;V.ts.push(q)}
     for(let i=0;i<4;i++){const q=P.sprite(ttex(V,"coin"),{w:40,h:40,parent:P.world,alpha:0});q.zIndex=60;q.visible=false;V.fs.push(q)}
     V.crown=P.sprite(ttex(V,"crown"),{x:CROWN_AT[0],y:CROWN_AT[1],w:CROWN_SZ[0],h:CROWN_SZ[1],parent:P.world,alpha:0});V.crown.zIndex=62;V.crown.visible=false;
-    V.cglow=P.sprite(T(V,"firefly"),{x:CROWN_AT[0],y:CROWN_AT[1],w:200,h:200,parent:P.world,alpha:0});V.cglow.zIndex=61;V.cglow.blendMode="add";V.cglow.visible=false;
+    V.cglow=P.sprite(ttex(V,"firefly"),{x:CROWN_AT[0],y:CROWN_AT[1],w:200,h:200,parent:P.world,alpha:0});V.cglow.zIndex=61;V.cglow.blendMode="add";V.cglow.visible=false;
     V.cl=P.light({x:CROWN_AT[0],y:CROWN_AT[1],r:10,color:0xFFE9A8,intensity:0});
     /* the Wanderer: back view when the sheet loads (it does), shadow, lantern */
     V.figs=new PIXI.Container();V.figs.zIndex=50;V.figs.sortableChildren=true;P.world.addChild(V.figs);
     const art=!!P.tex("wup");LANT=art?LANT_A:LANT_S;
     V.hero=P.frames({tex:"wup",cols:WUP[0],rows:WUP[1],count:WUP[2],fps:WUP[3],anchor:[.5,1],clips:{idle:[0,0],walk:[0,3]},style:{kind:"wanderer",height:90}},{x:WANDER[0],y:WANDER[1],scale:art?.47:1,parent:V.figs});
     V.shadow=P.shadow&&P.shadow(V.hero.c,{w:46,h:11,alpha:.45});
-    V.lamp=P.light({r:80,color:GOLD,intensity:.5,flicker:.25});V.lampC=P.sprite(T(V,"firefly"),{w:16,h:16,parent:V.figs,z:30});V.lampC.tint=0xFFE9B0;
+    V.lamp=P.light({r:80,color:GOLD,intensity:.5,flicker:.25});V.lampC=P.sprite(ttex(V,"firefly"),{w:16,h:16,parent:V.figs,z:30});V.lampC.tint=0xFFE9B0;
     V.sg=new PIXI.Graphics();V.sg.zIndex=78;P.world.addChild(V.sg);V.rg=new PIXI.Graphics();V.rg.zIndex=80;P.world.addChild(V.rg);
     V.pd=new PIXI.Graphics();V.pd.zIndex=90;P.world.addChild(V.pd);
     V.bg=new PIXI.Graphics();V.bg.zIndex=72;V.bg.blendMode="add";P.world.addChild(V.bg);
@@ -216,23 +219,23 @@ PAINT.game({id:"boss_b3",who:"b3",land:"l3",title:"Open Hands",boss:"b3",nofl:tr
       if(win){const e=eo(wk);hx=lerp(hx,r[0]+side*26,e);hy=lerp(hy,r[1]+150,e)}
       const mx=(sh[0]+hx)/2+side*12,my=(sh[1]+hy)/2+22;
       if(aal>.01)for(const a of ARMW)ar.moveTo(sh[0],sh[1]).quadraticCurveTo(mx,my,hx,hy-6).stroke({width:a[0],color:a[2],alpha:a[1]*aal,cap:"round"});
-      const h=V.hands[i];h.position.set(hx,hy);h.rotation=side*(.25+(win?.6*eo(wk):0))+(k>0?-side*.2*k:0);h.alpha=aal}
+      const h=V.hands[i];h.position.set(hx,hy);h.rotation=side*(.25+(win?.6*eo(wk):0))+(k>0?-side*.2*k:0);h.alpha=aal;if(V.sp){const cup=win&&wk>.1;if(cup!==h._cup){h._cup=cup;h.texture=fpart(V,cup?"hand_cup":"hand_open");const z=cup?SPU.hand_cup:SPU.hand_open;h.width=z[0];h.height=z[1];if(i>2)h.scale.x=-Math.abs(h.scale.x);else h.scale.x=Math.abs(h.scale.x)}}}
     /* cradles: pale at the big moment; the glow under each landed treasure; a dotted ring marks a heavy one */
     const ca=crownOn?1-.7*eo(cl(s.pz/1.2,0,1)):1,cg=V.cg,hm=V.hm;cg.clear();hm.clear();
     for(let i=0;i<8;i++){const c=s.cr[i],sp=V.ts[i],cs=V.cs[i];cs.alpha=win?ca*(1-eo(wk)*.6):ca;
       if(c.st!==2){sp.visible=false;continue}
-      const nm=c.hv?HEAVY[c.n]:LIGHT[c.n],z=TSZ[nm],ts=ttex(V,nm);if(sp.texture!==ts)sp.texture=ts;
+      const nm=c.hv?HEAVY[c.n]:LIGHT[c.n],z=tsz(V,nm),ts=ttex(V,nm);if(sp.texture!==ts)sp.texture=ts;
       const dz=c.dz?cl(c.t/1,0,1):0,lk=cl(1-c.t/.35,0,1),sqz=rm?0:.2*lk*Math.sin(c.t*22),hold=s.hold&&s.hold.c===i,shk=hold&&s.rushT>0&&!rm?Math.sin(tt*70)*2.5:0;
       sp.visible=true;sp.width=z[0]*(1+sqz*.6);sp.height=z[1]*(1-sqz);sp.position.set(tx(i)+shk,ty(i)-(rm?0:3*dz*20)+(c.hv?3:0)-(hold?2:0));sp.alpha=1-dz;
       cg.ellipse(cx(i),cy(i)+2,c.hv?36:30,c.hv?15:12).fill({color:c.hv?0xE8C873:GOLD,alpha:(.16+.35*lk+(hold?.2*s.rd:0))*(1-dz)});
       if(c.hv&&!dz){const ph=rm?0:tt*.6,rr=z[0]*.5+10;for(let q=0;q<10;q++){const a0=ph+q*Math.PI/5,a1=a0+.32;hm.arc(tx(i),ty(i),rr,a0,a1).stroke({width:2.5,color:0xE8C873,alpha:.55})}}}
     /* gifts in the arms and in the air */
     for(let i=0;i<4;i++){const f=s.fl[i],q=V.fs[i];if(!f.on){q.visible=false;continue}
-      const nm=f.hv?HEAVY[f.n]:LIGHT[f.n],z=TSZ[nm],ts=ttex(V,nm);if(q.texture!==ts)q.texture=ts;q.visible=true;q.width=z[0];q.height=z[1];q.position.set(f.x,f.y);q.rotation=rm?0:(f.ph?Math.sin(f.t*9)*.25:0);q.alpha=f.ph===0?cl(f.wt/.15,0,1):1}
+      const nm=f.hv?HEAVY[f.n]:LIGHT[f.n],z=tsz(V,nm),ts=ttex(V,nm);if(q.texture!==ts)q.texture=ts;q.visible=true;q.width=z[0];q.height=z[1];q.position.set(f.x,f.y);q.rotation=rm?0:(f.ph?Math.sin(f.t*9)*.25:0);q.alpha=f.ph===0?cl(f.wt/.15,0,1):1}
     /* the last great treasure: it descends, glows, grows as the ring fills, and melts into fireflies in the bloom */
     const cr=V.crown,cgl=V.cglow;
     if(crownOn){const dk=eo(cl((s.pz-.6)/1.8,0,1)),cyy=lerp(CROWN_FROM,CROWN_AT[1],dk)+(rm||s.ph<2?0:Math.sin(tt*1.4)*3),pr=s.ph===2||win?(win?1:s.rd):0,sc=1+.1*pr;
-      cr.visible=cgl.visible=true;cr.position.set(CROWN_AT[0],cyy);cr.width=CROWN_SZ[0]*sc;cr.height=CROWN_SZ[1]*sc;cr.alpha=dk*(1-eo(cl((wk-.2)/.8,0,1)));
+      cr.visible=cgl.visible=true;cr.position.set(CROWN_AT[0],cyy);const kz=tsz(V,"crown");cr.width=kz[0]*sc;cr.height=kz[1]*sc;cr.alpha=dk*(1-eo(cl((wk-.2)/.8,0,1)));
       cgl.position.set(CROWN_AT[0],cyy);cgl.width=cgl.height=170+90*pr;cgl.alpha=dk*(.35+.5*pr)*(1-eo(wk));V.cl.set({x:CROWN_AT[0],y:cyy,r:80+100*pr,intensity:dk*(.25+.5*pr)*(1-.6*eo(wk))})}
     else{cr.visible=cgl.visible=false;V.cl.set({intensity:0})}
     /* the hold ring: fills while the hand is steady, empties when it moves too fast */
@@ -274,6 +277,7 @@ function fxEvent(V,s,e){if(!P.burst)return;const rm=P.rm||!!s.rm,x=e[1],y=e[2];
 /* a painted part: from the sheet when it exists, else its code stand-in */
 function fpart(V,n){const r=SP[n];const t=V.sp&&r&&P.frameTex("spirit",r);return t||T(V,n)}
 function fpartT(V,n){const r=TP[n];const t=V.tr&&r&&P.frameTex("treasure",r);return t||T(V,n)}
+function tsz(V,n){return V.tr?TSZP[n]:TSZ[n]}
 function ttex(V,n){return V.T["t"+n]||(V.T["t"+n]=fpartT(V,n))}
 /* code-painted stand-ins: soft gradients and translucent layers in the Misty Valleys palette */
 function T(V,n){if(V.T[n])return V.T[n];const lg=(c,h,st)=>{const g=c.createLinearGradient(0,0,0,h);st.forEach(a=>g.addColorStop(a[0],a[1]));return g};let tx;

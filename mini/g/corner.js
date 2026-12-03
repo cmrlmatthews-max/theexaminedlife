@@ -6,19 +6,20 @@
    Lanterns: 12 harms. 2 = stopped >= 8 and the lamp at 4 notches or more. 3 = stopped >= 11 and silenced = 0. Pad and keys: left and right move a highlight among people, A taps it. */
 (function(){const P=window.PAINT,W=360,H=780;
 /* ART: folk = the shared townsfolk sheet (6 cells 80 x 130, from cages); walk = the Wanderer. The lead adds back, atl, bk, ml, pp and plate when the paintings arrive (see the art order). */
-const ART={folk:"8d71803d8af648c046a650f2e2d8c565.webp",walk:"722a3398001272ffef27395bfcc9f0e9.webp"};
+const ART={folk:"8d71803d8af648c046a650f2e2d8c565.webp",walk:"722a3398001272ffef27395bfcc9f0e9.webp",back:"c97db49f3e4bef674cfd24237da9af49.webp",atl:"2611febbad234a9ab279e5b991e7f6d9.webp",ml:"80f60d5f3417654075b907d9aaaacbb4.webp",plate:"4443330da48013087c09c1c336ec8239.webp"}; /* back (1280 x 2293), atl (props, 872 x 324 px), ml (Mill, 4 cells of 160 x 240), plate; pp and bk are not made (code figures and code books, scroll and lanterns) */
 const COVER=[468,832,-54,-26]; /* tight cover: back painting node w,h,x,y in units (FRAMES-l1.md) */
+const BACKDY=-26; /* the painting is lower than ordered (canal edge y 466 to 440 instead of 345, plinth foot y 457 at x 300): shifted up by the most the cover allows; the code stand-in back keeps COVER */
 const GROUND1=345,GROUND2=395; /* key lines of the painting: canal edge, shop plinth (used by the code stand-in scenery) */
 /* atlas "atl" (props 1) and "bk" (props 2) rects [x,y,w,h] in px; drawn at scale .5 (game size = rect / 2) */
-const R={lamp:[2,2,64,320],door:[70,2,120,192],crate:[194,2,112,72],stone:[310,2,40,32],purse:[354,2,48,48],whistle:[406,2,56,32],torch:[466,2,32,96],iClock:[502,2,80,80],iCats:[586,2,80,80],iPigeon:[670,2,80,80],iCorn:[754,2,80,80],iPoem:[838,2,80,80]};
+const R={lamp:[2,2,50,320],door:[54,2,120,188],crate:[605,2,112,71],stone:[827,2,40,26],purse:[719,2,48,48],whistle:[769,2,56,26],torch:[176,2,17,96],iClock:[277,2,80,80],iCats:[195,2,80,80],iPigeon:[441,2,80,80],iCorn:[359,2,80,80],iPoem:[523,2,80,80]}; /* atlas "atl" (art v2): each rect is the painted sprite at 2x its game size, aspect kept; crate = the flat soapbox (top face 5 units down); iClock is the tower on a tile like the other icons */
 const RB={bookLib:[2,2,100,76],bookPoem:[106,2,100,76],scroll:[210,2,96,64],lampOff:[310,2,40,56],lampOn:[354,2,40,56]};
 const ML={cols:4,sc:.5,clips:{idle:[0,0],gesture:[1,1],nod:[2,2],offer:[3,3]}}; /* Mill sheet "ml": 4 cells 160 x 240 px, drawn at .5 */
 const PPC={cw:140,ch:220,cols:6,cell:{talk:0,point:1,down:2,throw:3,pick:4,shove:5,poet:6,pet:7,sign:8,signw:9,march:10,lead:11}}; /* people sheet "pp": 140 x 220 px cells; figure 65 units tall at scale 1 */
 const FOLK={cw:80,ch:130,cell:{stand:0,cheer:1,lean:2}}; /* folk cells (a woman = +3) */
 const FMAP={stand:"stand",cheer:"cheer",lean:"lean",talk:"cheer",point:"cheer",down:"stand",throw:"cheer",pick:"lean",shove:"lean",poet:"stand",pet:"stand",sign:"lean",march:"cheer",lead:"lean"}; /* pose -> folk or code pose */
-const SPY=446,CRATE_TOP=7,CRATE_H=36,CRATE_B=SPY-CRATE_TOP+CRATE_H; /* speaker feet on the crate top; crate top surface offset in its sprite; crate height; crate base y (475) */
+const SPY=446,CRATE_TOP=5,CRATE_H=35.5,CRATE_B=SPY-CRATE_TOP+CRATE_H; /* speaker feet on the crate top; crate top surface offset in its sprite; crate height; crate base y (475) */
 const MILL=[322,632,100],WAND=[44,640,84]; /* Mill: feet x, y, height (faces left); the Wanderer: feet x, y, height */
-const DOOR=[300,392],LAMP=[30,520,160],PETX=220; /* corn dealer's door feet; Liberty lamp feet x, y and height; the petition crate x */
+const DOOR=[300,457],LAMP=[30,520,160],PETX=220; /* corn dealer's door feet; Liberty lamp feet x, y and height; the petition crate x */
 const ROWS=[[528,.8,[90,142,194,246]],[570,.92,[112,162,212,262]],[612,1.04,[90,142,194,246]]]; /* crowd rows: feet y, scale, x of the 4 people (12 in all) */
 const CR=[[["corn",92],["clock",156],["cats",220],["pigeon",284]],[["cats",92],["poet",188],["pigeon",284]],[["corn",92],["cats",156]]]; /* crates by stage: topic, x */
 const ICON={clock:"iClock",cats:"iCats",pigeon:"iPigeon",corn:"iCorn",poet:"iPoem"};
@@ -27,7 +28,7 @@ const WARN=3,MARCH=4.5,SDOWN=5; /* warning s; the torch march s; a silenced spea
 const GAPS=[9,11.5,10],INTRO=[6,9,7]; /* s between harms; s before the first harm (sets a first play at 50 to 70 s) */
 const GARL=[40,258,404],NSIGN=12; /* garland of signer lamps: x from, x to, y; signers */
 const SIGN=[206,498],QSTEP=13; /* where a signer stands; queue spacing to the left */
-const MOBD=[[290,440],[256,436],[322,440],[236,448],[274,452]]; /* mob destinations at the door: the leader first */
+const MOBD=[[290,462],[256,458],[322,462],[244,470],[274,474]]; /* mob destinations at the door: the leader first */
 const THUMB=660,SPK_H=62; /* taps below y 660 are the thumb zone; speaker height */
 const TINTS=[0xE9B8A8,0xC9D2F0,0xF2DDA8,0xB8E0C8,0xE0C0F0,0xF0C8A8,0xC0D8E8,0xE8C0B0,0xD8D0B8,0xBCC8D8];
 const SPT={corn:0xE8C888,clock:0xB8C8E8,cats:0xE8B8C8,pigeon:0xC8D8B8,poet:0xD8C8F0};
@@ -194,7 +195,7 @@ PAINT.game({id:"corner",who:"mill",land:"l4",title:"Speakers’ Corner",
   /* ---------- view ---------- */
   build(s){const V={T:{},ext:[],pf:{},o:{},stg:null,old:null,bst:-1,dk:0};s.V=V;
     V.scene=P.scene({land:"l4",layers:[{key:"back",depth:.45}],fallback:{sky:["#1c1430","#4a2a44"]}});
-    const L=V.scene.layers[0],nd=L.node;nd.width=COVER[0];nd.height=COVER[1];nd.x=COVER[2];nd.y=COVER[3];
+    const L=V.scene.layers[0],nd=L.node;nd.width=COVER[0];nd.height=COVER[1];nd.x=COVER[2];nd.y=COVER[3]+(L.fallback?0:BACKDY);
     if(L.fallback){nd.alpha=0;P.sprite(fbBack(),{x:COVER[2],y:COVER[3],ax:0,ay:0,w:COVER[0],h:COVER[1],parent:L.c})}
     V.grade=P.grade&&P.grade("l4");P.vignette&&P.vignette({strength:.4});V.bloom=P.bloom&&P.bloom({strength:.35});
     P.fx.sortableChildren=true;
@@ -271,7 +272,7 @@ function viewStage(s,V,t,rm){const O=V.o,g=V.rg,gl=V.gl,H=s.H;g.clear();gl.clear
   /* the warning: a pulsing ring and a closing arc on the doer (and on the speaker in the march) */
   if(H&&H.ph==="warn"){const kk=H.t/WARN;for(let rn=0;rn<(H.k==="mob"?2:1);rn++){const p=s.P[rn?H.spk:H.doer],h=hOf(p),cx=p.x+p.ox,cy=p.y-h*.5,pu=rm?0:Math.sin(t*(.009+.013*kk))*3;
       g.ellipse(cx,cy,25+pu,h*.55+5+pu).stroke({width:6,color:LEAD,alpha:.55});g.ellipse(cx,cy,25+pu,h*.55+5+pu).stroke({width:3.2,color:WARNC,alpha:.95});
-      g.arc(cx,cy-h*.55-12,9,-Math.PI/2,-Math.PI/2+(1-kk)*Math.PI*2).stroke({width:3.5,color:0xFFF0C8,alpha:.95});gl.circle(cx,cy,h*.5).fill({color:WARNC,alpha:.07+.06*kk})}
+      g.moveTo(cx,cy-h*.55-21);g.arc(cx,cy-h*.55-12,9,-Math.PI/2,-Math.PI/2+(1-kk)*Math.PI*2).stroke({width:3.5,color:0xFFF0C8,alpha:.95});gl.circle(cx,cy,h*.5).fill({color:WARNC,alpha:.07+.06*kk})}
     const d=s.P[H.doer];
     if(H.k==="stone"){const st=O.stone;st.alpha=1;st.rotation=0;st.position.set(d.x+d.face*9,d.y-hOf(d)-4+(rm?0:Math.sin(t*.012)*2))}
     else if(H.k==="purse"){const tp=s.P[H.tgt],pu=O.purse;pu.alpha=.95;pu.position.set(tp.x+tp.face*9,tp.y-hOf(tp)*.4);g.moveTo(d.x+d.face*14,d.y-hOf(d)*.45).lineTo(pu.x-d.face*6,pu.y).stroke({width:2,color:WARNC,alpha:.8})}
@@ -316,13 +317,13 @@ function fxEvent(s,V,e){if(!P.burst)return;const x=e[1],y=e[2];
 /* bloom 3 s: the square at dusk, more crates and speakers behind, the lamp burns bright, the petition banner runs long with names. 2 lanterns add shafts, 3 add motes. The plate fades in over the last second. */
 function bloomView(s,V,k){const O=V.o,fl=s._fl||1,rm=P.rm||!!s.rm,T=3;
   if(!V.bl){V.bl={ex:[]};
-    for(const x of [124,188,252]){const c=spr(V,"crate",{x,y:424-CRATE_TOP,ax:.5,ay:0,parent:V.stg,z:424+CRATE_H-CRATE_TOP,sc:.85,alpha:0});const p={id:900+x,kind:"s",topic:"x",x,y:424,hx:x,hy:424,sc:.85,w:x===188,tint:TINTS[x%10],face:x<190?1:-1,f0:1,pose:"talk",mode:"on",al:0,ox:0,rot:0,sq:0,mv:null,dn:0,mood:"c"};
+    for(const x of [124,188,252]){const c=spr(V,"crate",{x,y:442-CRATE_TOP,ax:.5,ay:0,parent:V.stg,z:442+(CRATE_H-CRATE_TOP)*.85,sc:.85,alpha:0});const p={id:900+x,kind:"s",topic:"x",x,y:442,hx:x,hy:442,sc:.85,w:x===188,tint:TINTS[x%10],face:x<190?1:-1,f0:1,pose:"talk",mode:"on",al:0,ox:0,rot:0,sq:0,mv:null,dn:0,mood:"c"};
       const f=mkFig(V,p);V.bl.ex.push({c,p,f})}
     if(fl>=2&&P.shafts)V.bl.sh=P.shafts({x:LAMP[0]+30,y:240,angle:-20,count:4,length:520,width:60,color:GOLD,alpha:0});
     if(fl>=3&&P.particles)V.bl.mo=P.particles("fireflies",{x:20,y:380,w:320,h:280,parent:P.fx,rate:8})}
   const a=cl((k-.1)/.4,0,1),B=V.bl;
-  for(const e of B.ex){e.c.alpha=a;e.p.al=a;e.p.pose=(e.p.x%2)?"talk":"point";upFig(s,V,e.p,e.f,s.t*1000,rm);e.f.sp.zIndex=454;e.f.sh.visible=false;
-    const g=V.rg,bx=e.p.x,by=424-70;g.roundRect(bx-15,by-11,30,22,8).fill({color:0xF1E4C4,alpha:.9*a}).stroke({width:1.6,color:LEAD,alpha:.8*a});for(const o of [-6,0,6])g.circle(bx+o,by,1.8).fill({color:0x6A5030,alpha:a})}
+  for(const e of B.ex){e.c.alpha=a;e.p.al=a;e.p.pose=(e.p.x%2)?"talk":"point";upFig(s,V,e.p,e.f,s.t*1000,rm);e.f.sp.zIndex=470;e.f.sh.visible=false;
+    const g=V.rg,bx=e.p.x,by=442-70;g.roundRect(bx-15,by-11,30,22,8).fill({color:0xF1E4C4,alpha:.9*a}).stroke({width:1.6,color:LEAD,alpha:.8*a});for(const o of [-6,0,6])g.circle(bx+o,by,1.8).fill({color:0x6A5030,alpha:a})}
   V.cheer=k>.25;V.lb=1+.6*k;V.lbi=1+.7*k;V.bd=1;V.dk+=((.52)-V.dk)*.05;
   const g=V.rg,gl=V.gl;if(O.gl)for(let i=0;i<NSIGN;i++){const q=O.gl[i];q.alpha=1;q.texture=tex(V,"lampOn");gl.circle(q.x,q.y+12,13+3*k).fill({color:GOLD,alpha:.35});gl.circle(q.x,q.y+12,5).fill({color:0xFFF4D6,alpha:.7})}
   /* the petition banner: parchment between the lamp and the door, names as ink lines, growing from the left */

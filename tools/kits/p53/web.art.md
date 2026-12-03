@@ -44,3 +44,11 @@ Sheet layout (rects px, constant R in mini/g/web.js): bust0 [2,2,104,120], bust1
 
 ## 5. Constants the lead changes when art arrives
 `ART` (add keys back, atl, wv, plate; keep the names), `COV` (cover node size and position of the back painting), `R` (atlas rects), `WIN` (window centres), `WV_CELL` and `WV_S` (Weaver sheet cell size, clips and scale), `WVX` (the Weaver's feet, now (84,520)), `SRC` (stall positions), `BENCH` (bench and book position).
+
+## Fitted (December 2026, back + atl in; plate and wv still stand-ins)
+- Files in `a/` (0.16 MB): `0e889d6c...webp` back (1280 x 2293, 127 KB), `8bea0645...webp` atl (988 x 120, 36 KB: bust0..7 84 x 114 px = 42 x 57 units, book 40 x 31, spool 27 x 40, notebook 44 x 34, knot 34 x 32.5; drawn at 0.5). Plate: add one entry `plate:"<md5>.webp"` to `ART`; Weaver sheet: `wv:"<md5>.webp"` (cells WV_CELL). Both fall back to code when absent.
+- Back cover: the painting's homes stand at x/360 of the picture, not on the 468 cover, so with the tight cover the top windows were 40 units off. Painted shown as `COVA=[372,832,-6,-46]` (squeezed to 372 wide, 20 up); code stand-in keeps `COV0`. Top windows then fall on the order (47,138,227,318 at y 128).
+- Moved (also in web.py: tap 44,360 became 42,360): WIN W4 (42,360), W5 (318,360), W6 (52,600), W7 (312,600), YOU (181,549, the attic window; bust8 stays code, drawn at 0.9). SRC [[114,300],[258,298],[266,494],[180,456]] (stalls and the lamp post foot; the old lantern spot lay on a roof); lantern icon offset (-24,-26). WVX (112,486) (the order's spot is under a roof), NBP (152,496), BENCH (272,335), BOOKP (270,326).
+- Side homes: their painted windows lie at x 18 and 342 (edge of the picture), too far for one warmth knot (reach 160). Each lit window therefore sits on a small code-drawn wall panel (ANN, paintAnnex) at its game centre. Weakest point: the panels are code style next to the painting.
+- Tap targets unchanged (52 x 60). Reach, band, snap and timings untouched. Lamp post (x 180, y 370-467), gazebo (x 235-300, y 365-480), stalls and bench are all clear of the knot paths.
+- Weak: W6 bust bottom (y 629) just touches the pad ring zone; bust faces are 2 px per unit; special moments (gifts, bloom, plate) not shot.

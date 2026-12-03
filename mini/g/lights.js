@@ -6,27 +6,29 @@
    Stage III: the rose window, three rings of 16 steps. Gold from the top, silver from the left; every ring needs an opening where each beam meets it.
    Lanterns: x = turns + ring steps - the fewest for every puzzle (found by search). 3 lanterns: x <= 2; 2: x <= 8. Every turn counts. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={};
+const ART={back1:"5ba751834dd555fdd7809bd032d818f9.webp",back2:"b229194ad767485b7847d3cd6527c1b6.webp",atl:"f549b28a2a2f72bdb1f9f072eccc8eea.webp",aq:"3317a974bebe0d7eeccfca1fc64c5944.png",plate:"b6410d90090c55b148dbec8fc481b54c.webp"}; /* back1 and back2 (1280 x 2293, one layer each, no near), atl (one atlas, 2x game size, drawn at 0.5), aq (4 poses, 160 x 220 px cells), plate */
 /* ---- constants (design units 360 x 780; atlas rects R are [x,y,w,h] px in "atl", drawn at half size = game size) ---- */
-const COV1=[468,832,-54,-26],COV2=[468,832,-54,-26]; /* tight cover of back 1 and back 2: node width, height, x, y */
+const COV1=[468,832,-54,-52],COV2=[468,832,-54,0]; /* tight cover of back 1 and back 2: node width, height, x, y. Back 1 is painted 0.16 low (key line at fy .497, ordered .332): shifted up the full 26 (to the top of the cover); back 2 window sits 0.06 high: shifted down 26 */
 const CAM=[180,390]; /* fixed camera */
 const GX0=26,GY0=250,CW=44,GC=7,GR=8; /* grid corner (x, y), cell size, columns, rows */
-const ALTC=[3,0],ALT_DY=-2; /* altar cell; lamp sprite foot offset inside the cell */
+const ALTC=[3,0],ALT_DY=-8; /* altar cell; lamp sprite foot offset inside the cell */
 const SCRY=GY0+3*CW; /* the stone screen: y of the line between row 2 and row 3 */
-const SCRS=[308,28]; /* screen sprite game size */
-const THK=[70,212],THK3=[96,596]; /* Aquinas feet: Stages I, II; Stage III */
+const SCRS=[308,38.5],SCRH=38.5; /* screen sprite game size */
+const THK=[70,250],THK3=[236,640]; /* feet: Stages I, II (at the painted wall base, above the grid); Stage III (in front of the painted altar, clear of the pad ring and the A button) */ /* Aquinas feet: Stages I, II; Stage III */
 const AQ_CELL=[160,220],AQ_SC=.5; /* pose sheet cell px; draw scale */
-const RWC=[180,282],RRO=[150,106,70],RRI=[108,72,38],RCEN=36; /* rose window centre; ring outer radii; ring inner radii; centre disc radius */
+const RWC=[178,260],RRO=[150,106,70],RRI=[108,72,38],RCEN=36; /* rose window centre; ring outer radii; ring inner radii; centre disc radius */
 const NSTEP=16,STEP=Math.PI*2/NSTEP; /* ring steps */
 const GOLDS=0,SILVS=12; /* ring slot where the gold beam (top) and the silver beam (left) meet a ring: slot 0 = top, clockwise */
 const RO=[[3,15,8],[6,2,11],[10,6,1]],RST=[6,4,1]; /* each ring's openings (slots, ring-relative); the rings' start turns */
-const CAND=[[150,540],[180,540],[210,540]]; /* three candles on the altar (feet) */
-const SUMMA=[118,246],OX=[304,382]; /* the Summa on its lectern; the stone ox (feet) */
-const MIRS=40,BLKS=40,PANS=40,LAMPS=[36,54],CANS=[16,40]; /* sprite game sizes */
+const CAND=[[150,545],[180,545],[210,545]]; /* three candles on the altar (feet) */
+const SUMMA=[112,294],OX=[300,440]; /* the Summa on its lectern; the stone ox (feet) */
+const MIRS=40,BLKS=40,PANS=40,LAMPS=[19,54],CANS=[19.5,40]; /* sprite game sizes */
 const HOLD=.8,THUMB=660; /* hold seconds when solved; taps below y 660 belong to the pad */
 const TINT=[0xF5C66A,0xC9D6F2,0xE0504A,0x4A86E0,0x4AC06A,0x9A5AE0]; /* beam colours: gold, silver, then the four pane colours */
 const GOLD=0xF5C66A,LEAD=0x100B15,AMB=0xE0A040;
-const R={ringA:[2,2,600,600],ringB:[606,2,424,424],ringC:[1034,2,280,280],mirror:[1318,2,80,80],block:[1402,2,80,80],blockLit:[1486,2,80,80],pane:[1570,2,80,80],candle:[1654,2,32,80],lamp:[1690,2,72,108],summa:[1766,2,112,88],ox:[1882,2,112,80],screen:[2,612,616,56]};
+const R={ringA:[2,2,600,600],ringB:[604,2,424,424],ringC:[1030,2,280,280],lamp:[1312,2,38,108],summa:[1352,2,109,88],mirror:[1463,2,58,88],ox:[1523,2,101,80],block:[1626,2,76,80],blockLit:[1704,2,75,80],candle:[1781,2,39,80],pane:[1822,2,80,77],screen:[2,604,616,77]}; /* the painted atlas (1904 x 684): sprites keep their own aspect; game size = rect / 2 */
+const BAY=[[108.6,139.4],[73.8,99.7],[40.6,63.8]]; /* the painted leaf bays of each ring (radii in units): the code glass sits behind them */
+const MIRC=.46; /* mirror anchor y: the glass centre sits on the cell centre */
 /* the four fixed puzzles: stage (1 nave+altar, 2 screen+lamps), gold row g (left edge), silver row s (right edge), mirrors [col,row,start bit] (1 = "/", 0 = "\"), block, pillars, panes [col,row,colour], lamps L (lower) U (upper), screen row scr */
 const PZ=[
  {stage:1,g:3,s:7,A:[3,0],blk:[1,3],wall:[],mir:[[4,3,1],[4,0,1],[3,7,1],[3,5,0],[1,5,1],[1,0,0]]},
@@ -217,19 +219,19 @@ function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r?P.fra
 function spr(V,n,o){const r=R[n]||[0,0,80,80];return P.sprite(tex(V,n),{x:o.x,y:o.y,ax:o.ax,ay:o.ay,w:o.w||r[2]/2,h:o.h||r[3]/2,parent:o.parent,z:o.z,alpha:o.alpha,tint:o.tint})}
 const mixC=(a,b,k)=>{const r=lerp(a>>16&255,b>>16&255,k),g=lerp(a>>8&255,b>>8&255,k),bl=lerp(a&255,b&255,k);return(r<<16)|(g<<8)|bl|0};
 const TCORE=TINT.map(c=>mixC(c,0xFFFFFF,.6));
-function lampSpr(V,C,x,y,O){const sp=spr(V,"lamp",{x,y,ax:.5,ay:1,parent:C,z:14,w:LAMPS[0],h:LAMPS[1]});const li=P.light({x,y:y-LAMPS[1]+6,r:70,color:0xFFC870,intensity:0,flicker:.3});V.ext.push(li);return{sp,li,x,y:y-LAMPS[1]+8}}
+function lampSpr(V,C,x,y,O){const sp=spr(V,"lamp",{x,y,ax:.5,ay:1,parent:C,z:14,w:LAMPS[0],h:LAMPS[1]});const li=P.light({x,y:y-LAMPS[1]+6,r:70,color:0xFFC870,intensity:0,flicker:.3});V.ext.push(li);return{sp,li,x,y:y-LAMPS[1]+3}}
 /* a stage's objects, built once when the puzzle changes; the old container fades out */
 function buildStage(s,V,pk){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.pk=pk;const C=V.stg=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;P.world.addChild(C);
   if(V.ext)for(const x of V.ext)try{x.destroy()}catch(e){}V.ext=[];const O=V.o={};V.pver=-1;
   if(s.st<2)buildNave(s,V,C,O);else buildRose(s,V,C,O)}
 function buildNave(s,V,C,O){const Q=s.Q;O.grid=new PIXI.Graphics();O.grid.zIndex=1;C.addChild(O.grid);drawGrid(O.grid,Q);
-  O.pane=(Q.pane||[]).map(p=>spr(V,"pane",{x:cx(p[0]),y:cy(p[1]),parent:C,z:3,w:PANS,h:PANS,tint:TINT[2+p[2]]}));
+  O.pane=(Q.pane||[]).map(p=>spr(V,"pane",{x:cx(p[0]),y:cy(p[1]),parent:C,z:3,tint:TINT[2+p[2]]}));
   if(Q.stage===2)O.scr=spr(V,"screen",{x:180,y:SCRY,parent:C,z:5,w:SCRS[0],h:SCRS[1]});
-  if(Q.blk){const x=cx(Q.blk[0]),y=cy(Q.blk[1]);O.blk=spr(V,"block",{x,y,parent:C,z:4,w:BLKS,h:BLKS});O.blkL=spr(V,"blockLit",{x,y,parent:C,z:4,w:BLKS,h:BLKS,alpha:0});
+  if(Q.blk){const x=cx(Q.blk[0]),y=cy(Q.blk[1]);O.blk=spr(V,"block",{x,y,parent:C,z:4,w:R.block[2]/2,h:R.block[3]/2});O.blkL=spr(V,"blockLit",{x,y,parent:C,z:4,w:R.blockLit[2]/2,h:R.blockLit[3]/2,alpha:0});
     O.q=new PIXI.Text({text:"?",style:{fontFamily:"Georgia, 'Times New Roman', serif",fontSize:24,fill:0xE8ECFA,stroke:{color:LEAD,width:4,join:"round"}}});O.q.anchor.set(.5);O.q.resolution=2;O.q.position.set(x,y-2);O.q.zIndex=6;O.q.alpha=0;C.addChild(O.q);
     O.blkG=P.light({x,y,r:50,color:GOLD,intensity:0});V.ext.push(O.blkG)}
   O.bm=new PIXI.Graphics();O.bm.zIndex=8;O.bm.blendMode="add";C.addChild(O.bm);
-  O.mir=Q.mir.map(m=>{const q=spr(V,"mirror",{x:cx(m[0]),y:cy(m[1]),parent:C,z:12,w:MIRS,h:MIRS});q.bs=q.scale.x;return q});
+  O.mir=Q.mir.map(m=>{const q=spr(V,"mirror",{x:cx(m[0]),y:cy(m[1]),ax:.5,ay:MIRC,parent:C,z:12});q.bs=q.scale.y;return q});
   O.src=new PIXI.Graphics();O.src.zIndex=2;C.addChild(O.src);O.sL=[0,1].map(w=>{const l=P.light({x:w?W-6:6,y:cy(w?Q.s:Q.g),r:46,color:TINT[w],intensity:.5});V.ext.push(l);return l});
   if(Q.stage===1)O.lamp=[lampSpr(V,C,cx(ALTC[0]),cy(ALTC[1])+16+ALT_DY,O)];
   else O.lamp=[lampSpr(V,C,cx(Q.L[0]),cy(Q.L[1])+16,O),lampSpr(V,C,cx(Q.U[0]),cy(Q.U[1])+16,O)];
@@ -250,7 +252,7 @@ function beamPts(Q,bits,t,who){const a=[],mir={};Q.mir.forEach((m,i)=>{mir[m[0]+
   const L=a[a.length-1],d=DXY[t.dEnd];
   if(t.stop==="out")a.push([L[0]+d[0]*60,L[1]+d[1]*60,L[2]]);
   else if(t.stop==="wall"){a.push([L[0]+d[0]*(CW/2-3),L[1]+d[1]*(CW/2-3),L[2]])}
-  else if(t.stop==="screen")a.push([L[0],SCRY+2,L[2]]);
+  else if(t.stop==="screen")a.push([L[0],SCRY+(t.dEnd===3?SCRH/2-9:-SCRH/2+9),L[2]]);
   return a}
 const BW=[[13,.12,0],[6,.34,0],[2.4,.95,1]];
 function flushRun(g,run,col){if(run.length>=4)for(const b of BW){g.moveTo(run[0],run[1]);for(let j=2;j<run.length;j+=2)g.lineTo(run[j],run[j+1]);g.stroke({width:b[0],color:b[2]?TCORE[col]:TINT[col],alpha:b[1],cap:"round",join:"round"})}run.length=0}
@@ -268,8 +270,8 @@ function viewNave(s,V,t,rm){const O=V.o,Q=s.Q,R=s.R,g=O.bm,ph=s.hold/HOLD;
   /* panes: a coloured halo where a beam crosses */
   for(let i=0;i<(Q.pane||[]).length;i++){const p=Q.pane[i];let lit=-1;for(let w=0;w<2;w++){const tr=w?R.s:R.g;if(tr.reach[p[0]+","+p[1]]&&s.bl[w]>1)lit=w}
     O.pane[i].alpha=.82+(lit>=0?.18:0);if(lit>=0)g.circle(cx(p[0]),cy(p[1]),16).fill({color:TINT[2+p[2]],alpha:.28})}
-  /* mirrors turn a quarter; a small pop on a turn */
-  for(let i=0;i<O.mir.length;i++){const m=O.mir[i],pop=1+.14*Math.sin(Math.PI*(1-s.ms[i]))*(s.ms[i]>0?1:0);m.rotation=s.ma[i];m.scale.set(m.bs*pop)}
+  /* mirrors turn a quarter: the painted "/" mirror flips to "\" (a flip about the vertical axis, so the stand stays down); a small pop on a turn */
+  for(let i=0;i<O.mir.length;i++){const m=O.mir[i],pop=1+.14*Math.sin(Math.PI*(1-s.ms[i]))*(s.ms[i]>0?1:0);m.rotation=0;m.scale.set(m.bs*pop*Math.cos(2*s.ma[i]),m.bs*pop)}
   /* the block: grey; "?" when one beam is stopped by it; light when both strike it */
   if(O.blk){O.blkL.alpha=s.bo;O.blk.alpha=1-s.bo;O.q.alpha=R.blkOne?1:0;O.blkG.set({intensity:.55*s.bo+(R.blkOne?.18:0)})}
   /* lamps */
@@ -290,28 +292,29 @@ function viewNave(s,V,t,rm){const O=V.o,Q=s.Q,R=s.R,g=O.bm,ph=s.hold/HOLD;
   if(o&&o.k==="ox"){const f=eo(Math.min(1,o.t/.9));O.ox.alpha=f;O.ox.y=OX[1]+(rm?0:(1-f)*8);O.sl.set({x:OX[0],y:OX[1]-16,intensity:.4*f})}}
 /* Stage III: the rose window. Rings turn; the openings are glass drawn by code; each beam stops at the first ring that has no opening at its slot */
 function buildRose(s,V,C,O){O.ring=["ringA","ringB","ringC"].map((n,i)=>{const q=spr(V,n,{x:RWC[0],y:RWC[1],parent:C,z:3+i,w:RRO[i]*2,h:RRO[i]*2});q.bs=q.scale.x;return q});
-  O.wg=new PIXI.Graphics();O.wg.zIndex=7;C.addChild(O.wg);O.bm=new PIXI.Graphics();O.bm.zIndex=8;O.bm.blendMode="add";C.addChild(O.bm);
+  O.wg=new PIXI.Graphics();O.wg.zIndex=2;C.addChild(O.wg);O.bm=new PIXI.Graphics();O.bm.zIndex=8;O.bm.blendMode="add";C.addChild(O.bm);
   O.cl=P.light({x:RWC[0],y:RWC[1],r:90,color:0xFFE3A0,intensity:0});V.ext.push(O.cl);
   O.can=CAND.map(p=>spr(V,"candle",{x:p[0],y:p[1],ax:.5,ay:1,parent:C,z:14,w:CANS[0],h:CANS[1]}));O.cf=new PIXI.Graphics();O.cf.zIndex=16;C.addChild(O.cf);
   O.cL=CAND.map(p=>{const l=P.light({x:p[0],y:p[1]-CANS[1],r:50,color:0xFFC870,intensity:0,flicker:.3});V.ext.push(l);return l});
   O.sel=new PIXI.Graphics();O.sel.zIndex=9;C.addChild(O.sel)}
 const RCOL=[0xE8A63A,0xD8607A,0x5A8AE0,0x58B87A];
-function wedge(V,g,ri,ro,a0,a1,col,al){const p=V.wp;p.length=0;for(let k=0;k<=4;k++){const a=lerp(a0,a1,k/4);p.push(RWC[0]+Math.cos(a)*ro,RWC[1]+Math.sin(a)*ro)}for(let k=4;k>=0;k--){const a=lerp(a0,a1,k/4);p.push(RWC[0]+Math.cos(a)*ri,RWC[1]+Math.sin(a)*ri)}g.poly(p).fill({color:col,alpha:al})}
+function wedge(V,g,ri,ro,a0,a1,col,al){const p=[];for(let k=0;k<=4;k++){const a=lerp(a0,a1,k/4);p.push(RWC[0]+Math.cos(a)*ro,RWC[1]+Math.sin(a)*ro)}for(let k=4;k>=0;k--){const a=lerp(a0,a1,k/4);p.push(RWC[0]+Math.cos(a)*ri,RWC[1]+Math.sin(a)*ri)}g.poly(p).fill({color:col,alpha:al})}
 function viewRose(s,V,t,rm){const O=V.o,RP=s.RP,g=O.wg,bg=O.bm;
   for(let i=0;i<3;i++){const sp=O.ring[i],ro=RRO[i],q=s.sq[i];sp.rotation=s.rv[i]*STEP;sp.scale.set(sp.bs*(1+.025*q))}
   g.clear();bg.clear();
+  g.circle(RWC[0],RWC[1],BAY[0][1]+5).fill({color:0x070B1C,alpha:.97});g.circle(RWC[0],RWC[1],BAY[2][0]-3).cut(); /* a dark pane behind the rings: closed bays stay dark glass */
   const lit=s.lit,nl=Math.floor(lit*48+.001);
-  for(let i=0;i<3;i++){const ro=RRO[i]-3,ri=RRI[i]+3;
-    if(lit>0){for(let sl=0;sl<NSTEP;sl++){const idx=i*NSTEP+sl;if(idx>nl)continue;const a=(sl+s.rv[i])*STEP-Math.PI/2;const f=Math.min(1,(nl-idx+1)/3);wedge(V,g,ri,ro,a-STEP*.42,a+STEP*.42,RCOL[(sl+i)%4],.85*f)}}
+  for(let i=0;i<3;i++){const ro=BAY[i][1]+1,ri=BAY[i][0]-1;
+    if(lit>0){for(let sl=0;sl<NSTEP;sl++){const idx=i*NSTEP+sl;if(idx>nl)continue;const a=(sl+s.rv[i])*STEP-Math.PI/2;const f=Math.min(1,(nl-idx+1)/3);wedge(V,g,ri,ro,a-STEP*.5,a+STEP*.5,RCOL[(sl+i)%4],.9*f)}}
     else for(const o of RO[i]){const a=(o+s.rv[i])*STEP-Math.PI/2,slot=((o+s.rot[i])%NSTEP),lg=slot===GOLDS&&RP.gi>i,ls=slot===SILVS&&RP.si>i,on=lg||ls;
-      wedge(V,g,ri,ro,a-STEP*.36,a+STEP*.36,RCOL[i],on?.92:.42)}}
+      wedge(V,g,ri,ro,a-STEP*.5,a+STEP*.5,RCOL[i],on?1:.72)}}
   /* the beams */
   const gx=RWC[0],gy=RWC[1],ge=RP.gi<3?gy-RRO[RP.gi]:gy,se=RP.si<3?gx-RRO[RP.si]:gx;
   for(const [w,w0,x0,y0,x1,y1] of [[0,2.2,gx-2.2,44,gx-2.2,ge],[1,-2.2,-4,gy+2.2,se,gy+2.2]]){if(y1-y0<1&&x1-x0<1)continue;
     for(const [wd,al,c] of [[13,.12,TINT[w]],[6,.34,TINT[w]],[2.4,.95,TCORE[w]]]){bg.moveTo(x0,y0).lineTo(x1,y1).stroke({width:wd,color:c,alpha:al,cap:"round"})}
     const blocked=w?RP.si<3:RP.gi<3;if(blocked){bg.circle(x1,y1,9).fill({color:TINT[w],alpha:.5*(rm?1:.8+.2*Math.sin(t/260+w))});bg.circle(x1,y1,3.5).fill({color:TCORE[w],alpha:.9})}}
   /* the centre: a rosette that glows when both lights arrive */
-  const cen=s.cen;O.cl.set({intensity:.18+.7*cen,r:70+50*cen});if(RP.ok||cen>.05){bg.circle(gx,gy,RCEN*(.6+.4*cen)).fill({color:0xFFE9A8,alpha:.6*cen});bg.circle(gx,gy,12).fill({color:0xFFFFFF,alpha:.8*cen})}
+  const cen=s.cen;O.cl.set({intensity:.18+.7*cen,r:70+50*cen});if(RP.ok||cen>.05){bg.circle(gx,gy,RCEN*(.6+.4*cen)).fill({color:0xFFE9A8,alpha:.3*cen});bg.circle(gx,gy,9).fill({color:0xFFFFFF,alpha:.55*cen})}
   /* the selected ring (pad): a thin gold circle on its outer edge */
   const sg=O.sel;sg.clear();if(s.ph==="play"){sg.circle(gx,gy,RRO[s.sel]+2).stroke({width:2,color:GOLD,alpha:.35+(s.dr&&s.dr.i===s.sel?.4:0)});if(s.hold>0)sg.moveTo(gx,gy-RCEN-8).arc(gx,gy,RCEN+8,-Math.PI/2,-Math.PI/2+s.hold/HOLD*Math.PI*2).stroke({width:4,color:0xFFE9A8,alpha:.9,cap:"round"})}
   /* the three candles flare at the end */

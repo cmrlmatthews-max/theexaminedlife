@@ -65,7 +65,7 @@ async def run(kit, b, pg, G):
       listenAll(s);for(let k=0;k<4;k++){const p=T.solve(s,k);setK(s,k,p[0],p[1])}
       let t0=-1,t1=-1;for(let i=0;i<400&&t1<0;i++){L.step(s);if(t0<0&&s.calm>0)t0=s.stT;if(s.chI===2)t1=s.stT}
       o.calm={gap:+(t1-t0).toFixed(2),at:+t1.toFixed(1),need:s.need[4],known:s.known[4]};
-      L.tap(s,44,360);o.re={known:s.known[4],pend:s.pend[4],bub:s.bh.includes(4)};
+      L.tap(s,42,360);o.re={known:s.known[4],pend:s.pend[4],bub:s.bh.includes(4)};
       const u=L.mk(1);idle(u,10.2);idle(u,23);o.slow={chI:u.chI};idle(u,1.2);o.slow2={chI:u.chI,need:u.need[4]};
       const t=L.mk(2);o.you={n:t.need[8],known:t.known[8],pend:t.pend[8],start:t.need.slice()};idle(t,6.8);o.s3a=t.chI;idle(t,.4);o.s3b=t.chI;idle(t,40);o.end=t.need.slice();o.chI=t.chI;
       startMiniLoop();return o})()""")

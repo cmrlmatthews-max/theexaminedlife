@@ -150,16 +150,16 @@ async def run(kit, b, pg, G):
         pts.push([6,T.cy(Q.g)],[354,T.cy(Q.s)]);for(const p of pts){if(p[1]>=205&&p[1]<=250||p[1]<56||p[1]>600&&(p[0]<170||p[0]>190&&p[1]>640))bad.push([pi,p])}}
       o.bad=bad;o.gy=T.GY0;o.top=T.cy(0)-T.CW/2;
       """)
-    kit.add(G, "lights_clear", not r["err"] and not r["bad"] and r["gy"] >= 246, f"objects out of the banner band (y 215 to 245), the top strip and the lower corners: {r.get('bad')} (grid top {r.get('gy')}); Aquinas feet y 212 (Stage I, II) and 596 (Stage III, above the pad) {r['err']}")
+    kit.add(G, "lights_clear", not r["err"] and not r["bad"] and r["gy"] >= 246, f"objects out of the banner band (y 215 to 245), the top strip and the lower corners: {r.get('bad')} (grid top {r.get('gy')}); Aquinas feet y 250 (Stage I, II) and (236, 640) (Stage III, clear of the pad ring and the A button) {r['err']}")
 
     # 14. lights_no_stray_line: the hold ring starts at its own first point (no line from the corner of the world)
     r = await ev(pg, """
       const bd=(g)=>{const b=g.getLocalBounds();return [b.minX,b.minY,b.maxX,b.maxY].map(v=>+v.toFixed(1))};
       o.nave=[];for(const pi of [0,2]){const s=load(pi),f=T.fewest(s.Q);setBits(s,f.sol);L.run(s,.4);L.g.view(s,0);o.nave.push([pi,+s.hold.toFixed(2),bd(s.V.o.src)])}
-      {const s=L.mk(2),sol=T.ringFewest().sol;toRing(s,sol);L.run(s,.4);L.g.view(s,0);o.rose=[+s.hold.toFixed(2),bd(s.V.o.sel)]}
+      {const s=L.mk(2),sol=T.ringFewest().sol;toRing(s,sol);L.run(s,.4);L.g.view(s,0);o.rose=[+s.hold.toFixed(2),bd(s.V.o.sel)];o.rc=T.RWC.slice();o.ro=T.RRO[0]}
       """)
-    ok = not r["err"] and all(h > 0 and b[1] >= 240 and b[0] >= -6 and (b[2] - b[0]) < 400 for _, h, b in r["nave"]) and r["rose"][0] > 0 and r["rose"][1][0] >= 24 and r["rose"][1][1] >= 126 and r["rose"][1][2] <= 336
-    kit.add(G, "lights_no_stray_line", ok, f"graphics that hold the hold ring stay near their circles (nave src bounds {r.get('nave')}; window sel bounds {r.get('rose')}; nave top must be at or below y 240, window within the ring) {r['err']}")
+    ok = not r["err"] and all(h > 0 and b[1] >= 240 and b[0] >= -6 and (b[2] - b[0]) < 400 for _, h, b in r["nave"]) and r["rose"][0] > 0 and r["rose"][1][0] >= r["rc"][0] - r["ro"] - 8 and r["rose"][1][1] >= r["rc"][1] - r["ro"] - 8 and r["rose"][1][2] <= r["rc"][0] + r["ro"] + 8
+    kit.add(G, "lights_no_stray_line", ok, f"graphics that hold the hold ring stay near their circles (nave src bounds {r.get('nave')}; window sel bounds {r.get('rose')}; nave top must be at or below y 240, window within the ring: the rose window centre moved to the painted window, so the bounds are now tested against T.RWC and the outer ring radius +-8) {r['err']}")
 
     # 13. draw every path once: view after a wrong move, a clash, a one-beam block, a screen halt, a blocked ring beam, the outros and the bloom
     r = await ev(pg, """
@@ -175,3 +175,30 @@ async def run(kit, b, pg, G):
       o.errs=errs;
       """)
     kit.add(G, "lights_paths", not r["err"] and not r["errs"] and r.get("won") and r.get("bloom"), f"view drawn on each path (one-beam block, clash, halt, wall, exits, loops, both beams, solved, outros, rings, bloom): errors {r.get('errs')} {r['err']}")
+
+    # the fitter's review shots (fixed loops, no pass lines): each stage end with its gift, Stage III solved, a partly lit window, the poses, the bloom
+    import os
+    if getattr(kit.args, "mini_shots", None):
+        T0 = "const T=__G.g.T;"
+        shots = [
+            ("lights_end1_summa", 0, "s.ph='out';s.out={k:'summa',t:1.3};", 18, ""),
+            ("lights_end2_ox", 1, "s.ph='out';s.out={k:'ox',t:1.3};", 18, ""),
+            ("lights_s3_partial", 2, "s.rot=[8,4,1];s.rv=[8,4,1];s.RP=T.ringPass(s.rot);", 12, ""),
+            ("lights_s3_solved", 2, "const so=T.ringFewest().sol;s.rot=so.slice();s.rv=so.slice();s.RP=T.ringPass(s.rot);s.ph='out';s.out={k:'window',t:1.0};", 14, ""),
+            ("lights_s3_big", 2, "const so=T.ringFewest().sol;s.rot=so.slice();s.rv=so.slice();s.RP=T.ringPass(s.rot);s.ph='out';s.out={k:'window',t:0};", 50, ""),
+            ("lights_pose_gesture", 0, "s.gest=1.6;", 6, ""),
+            ("lights_pose_nod", 1, "s.ph='out';s.out={k:'ox',t:.5};", 6, ""),
+            
+        ]
+        for name, st, pre, n, post in shots:
+            try:
+                await pg.evaluate("(()=>{stopMiniLoop();%sconst g=MS.g,s=__G.mk(%d);MS.s=s;miniPlay(false);miniPips();%sfor(let i=0;i<%d;i++){const inp=miniBlankInp();s.t+=.05;if(s.out&&s.out.t<2.5&&%s)s.out.t=Math.min(s.out.t,2.5);g.step(s,.05,inp);%sg.view(s,performance.now());PAINT.frame(.05)}PAINT.render()})()" % (T0, st, pre, n, "false", post))
+                await pg.screenshot(path=os.path.join(kit.args.mini_shots, name + ".png"))
+            except Exception as e:
+                kit.add("info", "lights_shot_" + name, None, "shot failed: " + str(e)[:120])
+        for name, k in (("lights_bloom_a", .25), ("lights_bloom_b", .6), ("lights_bloom_c", .95)):
+            try:
+                await pg.evaluate("(()=>{stopMiniLoop();const g=MS.g,b=__G.mk(2);MS.s=b;miniPlay(false);miniPips();b.won=true;b._fl=3;for(let i=0;i<8;i++){g.bloom(b,%s+i*.001,performance.now());PAINT.frame(.05)}PAINT.render()})()" % k)
+                await pg.screenshot(path=os.path.join(kit.args.mini_shots, name + ".png"))
+            except Exception as e:
+                kit.add("info", "lights_shot_" + name, None, "shot failed: " + str(e)[:120])

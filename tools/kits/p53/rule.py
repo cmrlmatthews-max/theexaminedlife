@@ -147,3 +147,40 @@ async def run(kit, b, pg, G):
             "win": "Five rules the whole square can live by. The starry heavens above me, and the moral law within me.",
             "walk": ["Take the watch. My neighbours set theirs by my walk.", "Take the chart. Check your rules against it.", "Take the map. I hardly ever left Königsberg. I didn’t need to."]}
     kit.add(G, "rule_words", r == want, "the setup, how, goal, ctl, stage lines, win and walk lines match the plan" if r == want else f"differs: {r}")
+
+    # 14. the fitter's review shots (only with --mini-shots; fixed loops): tests, collapse, star, artifacts, city moment, bloom
+    if getattr(kit.args, "mini_shots", None):
+        import os
+        pre = "(()=>{stopMiniLoop();" + HELP + "const g=MS.g;"
+        fin = "MS.s=s;miniPlay(false);miniPips();%s;for(let i=0;i<30;i++){s.t+=.05;g.view(s,performance.now());PAINT.frame(.05)}PAINT.render()})()"
+        # test(si, kind, sec): hold a card of this kind for sec seconds and leave the finger down
+        tst = lambda si, kind, sec: ("const s=scene(%d);settle(s,12);const i=K(s,'%s');const x=180,y=cyc(i);for(let k=0;k<%d;k++){const p=L.inp();p.down={x,y};p.fingers=1;if(k===0){p.taps=[{x,y}];p.tap=p.taps[0]}L.step(s,p)};" % (si, kind, round(sec * 20)))
+        shots = [
+            ("rule_well_ok", tst(1, "ok", 5.6), ""),
+            ("rule_well_bad", tst(1, "bad", 5.8), ""),
+            ("rule_bread_ok", tst(0, "ok", 4.2), ""),
+            ("rule_bread_bad", tst(0, "bad", 5.9), ""),
+            ("rule_scales_means", tst(2, "means", 6.2), ""),
+            ("rule_crier_means", tst(3, "means", 4.0), ""),
+            ("rule_promise_ok", tst(4, "ok", 4.0), ""),
+            ("rule_star", "const s=scene(1);settle(s,12);L.tap(s,180,cyc(K(s,'ok')));L.run(s,.7);", ""),
+            ("rule_art1", "const s=scene(1);settle(s,12);L.tap(s,180,cyc(K(s,'ok')));L.run(s,1.7);L.run(s,1.2);", ""),
+            ("rule_art2", "const s=scene(3);settle(s,12);L.tap(s,180,cyc(K(s,'ok')));L.run(s,1.7);L.run(s,1.2);", ""),
+            ("rule_city_rise", "const s=scene(4);settle(s,12);L.tap(s,180,cyc(K(s,'ok')));L.run(s,1.6);L.run(s,2.5);", ""),
+            ("rule_city_run", "const s=scene(4);settle(s,12);L.tap(s,180,cyc(K(s,'ok')));L.run(s,1.6);L.run(s,7.0);", ""),
+            ("rule_city_join", "const s=scene(4);settle(s,12);L.tap(s,180,cyc(K(s,'ok')));L.run(s,1.6);L.run(s,12.0);", ""),
+        ]
+        for name, body, post in shots:
+            try:
+                await pg.evaluate(pre + body + fin % post)
+                await pg.wait_for_timeout(800)
+                await pg.screenshot(path=os.path.join(kit.args.mini_shots, name + ".png"))
+            except Exception as e:
+                kit.add("info", "rule_shot_" + name, None, "shot failed: " + str(e)[:120])
+        for name, k in [("rule_bloom_a", .15), ("rule_bloom_b", .5), ("rule_bloom_c", .97)]:
+            try:
+                await pg.evaluate("(()=>{stopMiniLoop();" + HELP + "const g=MS.g,s=scene(4);MS.s=s;miniPlay(false);miniPips();s.won=true;s._fl=3;for(let i=0;i<2;i++){g.bloom(s,%s,performance.now());PAINT.frame(.05)}for(let i=0;i<24;i++){g.bloom(s,%s,performance.now());PAINT.frame(.05)}PAINT.render()})()" % (k, k))
+                await pg.wait_for_timeout(800)
+                await pg.screenshot(path=os.path.join(kit.args.mini_shots, name + ".png"))
+            except Exception as e:
+                kit.add("info", "rule_shot_" + name, None, "shot failed: " + str(e)[:120])

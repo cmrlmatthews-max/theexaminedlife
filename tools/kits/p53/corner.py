@@ -72,7 +72,7 @@ async def run(kit, b, pg, G):
       let s=mk();let H=toWarn(s);o.k=H.k;o.spk=s.P[H.spk]&&s.P[H.spk].topic;o.leader=s.P[H.doer].role;o.torches=H.mob.length;
       for(let i=0;i<20;i++)L.step(s);const sp=s.P[H.spk];tapP(s,sp);o.viaSpk=s.stopped;o.sil=s.silenced;o.door=s.door;L.run(s,2);o.home=H.mob.slice(1).every(id=>{const p=s.P[id];return Math.hypot(p.x-p.hx,p.y-p.hy)<2});o.noRole=H.mob.every(id=>!s.P[id].role||s.P[id].mode==='slink');
       s=mk();H=toWarn(s);for(let i=0;i<20;i++)L.step(s);tapP(s,s.P[H.doer]);o.viaLeader=s.stopped;
-      s=mk();H=toWarn(s);const x0=s.P[H.mob[1]].x;L.run(s,2.9);o.mid=+(s.P[H.mob[1]].x-x0).toFixed(0);o.doorMid=s.door;L.run(s,1.7);o.doorEnd=s.door;o.near=Math.hypot(s.P[H.doer].x-290,s.P[H.doer].y-440)<3;L.run(s,2);o.played=s.played;o.done=!s.H;
+      s=mk();H=toWarn(s);const x0=s.P[H.mob[1]].x;L.run(s,2.9);o.mid=+(s.P[H.mob[1]].x-x0).toFixed(0);o.doorMid=s.door;L.run(s,1.7);o.doorEnd=s.door;o.near=Math.hypot(s.P[H.doer].x-290,s.P[H.doer].y-462)<3;L.run(s,2);o.played=s.played;o.done=!s.H;
       s=mk();H=toWarn(s);L.run(s,3.2);tapP(s,s.P[H.spk]);o.late=s.stopped;o.lateSil=s.silenced;
       startMiniLoop();return o})()""")
     kit.add(G, "corner_mob", r["k"] == "mob" and r["spk"] == "corn" and r["leader"] == "lead" and r["torches"] == 5 and r["viaSpk"] == 1 and r["sil"] == 0 and r["door"] == 0 and r["home"] and r["viaLeader"] == 1
@@ -118,7 +118,7 @@ async def run(kit, b, pg, G):
       const o={bad:[]};for(let st=0;st<3;st++){const s=L.mk(st);for(const p of s.P){const c=ctr(p);if(c[1]>215-35&&c[1]<245+35&&p.y<250)o.bad.push(['banner',st,p.id]);if(p.y>650&&(p.x<110||p.x>250))o.bad.push(['corner',st,p.id]);if(p.y>650)o.bad.push(['low',st,p.id]);
         if(Math.hypot(p.x-322,p.y-632)<48)o.bad.push(['mill',st,p.id]);if(Math.hypot(p.x-44,p.y-640)<40)o.bad.push(['wand',st,p.id])}
         const L2=s.P.filter(p=>p.kind==='c');for(const a of L2)for(const b of L2)if(a.id<b.id&&Math.abs(a.x-b.x)<44&&Math.abs(a.y-b.y)<30)o.bad.push(['crowd',st,a.id,b.id])}
-      o.mob=[[290,440],[256,436],[322,440],[236,448],[274,452]].every(q=>q[1]<650&&q[0]<345);o.queue=[0,11].map(j=>[206-13*j,498+(j%2)*4]);o.garl=[40,258,404];
+      o.mob=[[290,462],[256,458],[322,462],[244,470],[274,474]].every(q=>q[1]<650&&q[0]<345);o.queue=[0,11].map(j=>[206-13*j,498+(j%2)*4]);o.garl=[40,258,404];
       startMiniLoop();return o})()""")
     kit.add(G, "corner_layout", not r["bad"] and r["mob"] and r["queue"][1][0] > 50, f"figures clear of the lower corners, the banner band and the thinkers; no two crowd figures closer than 44: {r['bad']}")
 
@@ -158,3 +158,43 @@ async def run(kit, b, pg, G):
     kit.add(G, "no_mash_corner", all(x[0] == 1 for x in r["mash"]), f"random taps over the square (10 seeds) earn lantern rate: {[x[0] for x in r['mash']]} (want all 1): {r['mash']}")
     kit.add(G, "no_sweep_corner", all(x[0] == 1 for x in r["sweep"]) and all(x[0] == 1 for x in r["pad"]),
             f"a bot that taps the crowd left to right at 6+ taps/s in every warning (never a speaker), 10 seeds: rates {[x[0] for x in r['sweep']]}; a pad sweeper (left, left, A) 10 seeds: rates {[x[0] for x in r['pad']]} (want all 1); [rate, stopped, silenced, wrong, won]: sweep {r['sweep'][:3]} pad {r['pad'][:3]}")
+
+    # 14. the fitter's review shots (only with --mini-shots; fixed loops, no checks): each stage in play, each harm, the stop, a silence, the two artifact outros, the march, the petition, the bloom
+    import os
+    if getattr(kit.args, "mini_shots", None):
+        PRE = ("(()=>{stopMiniLoop();" + HELP + "let s=__G.mk(%d);MS.s=s;miniPlay(false);miniPips();%s"
+               "for(let i=0;i<%d;i++){const inp=L.inp();s.t+=.05;g.step(s,.05,inp)}for(let i=0;i<24;i++){g.view(s,performance.now());PAINT.frame(.05)}PAINT.render()})()")
+        warn = lambda k, ht: "adv(s,q=>q.H&&q.H.ph==='warn'&&q.H.k==='%s'&&q.H.t>=%s,1500);" % (k, ht)
+        skip_to = "for(let i=0;i<600&&!(s.H&&s.H.ph==='warn');i++){s.t+=.05;g.step(s,.05,L.inp())}"
+        shots = [
+            ("c_s1_stone_warn", 0, "s.gapT=0.1;" + warn("stone", 2.0), 0),
+            ("c_s1_stone_out", 0, "s.gapT=0.1;" + warn("stone", 3.28), 0),
+            ("c_s1_stop", 0, "s.gapT=0.1;" + warn("stone", 1.2) + "{const d=s.P[s.H.doer],c=ctr(d);L.tap(s,c[0],c[1])}", 4),
+            ("c_s1_purse", 0, "s.hi=1;s.gapT=0.1;" + warn("purse", 3.5), 0),
+            ("c_s1_shove", 0, "s.hi=2;s.gapT=0.1;" + warn("shove", 3.3), 0),
+            ("c_s1_silence", 0, "s.gapT=999;{const p=s.P.find(q=>q.kind==='s'&&q.topic==='clock');tapP(s,p)}", 14),
+            ("c_s1_end_offer", 0, "s.hi=5;s.gapT=0;adv(s,q=>q.out&&q.out.t>=1.0,400);", 0),
+            ("c_s1_end_nod", 0, "s.hi=5;s.gapT=0;adv(s,q=>q.out&&q.out.t>=2.2,400);", 0),
+            ("c_s2_poet_warn", 1, "s.gapT=0.1;" + warn("stone", 2.0), 0),
+            ("c_s2_end_poems", 1, "s.hi=4;s.gapT=0;adv(s,q=>q.out&&q.out.t>=2.3,400);", 0),
+            ("c_s3_stone_warn", 2, "s.gapT=0.1;" + warn("stone", 2.0), 0),
+            ("c_s3_march_warn", 2, "s.hi=2;s.gapT=0.1;" + warn("mob", 2.0), 0),
+            ("c_s3_march_door", 2, "s.hi=2;s.gapT=0.1;" + warn("mob", 4.9), 0),
+            ("c_s3_pet_arrive", 2, "s.hi=3;s.gapT=0;adv(s,q=>q.out&&q.out.t>=3.2,400);", 0),
+            ("c_s3_pet_half", 2, "s.hi=3;s.gapT=0;adv(s,q=>q.sig>=6,800);", 0),
+            ("c_s3_pet_last", 2, "s.hi=3;s.gapT=0;adv(s,q=>q.sig>=12,1200);", 6),
+        ]
+        for name, st, pre, n in shots:
+            try:
+                await pg.evaluate(PRE % (st, pre, n))
+                await pg.screenshot(path=os.path.join(kit.args.mini_shots, name + ".png"))
+            except Exception as e:
+                kit.add("info", "corner_shot_" + name, None, "shot failed: " + str(e)[:160])
+        BL = ("(()=>{stopMiniLoop();const g=MS.g,s=__G.mk(2);MS.s=s;miniPlay(false);miniPips();s.sig=12;s.won=true;s.silenced=0;s.stopped=12;s._fl=3;s.out={k:'pet',t:9,i:1,d:1,a:3};"
+              "for(let i=0;i<30;i++){s.t+=.05;g.view(s,performance.now());PAINT.frame(.05)}for(let i=0;i<8;i++){g.bloom(s,%s+i*.001,performance.now());PAINT.frame(.05)}PAINT.render()})()")
+        for name, k in (("c_bloom_start", ".12"), ("c_bloom_mid", ".6"), ("c_bloom_plate", ".97")):
+            try:
+                await pg.evaluate(BL % k)
+                await pg.screenshot(path=os.path.join(kit.args.mini_shots, name + ".png"))
+            except Exception as e:
+                kit.add("info", "corner_shot_" + name, None, "shot failed: " + str(e)[:160])

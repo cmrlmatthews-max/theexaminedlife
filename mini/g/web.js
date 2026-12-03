@@ -9,26 +9,27 @@
    its thread stretched past a limit dims your window and shrinks every reach; four more needs change; all met and held 5 s: the web glows gold (a notebook).
    Lanterns: 2 = snaps 0 and moves < 26; 3 = snaps 0, moves < 18, unheard 0. Art handoff: tools/kits/p53/web.art.md (back, atl, wv, plate). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* later: back, atl (props + window busts), wv (Weaver poses), plate */
-const COV=[468,832,-54,-26]; /* tight cover: back painting node w,h,x,y in units (FRAMES-l1.md) */
-const WIN=[[52,128],[139,128],[226,128],[313,128],[44,360],[316,360],[60,612],[300,612],[180,612]]; /* window centres: parent, student, elder, worker, old man, musician, child, family, YOURS */
+const ART={back:"0e889d6c64bd7d6034c949b028ff7d6a.webp",atl:"8bea06452015ed90c7d313a6e2330719.webp"}; /* back (1280 x 2293 night courtyard), atl (8 lit-window busts + book, spool, notebook, knot, 988 x 120 px, drawn at .5). Later, one entry each: plate:"<md5>.webp", wv:"<md5>.webp" (Weaver poses, WV_CELL) */
+const COV0=[468,832,-54,-26]; /* tight cover of the code stand-in back painting: node w,h,x,y in units (FRAMES-l1.md) */
+const COVA=[372,832,-6,-46]; /* the painted back: its homes stand at x/360 of the picture, so it is shown 372 wide (x -6..366) and 20 up; then the top windows land on the order (52,139,226,313 at y 128) */
+const WIN=[[52,128],[139,128],[226,128],[313,128],[42,360],[318,360],[52,600],[312,600],[181,549]]; /* window centres: parent, student, elder, worker, old man, musician, child, family, YOURS */
 const WS=[52,60]; /* tap target of a window w,h (painted window 44 x 56) */
 const ATT=[[0,30],[0,30],[0,30],[0,30],[24,0],[-24,0],[0,-30],[0,-30],[0,-30]]; /* where a thread ends on a window (offset from its centre) */
 const BAD=[[22,34],[22,34],[22,34],[22,34],[32,24],[-32,24],[22,-34],[22,-34],[22,-36]]; /* where a home's need badge sits (offset from its window) */
-const SRC=[[96,284],[264,284],[264,500],[180,512]]; /* stalls = knot start: lamp-maker, library, tea house, your lantern */
-const SRCI=[0,-40]; /* source icon offset above a stall */
+const SRC=[[114,300],[258,298],[266,494],[180,456]]; /* stalls = knot start: lamp-maker, library, tea house, your lantern */
+const SRCI=[[0,-40],[0,-40],[0,-40],[-24,-26]]; /* source icon offset above a stall (the lantern post: beside its lamp) */
 const KREG=[24,150,336,584]; /* where a knot may be dragged x0,y0,x1,y1 */
 const KR=30,LIFT=14,CV=150,THUMB=660; /* knot grab radius; a held knot hovers LIFT above the thumb; cursor speed u/s; taps below y 660 are the thumb zone */
-const WVX=[84,520],BENCH=[255,396],BOOKP=[255,384],NBP=[120,530]; /* Weaver feet; bench; book on the bench; notebook set down */
+const WVX=[112,486],BENCH=[272,335],BOOKP=[270,326],NBP=[152,496]; /* Weaver feet; bench; book on the bench; notebook set down */
 const RCH=[160,195,205],DIM=.8,YLIM=.75,TAUT=.85,LOOSE=3,HOLDT=5; /* reach per stage; dimmed reach factor; your thread limit (x reach); taut share; loose s; hold s */
 const CHT=[[],[10,34],[7,19,31,43]]; /* seconds into the stage when each need changes */
 const CHG=[[],[[0,1],[4,2]],[[1,1],[3,0],[6,3],[7,3]]]; /* [home, new need]: Stage II the parent's baby asleep (quiet), the old man awake (company); Stage III four more */
 const N0=[0,0,1,1,3,3,2,2]; /* needs of the eight homes in Stage I (0 light, 1 quiet, 2 company, 3 warmth; yours = rest, met by the warmth knot) */
 const NC=[0xF5C66A,0x8FA8F0,0xF08FA6,0xF08A3C,0xB79AF0],LEAD=0x100B15,GOLD=0xF5C66A,RED=0xE5483F; /* need colours (4 = rest), lead line, gold, warning red */
 const PIT=[0,2,4,5,7,9,11,12,-5]; /* listen pitch of each home, semitones */
-const RS={book:[80,64],spool:[56,80],notebook:[72,88],knot:[64,64]}; /* atlas rects px; busts 104 x 120 (game size = rect / 2) */
-const R={bust0:[2,2,104,120],bust1:[110,2,104,120],bust2:[218,2,104,120],bust3:[326,2,104,120],bust4:[2,126,104,120],bust5:[110,126,104,120],bust6:[218,126,104,120],bust7:[326,126,104,120],
-  book:[2,250,80,64],spool:[86,250,56,80],notebook:[146,250,72,88],knot:[222,250,64,64]}; /* bust8 (your window) is code only */
+const ANN=[[42,360,0x9A7E66],[318,360,0xA0805E]]; /* the two side homes: painted windows lie outside the order (x 18 and 342); a small wall panel carries each lit window at its game centre */
+const R={bust0:[2,2,84,115],bust3:[88,2,84,115],bust1:[174,2,84,114],bust2:[260,2,84,114],bust4:[346,2,84,114],bust5:[432,2,84,114],bust6:[518,2,84,114],bust7:[604,2,84,114],
+  spool:[690,2,54,80],notebook:[746,2,88,68],knot:[836,2,68,65],book:[906,2,80,62]}; /* px in atl (2 px per unit: busts 42 x 57, book 40 x 31, spool 27 x 40, notebook 44 x 34, knot 34 x 32.5); bust8 (your window) is code only */
 const WV_CELL=[160,220],WV_S=.5; /* Weaver pose sheet "wv": 4 cells in a row; drawn at .5 */
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const snd=(n,a,b)=>{if(typeof sfx==="function")try{sfx("wb_"+n,a,b)}catch(e){}};
@@ -159,15 +160,16 @@ P.game({id:"web",who:"gilligan",land:"l4",title:"The Web",
   /* ---------- view ---------- */
   build(s){const V={T:{},ic:[]};s.V=V;
     V.scene=P.scene({land:"l4",layers:[{key:"back",depth:1}]});V.L=V.scene.layers[0];if(!P.tex("back"))V.scene.setLayer("back",backTex());
-    const n=V.L.node;n.width=COV[0];n.height=COV[1];n.x=COV[2];n.y=COV[3];
+    const cv=P.tex("back")?COVA:COV0,n=V.L.node;n.width=cv[0];n.height=cv[1];n.x=cv[2];n.y=cv[3];
     V.grade=P.grade&&P.grade("l4");P.vignette&&P.vignette({strength:.4});V.bloomF=P.bloom&&P.bloom({strength:.42});
     V.key=P.light({x:70,y:70,r:300,color:0xE0A040,intensity:.2,flicker:.2});
     V.dust=P.particles&&P.particles("dust",{x:0,y:0,w:W,h:H,parent:P.over,rate:6});
     const C=V.C=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;P.world.addChild(C);
     V.wl=WIN.map(w=>P.light({x:w[0],y:w[1],r:72,color:0xFFC070,intensity:0,flicker:.15}));
-    V.bs=WIN.map((w,i)=>spr(V,"bust"+i,{x:w[0],y:w[1],parent:C,z:2,alpha:0}));
+    if(P.tex("back")){const an=new PIXI.Graphics();an.zIndex=1;C.addChild(an);V.an=an;paintAnnex(an)}
+    V.bs=WIN.map((w,i)=>spr(V,"bust"+i,{x:w[0],y:w[1],parent:C,z:2,alpha:0}));if(P.tex("atl")){V.bs[8].scale.x*=.9;V.bs[8].scale.y*=.9}
     V.bd=WIN.map((w,i)=>P.sprite(icTex(V,0),{x:w[0]+BAD[i][0],y:w[1]+BAD[i][1],w:22,h:22,parent:C,z:6,alpha:0}));
-    V.sb=SRC.map((p,k)=>P.sprite(icTex(V,k),{x:p[0]+SRCI[0],y:p[1]+SRCI[1],w:26,h:26,parent:C,z:4,alpha:.95}));
+    V.sb=SRC.map((p,k)=>P.sprite(icTex(V,k),{x:p[0]+SRCI[k][0],y:p[1]+SRCI[k][1],w:26,h:26,parent:C,z:4,alpha:.95}));
     V.g2=new PIXI.Graphics();V.g2.zIndex=5;C.addChild(V.g2);V.g=new PIXI.Graphics();V.g.zIndex=20;C.addChild(V.g);V.gr=new PIXI.Graphics();V.gr.zIndex=26;C.addChild(V.gr);
     V.wv=P.sprite(wvTex(V,0),{x:WVX[0],y:WVX[1],ax:.5,ay:.99,w:WV_CELL[0]*WV_S,h:WV_CELL[1]*WV_S,parent:C,z:3});
     V.wvSx=V.wv.scale.x;V.wvSy=V.wv.scale.y;
@@ -251,6 +253,15 @@ function viewAll(s,V,bk){const rm=P.rm||!!s.rm,N=nh(s),tt=s.t,o=s.out,gold=o&&o.
   for(const e of s.fx)fxEvent(V,e);s.fx.length=0;
   if(bk!=null&&!V.bf){V.bf=1;if((s._fl||1)>=2&&P.shafts)V.sh=P.shafts({x:250,y:-220,angle:16,count:5,length:900,width:80,color:GOLD,alpha:.14});if((s._fl||1)>=3&&P.particles)V.mo=P.particles("fireflies",{x:20,y:60,w:320,h:600,parent:P.fx,rate:9})}}
 
+/* the wall panel behind each side-home window (painted back only): plaster, bronze trim, a small eave, a soft shadow */
+function paintAnnex(g){for(const a of ANN){const x=a[0],y=a[1],c=a[2];
+  g.ellipse(x,y+46,40,7).fill({color:0x0A0A1A,alpha:.35});
+  g.roundRect(x-34,y-42,68,86,3).fill({color:c});g.roundRect(x-34,y-42,68,34,3).fill({color:0xFFD9A0,alpha:.10});
+  g.roundRect(x-34,y-42,68,86,3).stroke({width:3,color:0x7A4B2A,alpha:.95});
+  g.rect(x-34,y+38,68,6).fill({color:0x5A3A2A});
+  g.moveTo(x-14,y+20).lineTo(x-14,y-6).arc(x,y-6,14,Math.PI,0).lineTo(x+14,y+20).closePath().fill({color:0x0C1228}).stroke({width:2.5,color:0x8A5A30});
+  g.rect(x-14,y+20,28,3).fill({color:0x8A5A30});g.moveTo(x,y-20).lineTo(x,y+20).stroke({width:1.5,color:0x8A5A30,alpha:.8});
+  g.poly([x-40,y-41,x+40,y-41,x+35,y-52,x-35,y-52]).fill({color:0x5A3A2A});g.poly([x-40,y-41,x+40,y-41,x+39,y-38,x-39,y-38]).fill({color:0x3A2418,alpha:.7})}}
 /* ---------- code stand-ins (used only when the art is missing) ---------- */
 function paintIcons(c,w,h){const cols=["#F5C66A","#8FA8F0","#F08FA6","#F08A3C","#B79AF0"];
   for(let i=0;i<5;i++){const x=i*48+24,y=24;c.fillStyle="rgba(14,11,26,.86)";c.beginPath();c.arc(x,y,22,0,7);c.fill();c.strokeStyle=cols[i];c.lineWidth=3;c.beginPath();c.arc(x,y,21,0,7);c.stroke();c.fillStyle=cols[i];c.strokeStyle=cols[i];c.lineWidth=2.4;
@@ -306,7 +317,7 @@ function backTex(){return P.make("wb-back",468,832,(c,w,h)=>{
   house(-4,305,424,120,"#6E5A52","#46303A");house(364,305,424,120,"#6E5A52","#46303A");
   for(const x of [60,300])house(x,548,656,80,"#7A5A4E","#4A2E3A");house(180,546,656,88,"#8A6A52","#563640");
   c.fillStyle=lg(656,806,"#2A2438","#0E0B1A");c.fillRect(0,Y(656),w,h-Y(656));
-  for(const q of [[52,128],[139,128],[226,128],[313,128],[44,360],[316,360],[60,612],[300,612],[180,612]])win(q[0],q[1]);
+  for(const q of WIN)win(q[0],q[1]);
   const stall=(x,gy,col)=>{c.fillStyle="rgba(10,10,26,.35)";c.beginPath();c.ellipse(X(x),Y(gy),30,7,0,0,7);c.fill();c.fillStyle=col;c.fillRect(X(x-24),Y(gy-30),48,30);c.fillStyle="#4A2E3A";c.beginPath();c.moveTo(X(x-30),Y(gy-30));c.lineTo(X(x),Y(gy-50));c.lineTo(X(x+30),Y(gy-30));c.closePath();c.fill()};
   stall(96,300,"#8A6A48");stall(264,300,"#5A6A8A");stall(264,516,"#8A5A5A");
   c.fillStyle="#6A4A28";c.fillRect(X(178),Y(480),4,52);c.fillStyle="#3A2A18";c.fillRect(X(172),Y(478),16,10);c.fillStyle="rgba(10,10,26,.35)";c.beginPath();c.ellipse(X(180),Y(532),14,5,0,0,7);c.fill();

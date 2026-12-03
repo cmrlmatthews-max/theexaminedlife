@@ -1531,6 +1531,12 @@ class Kit:
         ids = ["lute", "water", "kitchen", "butterfly"]
         await self.mini_suite(b, "p33", ids)
         await self.hd_suite(b, "p33", ids)
+        await self.paint_section(b, "p33", ['lute', 'water'], self.p33_lute_water, ['lute_fast_turn_overshoots', 'lute_strings_coupled_in_II', 'lute_never_snaps', 'lute_phrase_in_III', 'water_bedrock_immovable', 'water_clay_wears_with_time', 'water_seed_moves_only_by_water', 'water_level_rises_in_III'])  # Plan 6: old rules of lute, water; retired when painted
+        await self.paint_section(b, "p33", ["kitchen", "butterfly"], self.p33c, ['kitchen_no_lanterns', 'kitchen_rushing_never_fails', 'kitchen_three_times_of_day', 'kitchen_old_tenzo_speaks', 'butterfly_forms_see_different_things', 'butterfly_switch_midair', 'butterfly_fish_in_III', 'butterfly_both_answers_win'])  # Plan 6: old rules of kitchen, butterfly; retired when painted
+
+
+    async def p33_lute_water(self, b):
+        """Old rules of lute, water (run only while none of them is painted)."""
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(()=>{const out={};const S=id=>{const s={W:192,H:320,rm:false,t:0};MINI[id].init(s);return s};
   const run=(id,s,sec,f)=>{let res;for(let i=0;i<Math.round(sec/.05);i++){const inp=miniBlankInp();if(f)f(s,inp,i);s.t+=.05;res=MINI[id].step(s,.05,inp);if(res)return res}return res};
@@ -1674,7 +1680,6 @@ class Kit:
         self.add("p33", "water_level_rises_in_III", lv["none"]["lv"] == [0, 1, 2, 3] and all(v["jump"] == 0 and v["fall"] == 0 and v["moved"] == 0 for v in lv.values()) and lv["none"]["terr"] == 0 and not lv["none"]["green"] and lv["none"]["end"] is None and all(lv[k]["terr"] == lv[k]["nT"] and lv[k]["green"] and lv[k]["end"] == "win" for k in ("low", "mid", "high")) and [lv["low"]["lvAtTerr"], lv["mid"]["lvAtTerr"], lv["high"]["lvAtTerr"]] == [0, 1, 2],
                  f"no channel opened, 90 s: the pool rose {lv['none']['lv']} (rows full; at sim times {lv['none']['tl']} s), never skipping or falling, the boulder never moved, {lv['none']['terr']}/{lv['none']['nT']} lower terraces wet; lifting the bottom / middle / top channel stone: the water first reached the terraces with the pool at row-level {lv['low']['lvAtTerr']} / {lv['mid']['lvAtTerr']} / {lv['high']['lvAtTerr']} (levels seen {lv['low']['lv']} / {lv['mid']['lv']} / {lv['high']['lv']}), then all {lv['high']['nT']} terraces were wet and green and the stage ended in '{lv['high']['end']}'")
         await ctx.close()
-        await self.p33c(b)
 
     async def p33c(self, b):
         """Phase 33C: the rule checks for The Tenzo's Kitchen and Butterfly Dream."""
@@ -3015,17 +3020,25 @@ miniPlay(true);out.fresh0=MS.s.cm[0];out.freshSt=MS.s.st;closeMini();return out}
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate(r"""(()=>{const out={bad:[],kept:{}};const OLD={boss_b3:{setup:["It fills your hands faster than you can empty them. Keep letting go."],how:"Tap a treasure to set it down. For a heavy one, press and hold, slowly and steadily. With keys: ← → to choose, Z to set down, hold Z for a heavy one.",win:"Its arms fall open. Fireflies drift up where the treasure was.",walk:"You set the last of it down. The mist thins."},
           boss_b4:{setup:["The Engine offers two tracks and calls it a choice. Look through every lens first."],how:"Tap each lens to look through it. Then a third way appears: tap it, or drag it into place. With keys: arrows to move, Z to tap or to pick up and put down.",win:"Three lenses, one clear view. The Engine’s gears grind and slow.",walk:"You look again, and a third way appears."}};
-          for(const id of ['boss_b3','boss_b4']){const g=MINI[id];const strs=[g.title,...(g.setup||[]),g.how,g.win,g.walk,...(g.stages||[]),...(g.lines||[]),...(g._t.SOLVE||[])].filter(x=>typeof x==='string');
+          for(const id of ['boss_b3','boss_b4'].filter(i=>MINI[i].engine!=='paint')){const g=MINI[id];const strs=[g.title,...(g.setup||[]),g.how,g.win,g.walk,...(g.stages||[]),...(g.lines||[]),...(g._t.SOLVE||[])].filter(x=>typeof x==='string');
             strs.forEach(x=>{if(/'/.test(x))out.bad.push(id+': '+x)});
             out.kept[id]=JSON.stringify([g.setup,g.how,g.win,g.walk])===JSON.stringify([OLD[id].setup,OLD[id].how,OLD[id].win,OLD[id].walk]);
             out[id]={fields:[g.who,g.boss,g.title,g.land,g.nofl,g.limit,g.long,g.pad,g.ab,g.bloomT],hasFl:'fl' in g||'rate' in g||'flNext' in g,toStage:typeof g.toStage,auto:typeof g.auto,stages:g.stages,lines:g.lines,t:typeof g._t}}
           return out})()""")
         await ctx.close()
-        okw = (not r["bad"] and all(r["kept"].values()) and r["boss_b3"]["fields"] == ["b3", "b3", "Open Hands", "l3", True, 0, False, True, True, 4.5] and r["boss_b4"]["fields"] == ["b4", "b4", "The Three Lenses", "l4", True, 0, False, True, True, 4.5]
-               and not r["boss_b3"]["hasFl"] and not r["boss_b4"]["hasFl"] and r["boss_b3"]["toStage"] == "function" and r["boss_b4"]["toStage"] == "function" and r["boss_b3"]["auto"] == "function" and r["boss_b4"]["auto"] == "function"
-               and r["boss_b3"]["stages"] == ["Full Hands", "Heavy Things", "Open"] and r["boss_b4"]["stages"] == ["The Late Delivery", "The Broken Promise", "Waiting for Each Other"]
-               and r["boss_b3"]["lines"][0] is None and all(r["boss_b3"]["lines"][1:]) and len(r["boss_b4"]["lines"]) == 3 and all(r["boss_b4"]["lines"]))
-        self.add("p35", "boss_b3_b4_words_kept", okw, f"straight apostrophes in player-facing text: {r['bad'] or 'none'}; setup/how/win/walk unchanged from the Phase 25 rounds: {r['kept']}; who/boss/title/land/nofl/limit/long/pad/ab/bloomT {r['boss_b3']['fields']} and {r['boss_b4']['fields']}; lanterns fields (fl/rate/flNext) absent: {not r['boss_b3']['hasFl'] and not r['boss_b4']['hasFl']}; stages {r['boss_b3']['stages']} and {r['boss_b4']['stages']}; lines {r['boss_b3']['lines']} and {r['boss_b4']['lines']}; toStage, auto, _t present")
+        WANT34 = {"boss_b3": (["b3", "b3", "Open Hands", "l3", True, 0, False, True, True, 4.5], ["Full Hands", "Heavy Things", "Open"]),
+                  "boss_b4": (["b4", "b4", "The Three Lenses", "l4", True, 0, False, True, True, 4.5], ["The Late Delivery", "The Broken Promise", "Waiting for Each Other"])}
+        have34 = [i for i in WANT34 if i in r]; gone34 = [i for i in WANT34 if i not in r]  # Plan 6: painted rounds are tested in p54
+        def ok34(i):
+            x = r[i]; f, stg = WANT34[i]
+            lines_ok = (x["lines"][0] is None and all(x["lines"][1:])) if i == "boss_b3" else (len(x["lines"]) == 3 and all(x["lines"]))
+            return x["fields"] == f and not x["hasFl"] and x["toStage"] == "function" and x["auto"] == "function" and x["stages"] == stg and lines_ok
+        if not have34:
+            self.retire("p35", "boss_b3_b4_words_kept", gone34[0])
+        else:
+            self.add("p35", "boss_b3_b4_words_kept", not r["bad"] and all(r["kept"].values()) and all(ok34(i) for i in have34),
+                     f"straight apostrophes in player-facing text: {r['bad'] or 'none'}; setup/how/win/walk unchanged from the Phase 25 rounds: {r['kept']}; "
+                     + "; ".join(f"{i}: fields {r[i]['fields']}, stages {r[i]['stages']}, lines ok {ok34(i)}" for i in have34) + (f"; retired for {gone34}: painted (tested in p54)" if gone34 else ""))
 
 
 
@@ -3780,7 +3793,10 @@ return out})(""" + ("true" if blobs else "false") + ")")
           return res})()""")
         bad = [f"{k}: tiles drawn {v['same']} after loading vs {v['fresh']} in a fresh play" for k, v in r.items() if v["fresh"] > 0 and v["same"] < v["fresh"] * 0.9]
         used = [k for k, v in r.items() if v["fresh"] > 0]
-        self.add("p28", "mini_bg_waits_for_tiles", not bad and bool(used),
+        if not used and not bad:  # Plan 6: the last old game with a land-tile background (Butterfly Dream) is painted
+            self.add("p28", "mini_bg_waits_for_tiles", None, "retired: no old game with a land-tile background is left (the last, butterfly, is painted; tested in p52)")
+        else:
+            self.add("p28", "mini_bg_waits_for_tiles", not bad and bool(used),
                  (f"{len(used)} land-tile backgrounds checked ({', '.join(used)}): each one redraws when its tileset arrives" if not bad else "stuck plain backgrounds: " + "; ".join(bad)))
         await ctx.close()
 

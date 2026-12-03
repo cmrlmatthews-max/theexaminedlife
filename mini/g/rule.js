@@ -8,19 +8,19 @@
    Stage I: the bread line and the well. Stage II: the market scales and the town crier (means-only cards). Stage III: the promise, then the camera rises over Königsberg,
    all five adopted rules run at once, every light wakes and the five stars join. Lanterns: 2 = wrong <= 2, 3 = wrong = 0. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={folk:"8d71803d8af648c046a650f2e2d8c565.webp",walk:"722a3398001272ffef27395bfcc9f0e9.webp"}; /* back, city, atl, kant, plate arrive with the paintings (art order); folk = shared townsfolk sheet, walk = shared Wanderer */
+const ART={back:"e694fe0233c05170969e53e01118330e.webp",folk:"8d71803d8af648c046a650f2e2d8c565.webp",walk:"722a3398001272ffef27395bfcc9f0e9.webp",atl:"f1336783ceeaae857ce326d89f54f59c.webp",kant:"f1c95dc7c17825acbf76603570228595.png",city:"627c4c974b44da1f81eaa6158f69de83.webp",plate:"571a030bd8d2c35d974ee5adb924ace8.webp"}; /* back, city, atl, kant, plate arrive with the paintings (art order); folk = shared townsfolk sheet, walk = shared Wanderer */
 const COVER=[468,832,-54,-26]; /* tight cover: layer node w,h,x,y in units (FRAMES-l1.md) */
 /* atlas rects [x,y,w,h] in px on the props sheet "atl" (placeholders until the art lands); drawn at scale .5 (game size = rect / 2) */
-const R={stall:[2,2,240,200],well:[244,2,200,210],lid:[446,2,120,70],bucket:[568,2,64,66],loaf:[634,2,52,40],purse:[688,2,60,56],letter:[750,2,84,60],handbell:[836,2,64,76],
-  stand:[2,214,80,200],beam:[84,214,220,100],crate:[306,214,110,100],podium:[418,214,160,150]};
-const GROUND=322,CLOCK=[61,136,26],LAMPS=[[120,274],[342,274]]; /* ground line y; clock face x,y,radius; lamp heads */
+const R={well:[2,2,169,210],stall:[173,2,205,208],stand:[380,2,67,200],beam:[449,2,200,121],podium:[651,2,168,120],crate:[821,2,120,94],bucket:[943,2,54,76],handbell:[999,2,42,76],letter:[1043,2,84,64],purse:[1129,2,49,60],lid:[1180,2,120,59],loaf:[1302,2,52,38]};
+const GROUND=345,CLOCK=[61,109,24],LAMPS=[[121,274],[351,274]],BDY=-26; /* ground line y; clock face x,y,radius; lamp heads */
 const KANT=[46,428],YOU=[118,430],KH=100; /* Kant's feet; the Wanderer's feet; Kant's height */
-const STAR=[[150,170],[198,124],[248,158],[292,110],[334,168]]; /* the constellation (sky, x,y) */
+const STAR=[[150,150],[198,116],[236,146],[300,100],[334,140]]; /* the constellation (sky, x,y) */
 const CARDX=16,CARDW=328,CARDH=58,CARDY=[434,498,562],THUMB=660,TOASTY=250,CAPY=252; /* card box, tops of the three cards, thumb zone, toast and caption y */
-const MOUTH=[.5,.62,.52,.16]; /* the well's mouth in the well sprite: x, y, w, h as fractions */
-const CITYC=[[70,330],[200,300],[300,380],[110,620],[260,620]],RIVER=[470,520],BRIDGE=[100,250]; /* city: where the five rules start, the river band, the bridges */
+const MOUTH=[.5,.575,.5,.11]; /* the well's mouth in the well sprite: x, y, w, h as fractions */
+const CITYC=[[70,330],[200,300],[300,380],[110,620],[260,620]],RIVER=[478,556],BRIDGE=[40,311],BRL=[[[62,488],[22,548]],[[290,488],[352,552]]]; /* city: where the five rules start, the river band, the bridges */
 const HOLD=.5,TJ=2,TE=6,CITY_T=15.6,BT=3.4; /* hold seconds before a test; "Just you" ends; test end; city moment length; bloom length */
 const STG=[[0,1],[2,3],[4]]; /* scenes of each stage */
+const ARTY=182; /* the artifact cue floats in the sky, clear of the stage banner band (y 215 to 245) */
 const GOLD=0xF5C66A,GOLD2=0xD9A93A,LEAD=0x100B15,AMBER=0xE0A040,NAVY=0x1E2E55,CREAM=0xFFF2D0;
 const RCOL=[0xF5C66A,0xFFA868,0x9CC8FF,0xB8F0A0,0xE8A0D8]; /* one colour for each adopted rule in the city */
 const TINT=[0xE8C9B0,0xC9D2F0,0xF2DDA8,0xB8E0C8,0xE0C0F0,0xF0C8A8,0xC0E0F0],PAL=["#8a5a3a","#5a6a9a","#9a7a3a","#4a7a6a","#7a4a7a","#9a5a4a","#4a6a8a"];
@@ -135,7 +135,7 @@ PAINT.game({id:"rule",who:"kant",land:"l4",title:"If Everyone Did It",
     V.scene=P.scene({land:"l4",layers:[{key:"city",depth:.44},{key:"back",depth:.45}],fallback:{sky:["#1c2a4a","#8a5a3a"]}});
     V.lay={};for(const L of V.scene.layers)V.lay[L.key]=L;
     if(!P.tex("city"))V.scene.setLayer("city",cityTex());if(!P.tex("back"))V.scene.setLayer("back",townTex());
-    fit(V.lay.city.node,1,0);fit(V.lay.back.node,1,0);
+    fit(V.lay.city.node,1,0);fit(V.lay.back.node,1,BDY);
     V.grade=P.grade&&P.grade("l4");P.vignette&&P.vignette({strength:.4});V.bloomFx=P.bloom&&P.bloom({strength:.4});
     V.lamp=LAMPS.map(p=>P.light({x:p[0],y:p[1],r:100,color:AMBER,intensity:.4,flicker:.35}));V.clockL=P.light({x:CLOCK[0],y:CLOCK[1],r:56,color:0xFFE0A0,intensity:0});
     V.youL=P.light({x:YOU[0],y:YOU[1]-40,r:100,color:0xFFE9B0,intensity:0});V.objL=P.light({x:0,y:0,r:60,color:GOLD,intensity:0});
@@ -151,12 +151,12 @@ PAINT.game({id:"rule",who:"kant",land:"l4",title:"If Everyone Did It",
       style:{kind:"thinker",height:KH,palette:{cloak:"#2A2A30",skin:"#E3CDB4",trim:"#8A6A3A"}}},{x:KANT[0],y:KANT[1],scale:ka?.5:1,parent:V.figs});V.kant.pose="";
     V.cl=[];for(let i=0;i<8;i++)V.cl.push(P.sprite(gl,{w:30,h:30,tint:0xFFD98A,parent:P.fx,blend:"add",alpha:0})); /* chest lights: seven townsfolk and you */
     V.O={};for(const n of Object.keys(R)){const r=R[n];V.O[n]=P.sprite(tex(V,n),{ax:.5,ay:1,w:r[2]/2,h:r[3]/2,parent:V.figs});V.O[n].visible=false}
-    V.O.beam.anchor.set(.5,.1);V.O.letter.anchor.set(.5,.5);V.O.loaf2=[1,2].map(()=>P.sprite(tex(V,"loaf"),{ax:.5,ay:.5,w:26,h:20,parent:V.figs}));V.O.loaf2.forEach(q=>q.visible=false);
+    V.O.beam.anchor.set(.5,.06);V.O.letter.anchor.set(.5,.5);V.O.loaf2=[1,2].map(()=>P.sprite(tex(V,"loaf"),{ax:.5,ay:.5,w:26,h:20,parent:V.figs}));V.O.loaf2.forEach(q=>q.visible=false);
     V.water=new PIXI.Graphics();V.figs.addChild(V.water);V.ring=new PIXI.Graphics();V.ring.zIndex=2;V.figs.addChild(V.ring);
     V.clk=new PIXI.Graphics();V.clk.zIndex=60;P.world.addChild(V.clk);
     V.stars=STAR.map(p=>P.sprite(P.make("ru-star",64,64,paintStar),{x:p[0],y:p[1],w:34,h:34,parent:P.fx,blend:"add",alpha:.2}));V.cons=new PIXI.Graphics();V.cons.blendMode="add";P.fx.addChild(V.cons);
     V.cp=[];V.cpt=[];for(let i=0;i<CP.length;i++){V.cp.push(P.sprite(gl,{x:CP[i][0],y:CP[i][1],w:16,h:16,tint:0xFFD08A,parent:P.fx,blend:"add",alpha:0}))}V.rings=new PIXI.Graphics();V.rings.blendMode="add";P.fx.addChild(V.rings);
-    V.artC=new PIXI.Container();V.artC.position.set(W/2,236);V.artC.alpha=0;P.ui.addChild(V.artC);V.artG=new PIXI.Graphics();V.artC.addChild(V.artG);V.artK=-1;
+    V.artC=new PIXI.Container();V.artC.position.set(W/2,ARTY);V.artC.alpha=0;P.ui.addChild(V.artC);V.artG=new PIXI.Graphics();V.artC.addChild(V.artG);V.artK=-1;
     const FF="Georgia, 'Times New Roman', serif",st={fontFamily:FF,fontSize:16,fill:CREAM,align:"center",wordWrap:true,wordWrapWidth:284,lineHeight:19};
     V.cd=[0,1,2].map(i=>{const c=new PIXI.Container(),g=new PIXI.Graphics(),tx=new PIXI.Text({text:"",style:st});tx.anchor.set(.5);tx.position.set(CARDW/2,CARDH/2-4);c.addChild(g,tx);c.pivot.set(CARDW/2,CARDH/2);c.position.set(CARDX+CARDW/2,CARDY[i]+CARDH/2);P.ui.addChild(c);return{c,g,tx,key:-1,txt:""}});
     V.cap=new PIXI.Container();V.capG=new PIXI.Graphics();V.capT=new PIXI.Text({text:"",style:{fontFamily:FF,fontSize:16,fill:GOLD,letterSpacing:1}});V.capT.anchor.set(.5);V.cap.addChild(V.capG,V.capT);V.cap.position.set(236,CAPY+14);V.capS="";P.ui.addChild(V.cap);
@@ -168,7 +168,7 @@ PAINT.game({id:"rule",who:"kant",land:"l4",title:"If Everyone Did It",
     if(V.bsi!==s.si)placeScene(s,V,sc);
     const ck=bl?1-eio(cl((bk-.08)/.4,0,1)):(c?c.k:0),o=sc.o;
     /* the layers: town fades to the city as the camera rises (a crossfade under Reduce Motion) */
-    fit(V.lay.back.node,rm?1:1+.16*ck,rm?0:60*ck);V.lay.back.node.alpha=1-ss(ck);fit(V.lay.city.node,rm?1:1.2-.2*ck,0);
+    fit(V.lay.back.node,rm?1:1+.16*ck,(rm?0:60*ck)+BDY);V.lay.back.node.alpha=1-ss(ck);fit(V.lay.city.node,rm?1:1.2-.2*ck,0);
     const nb=[0,.2,.38][s.st],nt=bl?lerp(.5,.82,eo(cl(bk/.6,0,1))):lerp(nb,.5,ck); /* night falls in code: a little more with each stage, deep over the city */
     V.night.alpha=Math.min(.7,nt*.62);const night=cl(nt,0,1);
     V.lamp.forEach(l=>l.set({intensity:(.34+.5*night)*(1-ss(ck))}));
@@ -234,9 +234,9 @@ function objView(s,V,sc,ci,kd,T,cp,fl){const O=V.O,o=sc.o,id=sc.id,rm=P.rm||!!s.
   if(id==="bread"){O.stall.alpha=1-.3*cp;const ok=kd==="ok",q=[O.loaf,...O.loaf2];
     for(let j=0;j<3;j++){const f=ok?cl((T-2.6-j*.45)/.9,0,1):0,p=sc.p[j],a=q[j];a.visible=f>0;if(f>0){a.position.set(lerp(o[0]-30,p[0]+12*fl,f),lerp(o[1]-52,p[1]-34,f)-(rm?0:26*Math.sin(Math.PI*f)));a.zIndex=500}}
     ol=ok&&T>2.4?.45*fl:0}
-  else if(id==="well"){const mx=o[0],my=o[1]-105+.62*105,mw=52,mh=17,lv=ci===2?1-cp:1,mu=ci===1?cp:0;
+  else if(id==="well"){const mx=o[0],my=o[1]-105+MOUTH[1]*105,mw=MOUTH[2]*84.7,mh=MOUTH[3]*105+3,lv=ci===2?1-cp:1,mu=ci===1?cp:0;
     wg.zIndex=o[1]-1;wg.ellipse(mx,my+(1-lv)*2,mw*.5*.92,mh*.5*.92).fill({color:mixc(0x5C8EC8,0x6A6048,mu),alpha:.15+.8*lv*(1-.4*mu)}).ellipse(mx-8,my-2,9,2).fill({color:0xFFFFFF,alpha:.25*lv*(1-mu)});
-    const ph=kd==="ok"&&T>.4&&T<5.2?((T-.4)%1.6)/1.6:-1,on=kd==="ok"&&T>=5.2||ph>=.55,lid=O.lid;lid.position.set(on?mx:o[0]+60,on?my-3:o[1]-12);lid.zIndex=on?o[1]+2:o[1];
+    const ph=kd==="ok"&&T>.4&&T<5.2?((T-.4)%1.6)/1.6:-1,on=kd==="ok"&&T>=5.2||ph>=.55,lid=O.lid;if(!lid.bs)lid.bs=lid.scale.x;lid.scale.set(lid.bs*(on?.75:1));lid.position.set(on?mx:o[0]+60,on?my-3:o[1]-12);lid.zIndex=on?o[1]+2:o[1];
     O.bucket.y=o[1]+4-((ci===0||ci===2)&&T>2&&!rm?8*Math.abs(Math.sin(T*3)):0);ol=ci===0&&T>2.4?.4*fl:0;oy=my}
   else if(id==="scales"){const a=ci===2&&T>2?.4*Math.sin(Math.min(T-2,2.6)*2.1)+.42*cp*cl(T-4.5,0,1):(kd?.03*Math.sin(T*2):0);O.beam.rotation=rm?a*.5:a;O.stand.alpha=1-.3*cp;ol=kd&&kd!=="bad"&&T>2.4?.4*fl:0}
   else if(id==="crier"){const sw=kd==="bad"&&T>2?.5:kd&&T>2?.2:0;O.handbell.rotation=rm?0:Math.sin(T*(kd==="bad"?9:5))*sw;oy=o[1]-70;ol=kd==="ok"&&T>2.4?.35*fl:0}
@@ -270,10 +270,10 @@ function drawArt(V,s){const o=s.out,g=V.artG,k=o&&o.k==="art"?s.st:-1;if(k<0){V.
       q.forEach((p,i)=>{if(i)g.moveTo(q[i-1][0],q[i-1][1]).lineTo(p[0],p[1]).stroke({width:1.2,color:GOLD,alpha:.7});g.circle(p[0],p[1],2.6).fill({color:0xFFF4D6})})}
     else{g.roundRect(-34,-24,68,48,4).fill({color:LEAD}).roundRect(-31,-21,62,42,3).fill({color:0xE8D4A4}).moveTo(-10,-21).lineTo(-10,21).stroke({width:1,color:0xB89A64}).moveTo(12,-21).lineTo(12,21).stroke({width:1,color:0xB89A64})
       .moveTo(-24,6).quadraticCurveTo(-8,-14,6,2).quadraticCurveTo(16,12,26,-8).stroke({width:2,color:0x7A5A34}).circle(6,2,3).fill({color:0xB23A48})}}
-  const t=o.t,a=cl(t/.5,0,1)*cl((2.3-t)/.4,0,1);V.artC.alpha=a;V.artC.y=236-(P.rm||s.rm?0:10*eo(cl(t/1.2,0,1)))}
+  const t=o.t,a=cl(t/.5,0,1)*cl((2.3-t)/.4,0,1);V.artC.alpha=a;V.artC.y=ARTY-(P.rm||s.rm?0:10*eo(cl(t/1.2,0,1)))}
 /* the city moment: lights wake as the five rules pass; rings in five colours; the stars are drawn above */
-const CP=(()=>{const r=P.rng?P.rng(31):()=>Math.random(),o=[];for(let n=0;n<400&&o.length<72;n++){const x=24+r()*312,y=n%2?262+r()*190:540+r()*190,br=BRIDGE.some(b=>Math.abs(x-b)<14);if(y>RIVER[0]-14&&y<RIVER[1]+12&&!br)continue;o.push([x,y])}
-  for(const b of BRIDGE)for(let i=0;i<3;i++)o.push([b+(i-1)*4,RIVER[0]+8+i*16]);return o})();
+const CP=(()=>{const r=P.rng?P.rng(31):()=>Math.random(),o=[];for(let n=0;n<400&&o.length<72;n++){const x=24+r()*312,y=n%2?262+r()*190:572+r()*160,br=BRIDGE.some(b=>Math.abs(x-b)<14);if(y>RIVER[0]-14&&y<RIVER[1]+12&&!br)continue;o.push([x,y])}
+  for(const b of BRL)for(let i=0;i<3;i++)o.push([lerp(b[0][0],b[1][0],i/2+.0),lerp(b[0][1],b[1][1],i/2)]);return o})();
 const WT=CP.map(p=>{let m=99;CITYC.forEach((c,j)=>{m=Math.min(m,3.6+.18*j+Math.hypot(p[0]-c[0],p[1]-c[1])*.55/95*1.8)});return m});
 function drawCity(V,s,c,ck,bl){const g=V.rings;g.clear();const on=ck>.25,t=bl?20:(c?c.t:0);
   for(let i=0;i<V.cp.length;i++){const q=V.cp[i],a=on?ss((t-WT[i])/.8):0;q.alpha=a*(.7+.3*Math.sin(s.t*1.3+i))*cl(ck*1.5,0,1)*(bl?cl(1-(V.bk-.1)/.3,0,1):1);q.width=q.height=13+3*a}
