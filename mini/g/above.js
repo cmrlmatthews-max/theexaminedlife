@@ -18,12 +18,12 @@ const FROM=[1.45,1.9,1.35]; /* zoom of back 1 at its start (level 0), of back 2 
 const GLOW=[[140,455],[262,478],[190,430],[250,540],[262,210]]; /* base coords of the five glows: lamp in the tent flap, sentry fire, river, crossroads, star */
 const GK=["glow-lamp","glow-fire","glow-river","glow-road","glow-star"];
 const HIT=36,ZONE=500,THUMB=660; /* glow tap radius; presses below ZONE (Stage I) are the rise hold; taps below THUMB are ignored in Stage III */
-const RISE=.2,RAMP=2.5; /* levels per second while holding; ramp rate */
+const RISE=.1,RAMP=2.5; /* levels per second while holding (10 s a level, so Stage I takes about a minute at a human pace); ramp rate */
 const MAR_G=[52,388],MAR_C=[150,548],TABLE=[150,546]; /* Marcus: guide feet (Stage I, II), camp feet (Stage III), table top centre */
 const NB=[120,360],NBW=84,NBH=58; /* notebook centre and size */
 const ORD="wfwwfwfwfw",FK=["laurel","statue","banner","laurel"],SX=[260,200,300,230,185,285,215,310,245,195],HY=[250,300,210,300,300,170,300,250,300,200]; /* Stage II: things in order (w worry, f fame), fame kinds, x, worry hover y */
-const BREATH=4,FIRST=1,GAP2=3,SY0=600,VH=40,VL=12,TAPR=38; /* breath s, first spawn (hover s), seconds between things, spawn y, rise speed held and lifted, tap radius */
-const DESC=1.7; /* seconds for one descent */
+const BREATH=4,FIRST=1,GAP2=4,SY0=600,VH=40,VL=12,TAPR=38; /* breath s, first spawn (hover s), seconds between things, spawn y, rise speed held and lifted, tap radius */
+const DESC=3.5; /* seconds for one descent (a slow, calm fall) */
 const GUARD=[328,462],MESS=[296,560],MSPOT=[296,520,48],SOLD=[46,548],HORSE=[240,618],HSPOT=[240,604,40],PEG=[190,552],PSPOT=[190,552,32],TA=[236,498]; /* Stage III spots: guard feet, messenger feet and hand-over, soldier feet, horse centre and feeding spot, peg and spot, tent rope anchor */
 const LET=[52,600],OAT=[116,640],ROP=[150,596]; /* start of the letter, oats, rope end */
 const GB=[328,416,30,52],SB=[46,502,30,52],YES=[96,412,42,22]; /* tap boxes: centre x, y, half w, half h (guard, soldier, yes button) */
@@ -100,16 +100,16 @@ function step2(s,dt,inp){for(const tp of inp.taps||[])tap2(s,tp.x,tp.y,true);if(
 function descend(s){if(s.desc||s.alt<=1.001)return;s.desc={t:0,from:s.alt,to:Math.max(1,s.alt-1)};s.fx.push(["desc",0,0]);snd("desc");say(s,"",0)}
 function duty(s,i,x,y){s.dn[i]=1;s.dC++;s.fx.push(["duty",x,y]);snd("duty")}
 function miss3(s,x,y){s.miss++;tryN(s,"mn");s.fx.push(["miss",x,y]);snd("miss")}
-function tap3(s,x,y,touch){if(s.alt>1.001||s.out||(touch&&y>THUMB))return;
+function tap3(s,x,y,touch){if(s.alt>1.001||s.desc||s.out||(touch&&y>THUMB))return;
   if(s.req&&inR(x,y,YES)){s.req=0;duty(s,4,SOLD[0],SOLD[1]-40);return}
   if(inR(x,y,GB)){if(!s.dn[3])duty(s,3,GUARD[0],GUARD[1]-40);return}
   if(inR(x,y,SB)){if(!s.dn[4]&&!s.req){s.req=1;s.reqT=0;s.fx.push(["ask",SOLD[0],SOLD[1]-70])}return}
   for(const p of s.D.pieces)if(!p.fixed&&Math.abs(x-p.x)<=30&&Math.abs(y-p.y)<=30)return;
   miss3(s,x,y)}
 function step3(s,dt,inp){const d=s.desc;
-  if(s.alt>1.001){if(inp.swipe==="down"||inp.dTap)descend(s);if(inp.dy>0)s.hd+=dt;else s.hd=Math.min(0,s.hd+dt);if(s.hd>=.35){s.hd=-.6;descend(s)}
-    if(d){d.t+=dt;const k=Math.min(1,d.t/DESC);s.alt=lerp(d.from,d.to,eio(k));if(k>=1){s.alt=d.to;s.desc=null;if(s.alt<=1.001){s.alt=1;say(s,"Do each small duty.",5)}}}
-    else if(s.stT>3&&s.pillT<=0&&s.pill===""){say(s,"Swipe down to go back down.",5)}
+  if(d){d.t+=dt;const k=Math.min(1,d.t/DESC);s.alt=lerp(d.from,d.to,eio(k));if(k>=1){s.alt=d.to;s.desc=null;if(s.alt<=1.001){s.alt=1;say(s,"Do each small duty.",5)}}}
+  if(s.alt>1.001||s.desc){if(inp.swipe==="down"||inp.dTap)descend(s);if(inp.dy>0)s.hd+=dt;else s.hd=Math.min(0,s.hd+dt);if(s.hd>=.35){s.hd=-.6;descend(s)}
+    if(!d&&!s.desc&&s.stT>3&&s.pillT<=0&&s.pill===""){say(s,"Swipe down to go back down.",5)}
     if(s.stT<.1&&!s.pill)say(s,"Swipe down to go back down.",6)}
   else if(!s.out){for(const tp of inp.taps||[])tap3(s,tp.x,tp.y,true);
     const D=s.D;if(inp.aTap&&!D.held&&!D.touch&&!D.pieces.some(p=>!p.fixed&&Math.abs(D.cur.x-p.x)<=24&&Math.abs(D.cur.y-p.y)<=24))tap3(s,D.cur.x,D.cur.y,false);
@@ -117,7 +117,7 @@ function step3(s,dt,inp){const d=s.desc;
     if(ev){const p=ev.piece,sp=ev.spot;if(sp&&sp.id===p.id){p.fixed=true;if(p.id===2){p.x=PSPOT[0];p.y=PSPOT[1]}duty(s,p.id,sp.x,sp.y)}else{p.x=p.x0;p.y=p.y0;miss3(s,p.x,p.y)}}
     if(s.dC>=5){s.out={k:"dawn",t:0};s.fx.push(["dawn",0,0]);snd("dawn")}}
   if(s.req)s.reqT+=dt;
-  if(s.out){const o=s.out;o.t+=dt;s.drift=0;if(o.t>=1&&s.pose!=="write"){s.pose="write"}if(o.t>=3.2){s.won=true;return"win"}}}
+  if(s.out){const o=s.out;o.t+=dt;s.drift=0;if(o.t>=1&&s.pose!=="write"){s.pose="write"}if(o.t>=3.8){s.won=true;return"win"}}}
 
 PAINT.game({id:"above",who:"marcus",land:"l2",title:"The View from Above",
   setup:["This trouble looks enormous from inside the tent.","Come up with me. Higher."],

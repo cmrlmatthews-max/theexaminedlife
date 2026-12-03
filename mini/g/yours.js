@@ -18,7 +18,7 @@ const CATCH_W=28,BOX_T=-34,BOX_B=30; /* closed hands catch a thing whose centre 
 const CLOSE=.6,REST=.3,HOLD_T=.22,MOVE_T=10,TAP_MAX=.45,SPEED=190; /* hands closed s, rest s, hold before a test s, drag units before it is a move, longest tap s, key speed u/s */
 const CALM=2.5,DRAIN=1,REFILL=.35,TEST_K=1/3,EN_HIT=.34,SLOW_T=2,GLOW=2; /* calm meter s, drain per s, refill per s, time factor in a test, energy lost per grey, half-speed s, glow window s */
 const NEED=[7,8,8]; /* gold to catch in Stage I and II; steps to use in Stage III */
-const GAPS=[1.9,1.5,4.2],V0=[95,100,85],FIRST=[1.8,1.8,1.6],GSH=[.40,.42],FSH=[0,.28]; /* spawn gap s, fall speed u/s, first spawn s, gold share, fake share (Stages I-II) */
+const GAPS=[2.6,1.6,4.2],V0=[95,100,85],FIRST=[1.8,1.8,1.6],GSH=[.40,.42],FSH=[0,.28]; /* spawn gap s, fall speed u/s, first spawn s, gold share, fake share (Stages I-II) */
 const STAIR=[];for(let i=0;i<8;i++)STAIR.push([92+i*144/7,590-i*228/7]); /* Stage III step centres from (92,590) to (236,362) */
 const GOLDN=["key","hammer","scroll","bread","flame"],GREYN=["cloud","laurel","wisp","dice","purse","crown"],FAKEN=["crown-g","dice-g","purse-g"],DEBN=["tile","branch","crutch"];
 /* props sheet: 6 columns x 4 rows of 144 px cells; name, game w, game h (rect = 2x, centred in its cell) */

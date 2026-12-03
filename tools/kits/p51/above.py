@@ -43,14 +43,14 @@ async def run(kit, b, pg, G):
 
     # 4. Stage III ends only when all five duties are done (any order); a wrong drop or a tap on nothing is a miss
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
-      const s=L.mk(2);for(let i=0;i<3;i++){const x=L.inp();x.swipe='down';L.step(s,x);L.run(s,2)}o.alt=s.alt;
+      const s=L.mk(2);for(let i=0;i<3;i++){const x=L.inp();x.swipe='down';L.step(s,x);L.run(s,3.7)}o.alt=s.alt;
       const orders=[[3,4,0,1,2],[2,1,0,4,3]];const D=s.D;const dr=i=>{const p=D.pieces[i],sp=D.spots[i];L.drag(s,p.x0,p.y0,sp.x,sp.y,.6)};
       const doit=i=>{if(i<3)dr(i);else if(i===3)L.tap(s,328,416);else{L.tap(s,46,502);L.tap(s,96,412)}};
       const ord=[3,4,0,1,2];o.ends=[];for(const i of ord){doit(i);o.ends.push([s.dC,!!s.out])}
-      const q=L.mk(2);for(let i=0;i<3;i++){const x=L.inp();x.swipe='down';L.step(q,x);L.run(q,2)}
+      const q=L.mk(2);for(let i=0;i<3;i++){const x=L.inp();x.swipe='down';L.step(q,x);L.run(q,3.7)}
       L.tap(q,180,300);o.m1=q.miss;{const p=q.D.pieces[0];L.drag(q,p.x0,p.y0,240,604,.6);o.m2=q.miss;o.back=[q.D.pieces[0].x===p.x0,q.dn[0]]}
       L.drag(q,150,300,200,300,.5);o.m3=q.miss;
-      const w=L.mk(2);for(let i=0;i<3;i++){const x=L.inp();x.swipe='down';L.step(w,x);L.run(w,2)}
+      const w=L.mk(2);for(let i=0;i<3;i++){const x=L.inp();x.swipe='down';L.step(w,x);L.run(w,3.7)}
       L.tap(w,46,502);o.req=w.req;L.tap(w,10,300);o.m4=w.miss;o.stillOpen=w.req;L.tap(w,96,412);o.soldier=w.dn[4];o.early=!!w.out;
       startMiniLoop();return o})()""")
     ends = r["ends"]
@@ -60,9 +60,9 @@ async def run(kit, b, pg, G):
 
     # 5. Stage III descent: one level for each swipe (down tap and held down arrow too), nothing else before the camp
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
-      const s=L.mk(2);o.a0=s.alt;let x=L.inp();x.swipe='down';L.step(s,x);o.busy=!!s.desc;x=L.inp();x.swipe='down';L.step(s,x);L.run(s,2.2);o.a1=+s.alt.toFixed(2);
-      L.key(s,'dTap');L.run(s,2.2);o.a2=+s.alt.toFixed(2);
-      run(s,1,(s,x)=>{x.dy=1});L.run(s,2.2);o.a3=+s.alt.toFixed(2);
+      const s=L.mk(2);o.a0=s.alt;let x=L.inp();x.swipe='down';L.step(s,x);o.busy=!!s.desc;x=L.inp();x.swipe='down';L.step(s,x);L.run(s,3.7);o.a1=+s.alt.toFixed(2);
+      L.key(s,'dTap');L.run(s,3.7);o.a2=+s.alt.toFixed(2);
+      run(s,1,(s,x)=>{x.dy=1});L.run(s,3.7);o.a3=+s.alt.toFixed(2);
       const t=L.mk(2);L.tap(t,180,300);o.tapMiss=t.miss;run(t,3,null);o.idle=t.alt;
       startMiniLoop();return o})()""")
     kit.add(G, "above_descend", r["a0"] == 4 and r["busy"] and r["a1"] == 3 and r["a2"] == 2 and r["a3"] == 1 and r["tapMiss"] == 0 and r["idle"] == 4,
@@ -83,10 +83,10 @@ async def run(kit, b, pg, G):
 
     # 7. Stage II ends only after the four breaths and the sixth worry; fame fades by itself without a grasp
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
-      const s=L.mk(1);let n=0;run(s,80,(s,x)=>{x.dy=-1;const w=worry(s);if(w)L.tap(s,w.x,w.y);if(s.out&&s.out.k==='leaf')o.seen='leaf'});o.worries=s.worries;o.br=s.br;o.out=o.seen;o.grasp=s.grasp;
-      const f=L.mk(1);run(f,30,(s,x)=>{x.dy=-1});o.fameGone=f.it.filter(i=>i.k==='f'&&i.st===6).length;o.grasp2=f.grasp;
+      const s=L.mk(1);let n=0;run(s,80,(s,x)=>{x.dy=-1;const w=worry(s);if(w)L.tap(s,w.x,w.y);if(s.out&&s.out.k==='leaf'&&!o.seen){o.seen='leaf';o.worries=s.worries;o.br=s.br;o.grasp=s.grasp}});o.out=o.seen;
+      const f=L.mk(1);run(f,50,(s,x)=>{x.dy=-1});o.fameGone=f.it.filter(i=>i.k==='f'&&i.st===6).length;o.grasp2=f.grasp;
       startMiniLoop();return o})()""")
-    kit.add(G, "above_quiet_end", r["worries"] == 6 and r["br"] == 4 and r["out"] == "leaf" and r["grasp"] == 0 and r["fameGone"] >= 3 and r["grasp2"] == 0,
+    kit.add(G, "above_quiet_end", r["worries"] == 6 and r["br"] == 4 and r["out"] == "leaf" and r["grasp"] == 0 and r["fameGone"] == 4 and r["grasp2"] == 0,
             f"after tapping six worries with the hold: worries {r['worries']}, breaths {r['br']}, outro {r['out']}, grasp {r['grasp']}; fame left by itself {r['fameGone']} of 4 with grasp {r['grasp2']}")
 
     # 8. the lantern table: one state for each boundary
@@ -97,7 +97,7 @@ async def run(kit, b, pg, G):
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};let n=0;const old=window.miniTry;window.miniTry=()=>{n++};
       const s=L.mk(0);for(let i=0;i<6;i++)L.tap(s,100,200);o.a=n;
       const f=L.mk(1);run(f,10,(s,x)=>{x.dy=-1});let g=0;for(let i=0;i<4;i++){const q=f.it.find(k=>k.k==='f'&&k.st===1);if(q){L.tap(f,q.x,q.y);g++}}o.g=[g,f.grasp];
-      const t=L.mk(2);for(let i=0;i<3;i++){const x=L.inp();x.swipe='down';L.step(t,x);L.run(t,2)}n=0;for(let i=0;i<6;i++)L.tap(t,180,300);o.m=n;
+      const t=L.mk(2);for(let i=0;i<3;i++){const x=L.inp();x.swipe='down';L.step(t,x);L.run(t,3.7)}n=0;for(let i=0;i<6;i++)L.tap(t,180,300);o.m=n;
       window.miniTry=old;startMiniLoop();return o})()""")
     kit.add(G, "above_tries", r["a"] == 2 and r["m"] == 2, f"miniTry calls after 6 wasted taps {r['a']} (want 2), after 6 duty misses {r['m']} (want 2); fame taps {r['g']}")
 
@@ -117,10 +117,10 @@ async def run(kit, b, pg, G):
       s=L.mk(1);v(s,0);run(s,8,(s,x)=>{x.dy=-1});const f=s.it.find(i=>i.k==='f'&&i.st===1);if(f)L.tap(s,f.x,f.y);v(s,400);const w=worry(s);if(w)L.tap(s,w.x,w.y);v(s,410);for(let i=0;i<30;i++){L.step(s,L.inp());if(i%5===0)v(s,420+i)}
       s.out={k:"leaf",t:1};v(s,500);
       s=L.mk(2);v(s,0);const x=L.inp();x.swipe='down';L.step(s,x);for(let i=0;i<20;i++){L.step(s,L.inp());if(i%5===0)v(s,600+i)}
-      for(let i=0;i<2;i++){const y=L.inp();y.swipe='down';L.step(s,y);L.run(s,2)}v(s,700);L.tap(s,180,300);v(s,710);L.tap(s,46,502);v(s,720);
+      for(let i=0;i<2;i++){const y=L.inp();y.swipe='down';L.step(s,y);L.run(s,3.7)}v(s,700);L.tap(s,180,300);v(s,710);L.tap(s,46,502);v(s,720);
       const p=s.D.pieces[0];L.drag(s,p.x0,p.y0,240,604,.5);v(s,730);L.drag(s,p.x0,p.y0,296,520,.5);v(s,740);L.tap(s,96,412);L.tap(s,328,416);v(s,750);
-      const k=L.mk(2);for(let i=0;i<3;i++){const y=L.inp();y.swipe='down';L.step(k,y);L.run(k,2)}
-      s.kb=true;v(s,760);k.dn=[1,1,1,1,0];k.dC=4;k.D.pieces.forEach(q=>q.fixed=true);L.tap(k,46,502);L.tap(k,96,412);for(let i=0;i<70;i++){L.step(k,L.inp());if(i%10===0)v(k,800+i*10)}
+      const k=L.mk(2);for(let i=0;i<3;i++){const y=L.inp();y.swipe='down';L.step(k,y);L.run(k,3.7)}
+      k.kb=true;v(k,760);k.dn=[1,1,1,1,0];k.dC=4;k.D.pieces.forEach(q=>q.fixed=true);L.tap(k,46,502);L.tap(k,96,412);for(let i=0;i<70;i++){L.step(k,L.inp());if(i%10===0)v(k,800+i*10)}
       o.out=k.out&&k.out.k;L.run(k,4);try{G.bloom(k,.5,900);G.bloom(k,1,950);o.n++}catch(e){o.err.push('bloom '+e.message)}
       startMiniLoop();return o})()""")
     kit.add(G, "above_draw_paths", not r["err"] and r["n"] > 30 and r["out"] == "dawn", f"{r['n']} view calls on every path (wasted, hold, rise, grasp, shrink, wrong drop, miss, request, dawn, bloom), errors {r['err']}")
@@ -143,11 +143,11 @@ async def run(kit, b, pg, G):
       /* Stage III: a pause, a swipe, then each duty with a pause and a slow drag */
       {const s=L.mk(2);let n=0;const q={};const wait=(k,sec)=>{q[k]=(q[k]||0)+.05;return q[k]>sec};
         for(;n<4000&&!s.won;n++){const x=L.inp();
-          if(s.desc||s.out){}else if(s.alt>1.001){if(wait('sw'+Math.round(s.alt),1.2)){x.swipe='down'}}
+          if(s.desc||s.out){}else if(s.alt>1.001){if(wait('init',3)&&wait('sw'+Math.round(s.alt),2.5)){x.swipe='down'}}
           else{const D=s.D;const t=[0,1,2].find(i=>!s.dn[i]);
-            if(t!==undefined){const p=D.pieces[t],sp=D.spots[t];q.k=(q.k||0);if(wait('p'+t,1.3)){const k=Math.min(1,q.k/(1.6/.05));q.k++;if(k<1)P.autoDrag(x,{x:p.x0,y:p.y0},{x:sp.x,y:sp.y},k);else{P.autoDrag(x,{x:p.x0,y:p.y0},{x:sp.x,y:sp.y},2);q.k=0}if(q.k===1){x.taps=[{x:p.x0,y:p.y0}];x.tap=x.taps[0]}}}
-            else if(!s.dn[3]){if(wait('g',1.2)){x.taps=[{x:328,y:416}];x.tap=x.taps[0]}}
-            else if(!s.dn[4]){if(!s.req){if(wait('s',1.2)){x.taps=[{x:46,y:502}];x.tap=x.taps[0]}}else if(wait('y',1.4)){x.taps=[{x:96,y:412}];x.tap=x.taps[0]}}}
+            if(t!==undefined){const p=D.pieces[t],sp=D.spots[t];q.k=(q.k||0);if(wait('p'+t,3.5)){const k=Math.min(1,q.k/(2/.05));q.k++;if(k<1)PAINT.autoDrag(x,{x:p.x0,y:p.y0},{x:sp.x,y:sp.y},k);else{PAINT.autoDrag(x,{x:p.x0,y:p.y0},{x:sp.x,y:sp.y},2);q.k=0}if(q.k===1){x.taps=[{x:p.x0,y:p.y0}];x.tap=x.taps[0]}}}
+            else if(!s.dn[3]){if(wait('g',3)){x.taps=[{x:328,y:416}];x.tap=x.taps[0]}}
+            else if(!s.dn[4]){if(!s.req){if(wait('s',3)){x.taps=[{x:46,y:502}];x.tap=x.taps[0]}}else if(wait('y',2.2)){x.taps=[{x:96,y:412}];x.tap=x.taps[0]}}}
           L.step(s,x,.05)}
         o.t3=+(n*.05).toFixed(1);o.dc=s.dC;o.miss=s.miss}
       startMiniLoop();return o})()""")

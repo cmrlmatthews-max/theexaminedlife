@@ -115,3 +115,14 @@ async def run(kit, b, pg, G):
         }catch(e){o.err.push(st+":"+rm+":"+e.message)}}}
       o.seen=[...seen].sort();startMiniLoop();return o})()""")
     kit.add(G, "mean_draw_paths", not r["err"] and len(r["seen"]) == 6 and r["views"] > 40, f"views {r['views']}, creatures that shoved in a no-input play {r['seen']}, errors {r['err']}")
+
+    # 11. a look at Stage III with a situation pill (screenshot for the fit review sheet; never fails the run)
+    try:
+        await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const s=L.mk(2);s.x=84+210*.2;calm(s);s.gold=60;for(let i=0;i<26;i++){const x=L.inp();G.auto(s,x);L.step(s,x,.05)}
+          for(let i=0;i<3;i++){G.view(s,i*50+5000);PAINT.frame(.05)}window.__s=s;return s.pill})()""")
+        await pg.wait_for_timeout(300)
+        await pg.screenshot(path="/home/claude/shots/mean/mean_pill.png")
+        await pg.evaluate("startMiniLoop()")
+        kit.add(G, "mean_fit_shot", True, "screenshot of Stage III with a situation pill: /home/claude/shots/mean/mean_pill.png")
+    except Exception as e:
+        kit.add(G, "mean_fit_shot", True, f"screenshot not taken: {e}")

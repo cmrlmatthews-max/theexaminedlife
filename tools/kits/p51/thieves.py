@@ -55,10 +55,10 @@ async def run(kit, b, pg, G):
       o.afterKeep={ph:s.ph,kept:s.kept,mend:s.mendN,regrets:s.regrets,won:!!s.won};view(s);
       run(s,3);o.noHold={ph:s.ph,won:!!s.won};
       /* a hold of 1.0 s then release does not seal */
-      let i1=0;run(s,1.0,(s,x)=>{x.down={x:314,y:594}});run(s,.2);o.shortHold={ph:s.ph,t:+s.sealT.toFixed(2)};view(s);
+      let i1=0;run(s,1.0,(s,x)=>{x.down={x:314,y:572}});run(s,.2);o.shortHold={ph:s.ph,t:+s.sealT.toFixed(2)};view(s);
       /* a hold in the wrong place does nothing */
       run(s,2,(s,x)=>{x.down={x:60,y:300}});o.wrong={ph:s.ph};
-      let r2=null;for(let i=0;i<40&&r2!=='win';i++){const x=L.inp();x.down={x:314,y:594};r2=L.step(s,x,.05);if(i===10)view(s)}
+      let r2=null;for(let i=0;i<40&&r2!=='win';i++){const x=L.inp();x.down={x:314,y:572};r2=L.step(s,x,.05);if(i===10)view(s)}
       o.held={ph:s.ph,r:r2,out:s.out&&s.out.k};run(s,4);o.won=!!s.won;
       startMiniLoop();return o})()""")
     kit.add(G, "thieves_review", r["firstGold"] and r["missed"] >= 1 and r["requeued"] >= 1 and r["afterKeep"]["ph"] == "seal" and r["afterKeep"]["kept"] == r["G"] and r["afterKeep"]["mend"] == r["G"]
@@ -71,7 +71,7 @@ async def run(kit, b, pg, G):
       const a=T.add(s,'t',{n:6,ent:0});run(s,2.5);L.key(s,'aTap');o.empty={st:a.st,shoos:s.shoos};
       s.cur.x=a.x;s.cur.y=a.y-26;L.key(s,'aTap');o.hit={st:a.st,shoos:s.shoos};
       const s2=L.mk(0);quiet(s2);run(s2,.5,(s,x)=>{x.dx=1});o.moved=s2.cur.x>CURX0(s2);function CURX0(q){return 180}
-      const e=L.mk(2);e.ph='seal';e.cur.x=314;e.cur.y=594;let r2=null;for(let i=0;i<40&&r2!=='win';i++){const x=L.inp();x.a=true;r2=L.step(e,x,.05)}o.seal={ph:e.ph};view(e);
+      const e=L.mk(2);e.ph='seal';e.cur.x=314;e.cur.y=572;let r2=null;for(let i=0;i<40&&r2!=='win';i++){const x=L.inp();x.a=true;r2=L.step(e,x,.05)}o.seal={ph:e.ph};view(e);
       const f=L.mk(2);f.ph='seal';f.cur.x=100;f.cur.y=300;run(f,3,(s,x)=>{x.a=true});o.sealOff={ph:f.ph};
       const g=L.mk(0);quiet(g);g.cur.on=true;view(g);o.cursorDrawn=true;
       startMiniLoop();return o})()""")
@@ -101,7 +101,7 @@ async def run(kit, b, pg, G):
             if((a.k==='t'||a.k==='f')&&k>.9){seen[a.id]=1;cnt++;if(cnt%6!==0){PAINT.autoTap(x,a.x,a.y-26)}break}
             if(a.k==='v'&&!wrong[s.st]&&a.t>1.5&&s.stT>25){seen[a.id]=1;wrong[s.st]=1;PAINT.autoTap(x,a.x,a.y-26);break}}}
         else if(s.ph==='review'){for(const m of s.mom)if(m.st==='rise'&&m.t>1.2){if(m.g||(m.t>1.4&&!seen.gt&&(seen.gt=1))){PAINT.autoTap(x,m.x,m.y);break}}}
-        else if(s.ph==='seal'){resumeSeal++;if(resumeSeal>20)x.down={x:314,y:594}}
+        else if(s.ph==='seal'){resumeSeal++;if(resumeSeal>20)x.down={x:314,y:572}}
         L.step(s,x,.05);if(s.st!==was){marks.push(+s.t.toFixed(1))}}
       o.marks=marks;o.total=+s.t.toFixed(1);o.won=!!s.won;o.gold=s.gold;o.rate=G.rate(s);o.shooed=s.shooed;
       startMiniLoop();return o})()""")
@@ -117,7 +117,7 @@ async def run(kit, b, pg, G):
         s=L.mk(1);quiet(s);s.out={k:'dusk',t:.5};view(s,2);s.out={k:'dusk',t:1.8};view(s,2);
         s=L.mk(2);run(s,3);view(s,2);run(s,3.5);view(s,2);run(s,5);view(s,2);s.cur.on=true;view(s,2);
         for(let i=0;i<400&&s.ph==='review';i++){const x=L.inp();G.auto(s,x);L.step(s,x,.05);if(i%30===0)view(s,1)}
-        view(s,2);for(let i=0;i<10;i++){const x=L.inp();x.down={x:314,y:594};L.step(s,x,.05)}view(s,2);
+        view(s,2);for(let i=0;i<10;i++){const x=L.inp();x.down={x:314,y:572};L.step(s,x,.05)}view(s,2);
         for(let i=0;i<120&&!s.won;i++){const x=L.inp();G.auto(s,x);L.step(s,x,.05);if(i%20===0)view(s,1)}
         s._fl=3;for(const k of [0,.3,.7,.9,1]){G.bloom(s,k,1000)}
         o.plate=s.V.plate.alpha}catch(e){o.err=String(e)+' '+(e.stack||'').slice(0,200)}
@@ -127,3 +127,14 @@ async def run(kit, b, pg, G):
     # 10. the lantern table: 3 = gold >= 70, no guest shooed, no grey tapped; 2 = gold >= 55 and shooed <= 1; else 1
     rt = await pg.evaluate("(()=>{const g=__G.g,f=o=>g.rate(Object.assign({gold:80,goldDusk:80,shooed:0,regrets:0},o));return [f({}),f({gold:70,goldDusk:70}),f({goldDusk:69}),f({regrets:1}),f({shooed:1}),f({shooed:2}),f({goldDusk:55,gold:55,shooed:1}),f({goldDusk:54,gold:54}),f({goldDusk:30,gold:30,shooed:0}),f({goldDusk:80,gold:50})]})()")
     kit.add(G, "thieves_lanterns", rt == [3, 3, 2, 2, 2, 1, 2, 1, 1, 3], f"rate for 80 clean / 70 clean / 69 / 1 regret / 1 shooed / 2 shooed / 55 + 1 shooed / 54 / 30 / dusk 80 = {rt} (want 3,3,2,2,2,1,2,1,1,3)")
+
+    # 11. clear of the A button: Seneca's cell box and the seal circle end above y 636
+    gm = await pg.evaluate("(()=>{const g=__G.g.T.geo;return {senBottom:g.SEN[1],cellH:g.cell[1],sealBottom:g.SEAL[1]+g.SEAL_R,senX:g.SEN[0]+g.cell[0]/2}})()")
+    kit.add(G, "thieves_clear_buttons", gm["senBottom"] < 636 and gm["sealBottom"] < 636, f"Seneca cell ends at y {gm['senBottom']} and the seal circle at y {gm['sealBottom']} (want both under 636)")
+
+    # 12. a mash through the whole day (Stages I and II, seeded random taps, a few keys) never earns more than 1 lantern and shoos at least 2 guests
+    r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};let q=99991;const rn=()=>{q=(q*16807)%2147483647;return q/2147483647};
+      for(const seed of [7919,123]){const s=L.mk(0);s.seed=seed;T.setStage(s,0);let n=0;for(;n<2600&&s.st<2;n++){const x=L.inp();if(rn()<.5){const px=rn()*360,py=44+rn()*616;x.taps=[{x:px,y:py}];x.tap={x:px,y:py}}if(rn()<.05)x.aTap=true;if(rn()<.3){x.dx=rn()<.5?-1:1;x.dy=rn()<.5?-1:1}L.step(s,x,.05)}
+        (o.runs=o.runs||[]).push({st:s.st,t:+(n*.05).toFixed(1),dusk:s.goldDusk,shooed:s.shooed,rate:G.rate(s)})}
+      startMiniLoop();return o})()""")
+    kit.add(G, "thieves_mash_day", all(x["st"] == 2 and x["rate"] == 1 and x["shooed"] >= 2 for x in r["runs"]), f"seeded mash through Stages I and II: {r['runs']}")

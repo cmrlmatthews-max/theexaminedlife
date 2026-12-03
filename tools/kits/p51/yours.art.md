@@ -35,4 +35,4 @@ Only 6 images are ordered: 5 must, 1 nice. No new thief image (the shared grey `
 A small lamp-lit room high in a cliff seen through its open door, a plain clay lamp burning on the sill, and below it a rough stair of storm debris (tiles, a branch, a crutch) climbing a calm teal-lit cliff in clearing weather.
 
 ## 5. Constants the lead changes when the art arrives
-`ART` (keys back, near, atl, epi, wan, plate), `R` (atlas rects, px), `COVER`, `GY` (610), `FLOOR_EDGE` (548), `STAIR` (8 step centres, from (92,590) to (236,362)), `LEDGE_Y` (336), `DOOR` (314,336), `NICHE` (287,540), `STAPLE_L` (48,104), `STAPLE_R` (310,104), `EPI` (40,610), `HAND_UP` and `HAND_DN` (hand heights above the feet), `WAN_SC`, `EPI_SC`.
+`ART` (keys back, near, atl, epi, wan, plate, and `man` = the shared thief sheet 87715277a01b7d4ee9bd9562ca9a933c.webp), `R` (atlas rects, px), `COVER`, `GY` (610), `FLOOR_EDGE` (548), `STAIR` (8 step centres, from (92,590) to (236,362)), `LEDGE_Y` (336), `DOOR` (314,336), `NICHE` (287,540), `STAPLE_L` (48,104), `STAPLE_R` (310,104), `EPI` (40,610), `HAND_UP` and `HAND_DN` (hand heights above the feet), `WAN_SC`, `EPI_SC`.

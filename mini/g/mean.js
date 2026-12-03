@@ -7,14 +7,14 @@
    Stage III: mouse and peacock, band .22; three situations move the band (0.6 s glide) and change the shoves; last stretch: both shove at once, golden bridge.
    Art handoff: tools/kits/p51/mean.art.md. Stand-ins are painted in code (fbTex, paintBack, paintPlate). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp"}; /* back, near, cr (creatures), pr (props), ar (Aristotle), plate: added when the art arrives */
+const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp",back:"7ffbcf2d622ddb96b41d413b06315d3c.webp",cr:"53530a087032d246a572315398084d19.webp",pr:"cd81de9b2eda599dd9432919778b927b.webp",ar:"9c6b4a8e8c91cb2ad39cc8fc788a274e.webp",plate:"ad6e9d5504f171617d65a7a848293408.webp"}; /* shared walk sheet; back painting (far + play in one, no near layer); creatures, props, Aristotle sheets; plate */
 /* ---- constants (design units 360 x 780) ---- */
 const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y of each layer (FRAMES-l1.md) */
-const BEAM_Y=470,BEAM_X0=64,BEAM_X1=306,BEAM_T=14; /* beam top surface y, its x range, its thickness */
+const BEAM_Y=484,BEAM_X0=20,BEAM_X1=344,BEAM_T=14; /* beam top surface y, its x range, its thickness */
 const W_X0=84,W_X1=294; /* the Wanderer's start and end x (feet on BEAM_Y) */
-const ARI=[34,470],ITEM=[332,470],ICON=[330,408]; /* Aristotle's feet, the item spot on the right pillar, the situation icon centre */
-const ROCK=[[72,590],[290,590]]; /* feet of the left and right creature (left rock faces right, right rock faces left) */
-const HORIZON=340,SUN=[290,150]; /* sea horizon y and sun glow (stand-in painting) */
+const ARI=[30,484],ITEM=[328,484],ICON=[330,408],LIFT=2; /* Aristotle's feet (on the beam's left end), the item spot (on the beam's right end), the situation icon centre, how far the item sinks into the plank */
+const ROCK=[[84,650],[290,650]]; /* feet of the left and right creature (left rock faces right, right rock faces left) */
+const HORIZON=327,SUN=[370,140]; /* sea horizon y and sun glow (stand-in painting) */
 const DIAL=[180,152,62]; /* lean dial: centre x, y, radius (upper half circle) */
 const PILL=[60,176,240,36]; /* situation pill: x, y, w, h */
 const SPEED=[4.5,4.4,4.5]; /* forward units per second over the gold, by stage */
@@ -31,11 +31,11 @@ const HALF=390,TRYT=6; /* a touch below this y leans; seconds outside in one go 
 const KIND=[["wolf","fire"],["chest","spend"],["mouse","peacock"]],ITEMS=["scroll","tablet","marker"]; /* creature pair and artifact sprite by stage */
 const GLOW=[0x9CC4FF,0xFFA040,0xE0A860,0xFFD070,0xDCD2E8,0x58C8B8]; /* creature glow colours */
 /* atlas rects [x,y,w,h] px: creatures sheet "cr" (3 x 2 cells of 256 px, centred, feet 8 px above the cell bottom), props sheet "pr" (3 x 2 cells of 192 px, centred); game size = rect / 2 */
-const cellR=(c,r,cell,gw,gh,foot)=>[c*cell+Math.round((cell-gw*2)/2),r*cell+(foot?cell-8-gh*2:Math.round((cell-gh*2)/2)),gw*2,gh*2];
-const R={wolf:cellR(0,0,256,84,66,1),chest:cellR(1,0,256,76,64,1),mouse:cellR(2,0,256,52,44,1),fire:cellR(0,1,256,66,88,1),spend:cellR(1,1,256,70,84,1),peacock:cellR(2,1,256,92,84,1),
-  scroll:cellR(0,0,192,46,30),tablet:cellR(1,0,192,54,40),marker:cellR(2,0,192,36,60),"icon-comfort":cellR(0,1,192,56,56),"icon-joke":cellR(1,1,192,56,56),"icon-teacher":cellR(2,1,192,56,56)};
+const R={wolf:[9,76,238,169],chest:[301,96,166,149],mouse:[569,100,141,145],fire:[58,313,140,188],spend:[321,339,129,162],peacock:[541,312,197,189],
+  scroll:[9,67,175,114],tablet:[202,49,172,133],marker:[437,33,85,149],"icon-comfort":[19,221,153,153],"icon-joke":[211,221,152,153],"icon-teacher":[404,221,152,153]}; /* tight rects (px) of each object on its sheet (cells: creatures 256 px, props 192 px) */
+const GS={wolf:[87,62],chest:[67,60],mouse:[43,44],fire:[63,84],spend:[64,80],peacock:[85,82],scroll:[46,30],tablet:[54,42],marker:[34,60],"icon-comfort":[56,56],"icon-joke":[56,56],"icon-teacher":[56,56]}; /* game size (w,h) in units of each object */
 const RK={scroll:"pr",tablet:"pr",marker:"pr","icon-comfort":"pr","icon-joke":"pr","icon-teacher":"pr"}; /* sheet key per name (default cr) */
-const AR=[160,224]; /* Aristotle sheet: 4 cells of 160 x 224 px in one row (stand, nod, teach, stride); drawn at scale .5 (100 units tall) */
+const AR=[160,224],AR_SC=.49,AR_AY=.96; /* Aristotle sheet: 4 cells of 160 x 224 px in one row (stand, nod, teach, stride); draw scale (figure 205 px = 100 units); feet at .96 of the cell height */
 const GOLD=0xF5C66A,LEAD=0x100B15,TEAL=0x2F7470,MARBLE=0xEDE6DA,BRONZE=0xA8743A;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,sgn=v=>v<0?-1:v>0?1:0;
 const snd=n=>{if(typeof sfx==="function")try{sfx("mn_"+n)}catch(e){}};
@@ -130,7 +130,7 @@ PAINT.game({id:"mean",who:"aristotle",land:"l2",title:"The Golden Mean",
 
   /* ---------- view ---------- */
   build(s){const V={T:{},stg:null,bst:-1,ext:[]};s.V=V;
-    V.scene=P.scene({land:"l2",layers:[{key:"back",depth:.15},{key:"near",depth:1}],fallback:{sky:["#8fd0d4","#f6dcae"]}});
+    V.scene=P.scene({land:"l2",layers:P.tex("near")?[{key:"back",depth:.15},{key:"near",depth:1}]:[{key:"back",depth:.15}],fallback:{sky:["#8fd0d4","#f6dcae"]}});
     V.lay={};for(const L of V.scene.layers){const n=L.node;if(n){n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]}V.lay[L.key]=L}
     V.grade=P.grade&&P.grade("l2");P.vignette&&P.vignette({strength:.3});V.bloom=P.bloom&&P.bloom({strength:.4});
     V.key=P.light({x:300,y:100,r:240,color:0xFFD9A0,intensity:.26,flicker:.15});
@@ -173,7 +173,7 @@ PAINT.game({id:"mean",who:"aristotle",land:"l2",title:"The Golden Mean",
   release(){}});
 
 /* ---------- view helpers ---------- */
-function thinker(V){const art=!!P.tex("ar");const h=P.frames({tex:"ar",cols:4,rows:1,count:4,fps:5,anchor:[.5,.99],clips:{idle:[0,0],nod:[1,1],teach:[2,2],stride:[3,3]},style:{kind:"thinker",height:100,palette:{cloak:"#E9E0CE",skin:"#E3CDB4",trim:"#7A5A34"}}},{x:ARI[0],y:ARI[1],scale:art?.5:1,parent:P.world});h.face(1);return h}
+function thinker(V){const art=!!P.tex("ar");const h=P.frames({tex:"ar",cols:4,rows:1,count:4,fps:5,anchor:[.5,AR_AY],clips:{idle:[0,0],nod:[1,1],teach:[2,2],stride:[3,3]},style:{kind:"thinker",height:100,palette:{cloak:"#E9E0CE",skin:"#E3CDB4",trim:"#7A5A34"}}},{x:ARI[0],y:ARI[1],scale:art?AR_SC:1,parent:P.world});h.face(1);return h}
 const scrP=(x,y)=>({x,y}); /* fixed camera: world units = screen units */
 function fxEvent(s,V,e){if(!P.burst)return;const k=e[0];
   if(k==="lean"){P.pulse(DIAL[0]+DIAL[2]*.9*Math.sin(s.lean*Math.PI/2),DIAL[1]-DIAL[2]*.9*Math.cos(s.lean*Math.PI/2),{color:GOLD,r:16,dur:.3});P.burst(s.x,BEAM_Y-40,{preset:"dust",n:4,color:0xE8DCC0})}
@@ -208,7 +208,7 @@ function creaturesView(s,V,rm){const O=V.o,gu=V.gust;gu.clear();
     L.set({x:base[0]+ox,y:base[1]-34,intensity:gl*al,r:54})}}
 /* the item on the far pillar: waits, rises and flies to the Wanderer in the outro; the icon of the situation glows beside it */
 function itemView(s,V,rm){const O=V.o,it=O.item,ic=O.icon,a=V.ari,w=s.x;
-  it.visible=true;let x=ITEM[0],y=ITEM[1]-(s.st===2?14:14),al=1,gi=.35;
+  it.visible=true;let x=ITEM[0],y=ITEM[1]-LIFT,al=1,gi=.35;
   if(s.out){const o=s.out.t,f=eio(cl((o-.2)/1.1,0,1));x=lerp(ITEM[0],w+22,f);y=lerp(y,BEAM_Y-56,f)-(rm?0:26*Math.sin(Math.PI*f));gi=.7;if(o>1.7&&s.st<2)al=cl(1-(o-1.7)/.5,0,1)}
   if(s.st===2&&s.bridge>0&&!s.out)al=.0; /* the marker stays hidden until the end of the bridge walk */
   if(s.st===2&&s.out)al=1;
@@ -226,9 +226,9 @@ function bridgeDraw(g,s,b,full){const x0=W_X0-20,x1=lerp(x0,W_X1+36,Math.min(1,f
   g.roundRect(x0,BEAM_Y-4,xe-x0,h+4,8).fill({color:0xFFD98A,alpha:.22+.2*b});g.roundRect(x0,BEAM_Y-1,xe-x0,h-2,6).fill({color:0xFFE9B0,alpha:.55+.25*b});g.rect(x0,BEAM_Y-1,xe-x0,3).fill({color:0xFFF8E0,alpha:.8})}
 function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.bst=s.st;const C=V.stg=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;P.world.addChild(C);
   for(const x of V.ext)try{x.destroy()}catch(e){}V.ext=[];const O=V.o={};
-  O.cr=[0,1].map(i=>{const n=KIND[s.st][i],r=R[n],sp=P.sprite(tex(V,n),{x:ROCK[i][0],y:ROCK[i][1],ax:.5,ay:1,w:r[2]/2,h:r[3]/2,parent:P.world,z:20});sp.bsx=sp.scale.x;sp.bsy=sp.scale.y;V.ext.push(sp);return sp});
+  O.cr=[0,1].map(i=>{const n=KIND[s.st][i],r=R[n],sp=P.sprite(tex(V,n),{x:ROCK[i][0],y:ROCK[i][1],ax:.5,ay:1,w:GS[n][0],h:GS[n][1],parent:P.world,z:20});sp.bsx=sp.scale.x;sp.bsy=sp.scale.y;V.ext.push(sp);return sp});
   O.cl=[0,1].map(i=>{const l=P.light({r:54,color:GLOW[s.st*2+i],intensity:0});V.ext.push(l);return l});
-  const ir=R[ITEMS[s.st]];O.item=P.sprite(tex(V,ITEMS[s.st]),{x:ITEM[0],y:ITEM[1]-14,ax:.5,ay:1,w:ir[2]/2,h:ir[3]/2,parent:P.world,z:40});V.ext.push(O.item);O.il=P.light({r:40,color:GOLD,intensity:0});V.ext.push(O.il);
+  const ir=GS[ITEMS[s.st]];O.item=P.sprite(tex(V,ITEMS[s.st]),{x:ITEM[0],y:ITEM[1]-LIFT,ax:.5,ay:1,w:ir[0],h:ir[1],parent:P.world,z:40});V.ext.push(O.item);O.il=P.light({r:40,color:GOLD,intensity:0});V.ext.push(O.il);
   if(s.st===2){O.ics=["icon-comfort","icon-joke","icon-teacher"];O.icTex=O.ics.map(n=>tex(V,n));O.icon=P.sprite(O.icTex[0],{x:ICON[0],y:ICON[1],w:56,h:56,parent:P.world,z:41,alpha:0});O.icon.texKey="";V.ext.push(O.icon);O.cl2=P.light({r:50,color:GOLD,intensity:0});V.ext.push(O.cl2)}
   else{O.icon=null;O.cl2={set(){}}}}
 function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r?P.frameTex(RK[n]||"cr",r):null;if(!T)T=fbTex(n);return V.T[n]=T}
@@ -280,9 +280,9 @@ function paintBack(c,w,h){const lg=(y0,y1,a,b)=>{const g=c.createLinearGradient(
   c.strokeStyle="rgba(255,255,255,.12)";c.lineWidth=2;for(let i=0;i<14;i++){const y=HORIZON+16+i*i*2.2;c.beginPath();c.moveTo(20+(i*53)%90,y);c.lineTo(80+(i*53)%90+i*4,y);c.stroke()}
   const pil=(x0,x1)=>{g=c.createLinearGradient(x0,0,x1,0);g.addColorStop(0,"#f4eee2");g.addColorStop(.6,"#d8cfbc");g.addColorStop(1,"#8aa0a4");c.fillStyle=g;c.fillRect(x0,BEAM_Y,x1-x0,230);c.fillStyle="rgba(120,130,130,.25)";for(let x=x0+10;x<x1-4;x+=18)c.fillRect(x,BEAM_Y+8,3,220);c.fillStyle="#fbf6ea";c.fillRect(x0-2,BEAM_Y-3,x1-x0+4,8);
     c.fillStyle="rgba(255,255,255,.55)";c.fillRect(x0-6,690,x1-x0+12,12)};
-  pil(-30,70);pil(304,w+30);
-  const rock=(x0,x1)=>{g=c.createLinearGradient(0,590,0,660);g.addColorStop(0,"#9c9a96");g.addColorStop(1,"#4a5058");c.fillStyle=g;c.beginPath();c.moveTo(x0,590);c.lineTo(x1,590);c.lineTo(x1+14,650);c.lineTo(x0-14,650);c.fill();c.fillStyle="rgba(255,255,255,.5)";c.fillRect(x0-18,640,x1-x0+36,10)};
-  rock(18,124);rock(236,342);
+  pil(-30,22);pil(342,w+30);
+  const rock=(x0,x1)=>{g=c.createLinearGradient(0,646,0,716);g.addColorStop(0,"#9c9a96");g.addColorStop(1,"#4a5058");c.fillStyle=g;c.beginPath();c.moveTo(x0,646);c.lineTo(x1,646);c.lineTo(x1+14,706);c.lineTo(x0-14,706);c.fill();c.fillStyle="rgba(255,255,255,.5)";c.fillRect(x0-18,696,x1-x0+36,10)};
+  rock(0,126);rock(250,360);
   g=c.createLinearGradient(0,BEAM_Y,0,BEAM_Y+BEAM_T);g.addColorStop(0,"#7a5430");g.addColorStop(1,"#3e2814");c.fillStyle=g;c.fillRect(BEAM_X0,BEAM_Y,BEAM_X1-BEAM_X0,BEAM_T);c.fillStyle="rgba(255,226,170,.4)";c.fillRect(BEAM_X0,BEAM_Y,BEAM_X1-BEAM_X0,2)}
 function paintPlate(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#5a7aa0");g.addColorStop(.42,"#f0a860");g.addColorStop(.5,"#d8884a");g.addColorStop(1,"#1c3a48");c.fillStyle=g;c.fillRect(0,0,w,h);
   c.fillStyle="#6a4a5a";c.fillRect(0,h*.52,w*.2,h*.48);c.fillRect(w*.8,h*.52,w*.2,h*.48);c.fillStyle="#f5c66a";c.fillRect(w*.18,h*.52,w*.64,5);c.fillStyle="#2a1a2a";c.fillRect(w*.4,h*.52-14,4,14);c.fillRect(w*.52,h*.52-16,4,16)}

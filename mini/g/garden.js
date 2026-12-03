@@ -7,7 +7,7 @@
    Mash guard: a dish dropped off a guest, or one the guest does not want, returns to the stream; calm comes only from a right serve.
    Art handoff: tools/kits/p51/garden.art.md. Stand-ins are painted in code (fbTex, paintBack). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* keys when the art arrives: back (9:16), props (sheet P), mo (sheet M), epi (sheet E), ppl (sheet G), plate */
+const ART={back:"016bb633e38484d354d20ac2bc327678.webp",props:"cf63465c4005ffe4dc81dd7c25938593.png",mo:"31a5ca4150c2a00bdae8b45d59427201.png",epi:"236846e6c43b65d9c72aad2a83b360cf.png",ppl:"592164b794e94a228663ff83593e23de.png",plate:"98addac4fc8e27424c4e9a922da3c9e8.webp"}; /* back (9:16), props (sheet P), mo (sheet M), epi (sheet E), ppl (sheet G), plate */
 /* ---- constants (design units 360 x 780; atlas rects R = [sheet,x,y,w,h] in px, game size = w/2 x h/2) ---- */
 const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y */
 const CAM=[180,390]; /* fixed camera */
@@ -18,24 +18,25 @@ const BUB_Y=343,HEAD_Y=[372,380]; /* bubble centre y; head top y of Epicurus and
 const STR_Y=572,STR_V=38,STR_X0=-40,STR_X1=404,SPAWN=1.7,POOL=12; /* stream: raft centre y, speed (units/s), start x, end x, seconds between dishes, pool size */
 const DISH_C=-28,HIT=[30,40]; /* dish centre above the raft centre; pick box half width and half height (around the dish centre) */
 const LIFT=30; /* a held thing is drawn this far above the finger */
-const GATE=[180,270]; /* gate feet (centre x, y) */
-const FW=[[138,312],[222,312]]; /* where the two friends wait (feet) */
+const GATE=[180,336]; /* gate feet (centre x, y) */
+const FW=[[128,376],[232,376]]; /* where the two friends wait (feet) */
 const FR_H=46; /* friend centre is this far above its feet */
 const LAN=[[58,105],[138,105],[222,105],[302,105]],LAN_ZONE=[58,175,36]; /* lanterns (centre), and the drop zone (y from, y to, half width) */
 const JOIN=[180,285]; /* where the four lanterns join over the table */
 const MOTH_Y=350; /* a moth hovers over its guest at this y */
 const RING=[180,640,24]; /* calm ring: centre x, y, radius */
-const BANK=[536,606]; /* painted stream band y from, to (stand-in) */
+const BANK=[531,606]; /* painted stream band y from, to (stand-in) */
 const SAT=[11,22,16]; /* seconds a guest is content after a right serve, by stage */
 const WANT_MORE=1.4,CLOUD_T=10,CLOUD_DR=1.2,PLEASANT_CAP=15; /* grand dish: seconds until he wants more, cloud time, cloud drain per second; pleasant cap seconds */
 const FR0=10,FR_GAP=30,PAIR=.12,ALONE_T=4; /* Stage II: first friend arrives, gap after the first sits, calm per second per seated pair, seconds alone before lonely */
 const MC=[10,38,64,88],MOTH0=9,MOTH_GAP=9; /* Stage III: calm needed before each moth, first moth time, gap after a cure */
 const THUMB=660,TRYS=3; /* taps below this y are the thumb zone; miniTry after this many mistakes */
 const EPI_SC=.5,PPL_SC=.5; /* sheet cell px -> units (cells 176x216 and 160x200 px) */
-const R={bread:["props",12,12,88,88],water:["props",124,12,88,88],figs:["props",236,12,88,88],olives:["props",348,12,88,88],honey:["props",460,12,88,88],fish:["props",572,12,88,88],
-  grapes:["props",684,12,88,88],pie:["props",796,12,88,88],goblet:["props",908,12,88,88],tower:["props",1020,12,88,88],raft:["props",0,128,160,60],"gate-open":["props",176,128,176,208],
-  "gate-shut":["props",368,128,176,208],table:["props",0,352,760,136],moth0:["mo",0,0,96,96],moth1:["mo",112,0,96,96],moth2:["mo",224,0,96,96],moth3:["mo",336,0,96,96],
-  lan0:["mo",0,128,112,144],lan1:["mo",128,128,112,144],lan2:["mo",256,128,112,144],lan3:["mo",384,128,112,144],cloud0:["mo",0,288,176,104],cloud1:["mo",192,288,176,104]};
+const R={bread:["props",12,38,88,66],water:["props",147,16,73,88],figs:["props",268,24,88,80],olives:["props",396,43,88,61],honey:["props",524,28,88,76],fish:["props",652,58,88,46],
+  grapes:["props",781,16,85,88],pie:["props",908,19,88,85],goblet:["props",1053,16,53,88],tower:["props",1171,16,74,88],raft:["props",8,284,160,52],"gate-open":["props",192,171,176,165],
+  "gate-shut":["props",388,128,168,208],table:["props",143,352,474,136],moth0:["mo",16,40,96,64],moth1:["mo",144,40,96,64],moth2:["mo",272,40,96,64],moth3:["mo",400,40,96,64],
+  lan0:["mo",31,132,66,144],lan1:["mo",159,132,66,144],lan2:["mo",287,132,66,144],lan3:["mo",415,132,66,144],cloud0:["mo",41,300,174,104],cloud1:["mo",296,321,176,83]}; /* rects of the packed sheets (px); game size = w/2 x h/2 */
+const GATE_K=1.15,FRIEND_K=1.15; /* the gates are drawn this much larger than rect/2; standing friends are drawn this much larger than seated figures */
 const GOLD=0xF5C66A,LEAD=0x100B15,GREY=0x9A9CB0,TEAL=0x2F7470;
 const DN=["bread","water","figs","olives","honey","fish","grapes","pie","goblet","tower"];
 const DI={bread:["s","f"],water:["s","d"],figs:["s","f"],olives:["s","f"],honey:["p","f"],fish:["p","f"],grapes:["p","f"],pie:["g","f"],goblet:["g","d"],tower:["g","f"]}; /* class (simple, pleasant, grand), kind (food, drink) */
@@ -241,6 +242,8 @@ PAINT.game({id:"garden",who:"epicurus",land:"l2",title:"The Garden Table",
 /* atlas sprite (game size = rect / 2) or a code-painted stand-in */
 function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r?P.frameTex(r[0],r.slice(1)):null;if(!T)T=fbTex(n);return V.T[n]=T}
 function spr(V,n,o){const r=R[n]||["",0,0,80,80],q=P.sprite(tex(V,n),{x:o.x,y:o.y,ax:o.ax,ay:o.ay,w:o.w||r[3]/2,h:o.h||r[4]/2,parent:o.parent,z:o.z,alpha:o.alpha,tint:o.tint});return q}
+/* size a sprite to its rect (game size = rect / 2) times k, keeping the art aspect */
+function fit(q,n,k){const r=R[n];q.width=r[3]/2*k;q.height=r[4]/2*k}
 function killOld(V){if(V.old){V.old.destroy({children:true});V.old=null}for(const h of V.oh||[])try{h.destroy()}catch(e){}V.oh=[]}
 const PAL=[{cloak:"#4F8E88",skin:"#E0C3A4",trim:"#2F5E5A"},{cloak:"#C79A4B",skin:"#D9B896",trim:"#8A6422"},{cloak:"#7A4A6C",skin:"#E3CDB4",trim:"#4F2A47"},{cloak:"#E9DEC4",skin:"#D6B48E",trim:"#B7A67C"}];
 const FPAL=[{cloak:"#C97B6A",skin:"#E3C3A4",trim:"#8A4A3E"},{cloak:"#6C86B0",skin:"#D9B896",trim:"#3F5478"}];
@@ -251,21 +254,21 @@ function mkView(V,p){let h;const hs=V.hs;
 function setPose(h,n,art){if(h.kind==="frames")h.play(n);else h.play(n==="wave"||n==="cup"?"reach":"idle")}
 function buildStage(s,V){if(V.old)killOld(V);V.old=V.stg;V.oh=V.hs;V.hs=[];V.pv={};V.fv={};V.bst=s.st;
   const C=V.stg=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;V.root.addChild(C);
-  V.gO=spr(V,"gate-open",{x:GATE[0],y:GATE[1],ax:.5,ay:1,parent:C,z:0});V.gS=spr(V,"gate-shut",{x:GATE[0],y:GATE[1],ax:.5,ay:1,parent:C,z:0,alpha:0});
+  V.gO=spr(V,"gate-open",{x:GATE[0],y:GATE[1],ax:.5,ay:1,parent:C,z:0,w:R["gate-open"][3]/2*GATE_K,h:R["gate-open"][4]/2*GATE_K});V.gS=spr(V,"gate-shut",{x:GATE[0],y:GATE[1],ax:.5,ay:1,parent:C,z:0,alpha:0,w:R["gate-shut"][3]/2*GATE_K,h:R["gate-shut"][4]/2*GATE_K});
   V.lan=[0,1,2,3].map(i=>spr(V,"lan"+s.lo[i],{x:LAN[i][0],y:LAN[i][1],parent:C,z:1,alpha:s.st===2?1:0}));
   V.tab=null}
 function viewDishes(s,V,t,rm){let n=0;const ds=s.dishes;
-  for(let i=0;i<ds.length&&n<POOL;i++){const d=ds[i];if(d.held)continue;const q=V.pool[n++];q.c.visible=true;if(q.n!==d.n){q.n=d.n;q.d.texture=tex(V,d.n)}
+  for(let i=0;i<ds.length&&n<POOL;i++){const d=ds[i];if(d.held)continue;const q=V.pool[n++];q.c.visible=true;if(q.n!==d.n){q.n=d.n;q.d.texture=tex(V,d.n);fit(q.d,d.n,1)}
     const bob=rm?0:Math.sin(t/600+d.x*.04)*1.6;q.c.position.set(d.x,STR_Y+bob);q.d.alpha=1;q.c.alpha=cl((d.x-STR_X0)/30,0,1)*cl((STR_X1-d.x)/30,0,1);q.c.scale.set(1)}
   for(let i=n;i<POOL;i++)V.pool[i].c.visible=false;
-  const h=s.hold,hd=V.held;if(h&&h.k==="dish"){const d=h.o;if(hd._n!==d.n){hd._n=d.n;hd.texture=tex(V,d.n)}hd.alpha=1;hd.position.set(h.x,h.y);hd.width=50;hd.height=50}else hd.alpha=0}
+  const h=s.hold,hd=V.held;if(h&&h.k==="dish"){const d=h.o;if(hd._n!==d.n){hd._n=d.n;hd.texture=tex(V,d.n)}fit(hd,d.n,1.15);hd.alpha=1;hd.position.set(h.x,h.y+R[d.n][4]/4*0)}else hd.alpha=0}
 function viewPeople(s,V,t,rm){const gb=V.gb;gb.clear();let ci=0;
   for(const p of s.pp){const fr=p.kind==="friend";let h=fr?(p.f&&V.fv[p.f.id]):(V.pv[p.id]||(V.pv[p.id]=mkView(V,p)));
     const x=SEATX[p.slot],ep=p.kind==="epi";let pose="idle";if(p.wave>0)pose="wave";else if(p.cheer>0&&ep||s.out&&ep)pose="cup";else if(p.eat>0)pose="eat";
     const bad=(p.cloudT>0&&!V.bloomOn)||p.fear>=0||p.lonely;
     if(h){if(!fr){setPose(h,pose);h.c.position.set(x,SEAT_Y+(rm?0:p.eat>0?Math.sin(p.eat*9)*1.2:0))}h.set({tint:bad?0xB4B8CC:p.smile>0||V.bloomOn?0xFFEBCF:0xFFFFFF})}
     const top=ep?HEAD_Y[0]:HEAD_Y[1];
-    if(p.cloudT>0&&!V.bloomOn&&ci<5){const c=V.clouds[ci++];c.position.set(x,top-14+(rm?0:Math.sin(t/500+p.slot)*2));c.alpha=Math.min(1,p.cloudT/2)*.9;c.width=70;c.height=42}
+    if(p.cloudT>0&&!V.bloomOn&&ci<5){const c=V.clouds[ci++];c.position.set(x,top-14+(rm?0:Math.sin(t/500+p.slot)*2));c.alpha=Math.min(1,p.cloudT/2)*.9;c.width=70;c.height=70*c.texture.height/c.texture.width}
     if(p.lonely)bubble(gb,x,ep?BUB_Y-6:BUB_Y,2,t,rm);else if(p.want&&p.fear<0&&!s.out)bubble(gb,x,ep?BUB_Y-6:BUB_Y,p.want==="d"?1:0,t,rm);
     if(p.smile>0&&!rm&&p.kind!=="epi"){gb.circle(x,top-10,3).fill({color:GOLD,alpha:Math.min(1,p.smile)*.7})}}
   for(let i=ci;i<5;i++)V.clouds[i].alpha=0;
@@ -275,7 +278,7 @@ function viewPeople(s,V,t,rm){const gb=V.gb;gb.clear();let ci=0;
     else if(f.st==="held"){x=s.hold?s.hold.x:f.x;y=(s.hold?s.hold.y:f.y)+FR_H}
     else if(f.st==="seat"){const p=f.p,k=1-p.sitT/.45;x=lerp(f.x,SEATX[f.slot],eio(k));y=lerp(f.y,SEAT_Y,eio(k))-(rm?0:22*Math.sin(Math.PI*k))}
     h.c.position.set(x,y);h.c.alpha=a;h.c.zIndex=f.st==="seat"?f.slot+1:30;if(f.st==="seat"&&f.p.sitT<=0){setPose(h,"seat");h.c.zIndex=f.slot+1}else if(h.kind==="frames")h.play("idle");
-    if(f.st==="held"){h.c.scale.set((P.tex("ppl")?PPL_SC:1)*1.06)}else h.c.scale.set(P.tex("ppl")?PPL_SC:1)}}
+    const fk=(P.tex("ppl")?PPL_SC:1)*(f.st==="seat"&&f.p.sitT<=0?1:FRIEND_K);h.c.scale.set(f.st==="held"?fk*1.06:fk)}}
 function viewGate(s,V,t,rm){const sh=V.bloomOn?0:s.gateK;V.gS.alpha=sh;V.gO.alpha=1-sh}
 function viewMoths(s,V,t,rm){const g=V.gx;g.clear();const cur=V.cursor;cur.clear();
   if(s.st===2){const jk=eio(s.joinK);
@@ -284,7 +287,7 @@ function viewMoths(s,V,t,rm){const g=V.gx;g.clear();const cur=V.cursor;cur.clear
       V.ll[i].set({x:lx,y:ly,intensity:(.62*lit)*(1-.4*jk),r:70+60*jk})}
     V.jl.set({intensity:.9*jk,r:150+90*s.joinK});
     for(let k=0;k<4;k++){const mo=V.moths[k],m=s.moth;if(m&&m.k===k){let x=m.x,y=m.y;if(m.st==="held"&&s.hold){x=s.hold.x;y=s.hold.y}
-        const fl=rm?1:.78+.22*Math.sin(t/55+k);mo.position.set(x,y+(rm||m.st==="held"?0:Math.sin(t/260)*3));mo.alpha=m.st==="fly"?Math.max(0,1-m.t/.75):1;mo.width=48*fl;mo.height=48;
+        const fl=rm?1:.78+.22*Math.sin(t/55+k);mo.position.set(x,y+(rm||m.st==="held"?0:Math.sin(t/260)*3));mo.alpha=m.st==="fly"?Math.max(0,1-m.t/.75):1;mo.width=48*fl;mo.height=32;
         drawMark(g,k,x,y+1,8,0x2A1E3A,.9);V.ml[k].set({x,y,intensity:m.st==="fly"?.9*(1-m.t/.75):.5,r:m.st==="held"?44:34})}
       else{mo.alpha=0;V.ml[k].set({intensity:0})}}}
   else{for(let k=0;k<4;k++){V.moths[k].alpha=0;V.ml[k].set({intensity:0})}for(let i=0;i<4;i++){V.ll[i].set({intensity:0});V.lan[i].alpha=0}V.jl.set({intensity:0})}
@@ -300,7 +303,7 @@ const top=p=>p.kind==="epi"?HEAD_Y[0]:HEAD_Y[1];
 /* each stage's artifact shows in its outro: bread and a cup rise over the table; the gate shuts in a glow; a tablet rises out of the joined light */
 function viewOut(s,V,t,rm){const o=s.out,ob=V.ob,ow=V.ow;let a=0;
   if(o&&o.k==="bread"){const k=eio(Math.min(1,o.t/1.5));a=Math.min(1,o.t/.4)*(o.t>1.7?Math.max(0,1-(o.t-1.7)/.3):1);const y=lerp(410,320,rm?1:k),sc=1+.5*k;
-    ob.position.set(lerp(150,156,k),y);ow.position.set(lerp(210,204,k),y);ob.width=ob.height=ow.width=ow.height=44*sc}
+    ob.position.set(lerp(150,156,k),y);ow.position.set(lerp(210,204,k),y);fit(ob,"bread",sc);fit(ow,"water",sc)}
   ob.alpha=ow.alpha=a;V.gl.set({intensity:o&&o.k==="gate"?.8*Math.sin(Math.PI*cl((o.t-.4)/1.8,0,1)):0});
   if(o&&o.k==="tab"&&s.st===2){const k=eio(Math.min(1,(o.t-.2)/1.6)),g=V.gx,x=JOIN[0],y=lerp(JOIN[1]+30,JOIN[1]-8,rm?1:k);g.roundRect(x-21,y-27,42,54,6).fill({color:0xD8CBB0,alpha:k}).stroke({width:2.5,color:LEAD,alpha:k});
     for(let i=0;i<4;i++)drawMark(g,i,x,y-19+i*13,4.6,KC[i],k)}}
@@ -337,7 +340,7 @@ function fxEvent(V,e,rm){if(!P.burst)return;const x=e[1],y=e[2];
   else if(e[0]==="cure"){P.pulse(x,y,{color:KC[e[3]],r:70,dur:.8});P.burst(x,y,{preset:"sparks",n:16,color:KC[e[3]]})}}
 /* bloom 3 s: clouds gone, the lanterns one light over the table, cups raised, fireflies rise, the two friends wave at the open gate. 2 lanterns add shafts, 3 add motes. */
 function bloomView(s,V,k){const fl=s._fl||1,rm=P.rm||!!s.rm,t=k*3;
-  if(!V.bl){V.bl={cups:s.pp.map((p,i)=>spr(V,"water",{x:0,y:0,parent:V.top,z:55,w:30,h:30,alpha:0})),fr:[0,1].map(i=>P.frames({tex:"ppl",cols:4,rows:2,count:8,fps:6,anchor:[.5,.99],clips:{idle:[4+i*2,4+i*2]},style:{kind:"thinker",height:92,palette:FPAL[i]}},{x:FW[i][0],y:FW[i][1],scale:P.tex("ppl")?PPL_SC:1,parent:V.stg}))};
+  if(!V.bl){V.bl={cups:s.pp.map((p,i)=>spr(V,"water",{x:0,y:0,parent:V.top,z:55,w:26,h:32,alpha:0})),fr:[0,1].map(i=>P.frames({tex:"ppl",cols:4,rows:2,count:8,fps:6,anchor:[.5,.99],clips:{idle:[4+i*2,4+i*2]},style:{kind:"thinker",height:92,palette:FPAL[i]}},{x:FW[i][0],y:FW[i][1],scale:(P.tex("ppl")?PPL_SC:1)*FRIEND_K,parent:V.stg}))};
     for(const h of V.bl.fr)V.hs.push(h);
     if(!rm&&P.particles)V.bl.ff=P.particles("fireflies",{x:20,y:200,w:320,h:420,parent:P.fx,rate:7});
     if(fl>=2&&P.shafts)V.bl.sh=P.shafts({x:250,y:-120,angle:16,count:5,length:900,width:80,color:GOLD,alpha:0});

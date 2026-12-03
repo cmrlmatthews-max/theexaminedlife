@@ -126,3 +126,4 @@ async def run(kit, b, pg, G):
         s.occ[1].cloudT=5;s.occ[3].lonely=true;s.occ[4].want='d';D(s,'states')}
       startMiniLoop();return errs})()""")
     kit.add(G, "garden_paths_view", not r, f"view errors: {r}")
+

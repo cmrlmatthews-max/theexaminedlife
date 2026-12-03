@@ -44,3 +44,9 @@ A broad golden bridge between two sea cliffs at sunset, two small figures walkin
 
 ## 5. Constants the lead changes when the art arrives
 `ART` (back, near, creatures `cr`, props `pr`, aristotle `ar`, plate), `R` (atlas rects: creatures and props), `AR` (Aristotle cell rects), `BEAM_Y` (470), `BEAM_X0/X1` (64, 306), `W_X0/W_X1` (Wanderer start/end x: 84, 294), `ARI` (34, 470), `ITEM` (332, 470), `ICON` (330, 408), `LROCK/RROCK` (72/290, 590), `HORIZON` (340), `COVER`.
+
+## 6. Fitted (final, December 2)
+Files in `a/` (5 new, 0.39 MB; the Wanderer walk sheet is shared): back `7ffbcf2d...`, creatures `53530a08...`, props `cd81de9b...`, Aristotle `9c6b4a8e...`, plate `ad6e9d55...` (sheets re-saved as lossless-alpha WebP). No near layer was painted: the game builds it only if `ART.near` exists.
+Layout as painted (these replace the numbers above where they differ): beam top surface y 483 (`BEAM_Y` 484), beam visible x 20 to 344, pillar caps flush at both ends and mostly off-screen; rock tops y about 646 (left x 0-126, right x 250-360), creatures stand at (84, 650) and (290, 650); horizon y 327; sun glow at the right edge (about y 140); Aristotle stands on the beam's left end at (30, 484); the item rests on the beam's right end at (328, 484); the icon stays at (330, 408); the Wanderer walks from x 84 to x 294.
+Sprites: the rects `R` are the tight boxes of each object on its sheet; game sizes are in `GS` (wolf 87x62, chest 67x60, mouse 43x44, fire 63x84, spendthrift 64x80, peacock 85x82, scroll 46x30, tablet 54x42, marker 34x60, icons 56x56). Aristotle: 4 cells 160 x 224 px, scale .49, anchor (.5,.96); his himation is teal.
+Weak: the left creature stands partly behind the ghost pad ring (rock top y 646 sits at the pad's top edge); the teacher medallion has no question mark; the Wanderer's hood and the painted plate figures differ a little in style.

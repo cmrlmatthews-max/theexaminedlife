@@ -21,8 +21,8 @@ const TG=[180,572]; /* where arrivals reach the heap (feet) */
 const HG=[180,535,96,200],HG_AY=.98; /* hourglass: feet x, y, sprite w, h; anchor y */
 const CRACK_F=[[.62,.2],[.55,.33],[.66,.45],[.5,.58],[.58,.72],[.46,.84]]; /* crack path in fractions of the hourglass sprite */
 const LAMP=[34,490]; /* lamp bowl */
-const SEN=[292,654],SEN_SC=.5,SEN_CELL=[240,220]; /* Seneca + desk sprite: feet x, y; scale; cell px */
-const SEAL=[314,594],SEAL_R=54; /* the wax on the desk: centre, touch radius */
+const SEN=[292,632],SEN_SC=.5,SEN_CELL=[240,220]; /* Seneca + desk sprite: feet x, y; scale; cell px */
+const SEAL=[314,572],SEAL_R=48; /* the wax on the desk: centre, touch radius */
 const R={imp:[0,0,128,128],moth:[128,0,128,128],glutton:[256,0,128,128],sloth:[384,0,128,128],mask:[512,0,56,56],ring:[576,0,72,72],bundle:[656,0,120,84],wax:[784,0,112,80],
   book:[0,136,112,160],letter:[112,136,112,160],friend:[224,136,112,160],lyre:[336,136,112,160],carrier:[448,136,112,160],busy0:[560,136,112,160],busy1:[672,136,112,160],
   hg:[0,304,192,400],hgc:[200,304,192,400]};
@@ -146,8 +146,8 @@ PAINT.game({id:"thieves",who:"seneca",land:"l2",title:"Time Thieves",
   lines:[null,"Careful. Flatterers wear friendly faces. Look for the mask.","Evening. Let’s look back over the day, the way I do every night."],
   win:"Look how long that day was. It was never too short. It only needed guarding.",
   walk:["Keep the hourglass. Watch it on your worst days.","Take the letters. I wrote to my friend Lucilius about exactly this.","Take the ring. I sealed many orders with it. The best seal was on a day well spent."],
-  fl:["You saw the day through to its seal.","You guarded most of the day, and kept what mattered.","Every good hour let in, every thief shown out."],
-  flNext:["Shoo more thieves, and let the guests through.","Greet every guest, and never mistake one for a thief."],
+  fl:["You saw the day through to its seal.","You guarded most of the day, and kept what mattered.","Every guest welcomed, and only the good hours kept."],
+  flNext:["Shoo more thieves, and let the guests through.","Shoo more thieves, let every guest through, and keep only the gold moments."],
   art:ART,
   init(s){Object.assign(s,{shooed:0,shoos:0,regrets:0,missed:0,gold:0,plain:100,stolen:0,log:[],seed:7919,fx:[],hv:0,nid:0,goldDusk:null,cur:{x:CUR0[0],y:CUR0[1],on:false}});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
@@ -167,7 +167,7 @@ PAINT.game({id:"thieves",who:"seneca",land:"l2",title:"Time Thieves",
     else if(s.ph==="review"){for(const m of s.mom)if(m.st==="rise"&&m.t>.7&&(m.g||s.autoGreys)){P.autoTap(inp,m.x,m.y);return}}
     else if(s.ph==="seal")inp.down={x:SEAL[0],y:SEAL[1]}},
   /* test hooks (the kit): add an actor of kind k with fields o; place it */
-  T:{add(s,k,o){const a=mkAct(s,k);Object.assign(a,o||{});place(a);s.act.push(a);return a},setStage,press},
+  T:{geo:{SEN,SEAL,SEAL_R,cell:[SEN_CELL[0]*SEN_SC,SEN_CELL[1]*SEN_SC]},add(s,k,o){const a=mkAct(s,k);Object.assign(a,o||{});place(a);s.act.push(a);return a},setStage,press},
 
   /* ---------- view ---------- */
   build(s){const V={T:{},pool:[],mp:[],hv:-1,mv:-1,cr:-1};s.V=V;

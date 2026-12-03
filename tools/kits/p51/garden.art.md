@@ -46,3 +46,7 @@ Row 3:
 
 ## 6. Layout keys (design units)
 Seats x 52, 116, 180, 244, 308; lap cut y 466; table top y 440, table sprite y 438 to 506; stream band y 540-606, raft centre y 572; gate feet (180,270), friends wait at (138,312) and (222,312); lanterns at (58,105), (138,105), (222,105), (302,105); bubbles and moths above the heads at y about 345; calm ring at (180,640).
+
+## 7. Fitted (final)
+Files in `a/` (6, about 0.98 MB): back `016bb633...webp` (v2), props `cf63465c...png` (sheet P, magenta keyed, rects in `R`), moths/lanterns/clouds `31a5ca41...png`, Epicurus `236846e6...png` (4 cells 176x216 px, scale .5), guests/friends `592164b7...png` (4x2 cells 160x200 px, scale .5), plate `98addac4...webp`. No re-pack: the sheets are used as cut, rects from the art manifest.
+Layout changes: the painted wall is at y 228-336 (not 180-262), so `GATE` is (180,336) and the friends wait at (128,376) and (232,376). Lawn y 340-506, stream y 531-606 (`BANK`). Gates are drawn 1.15x rect/2 (`GATE_K`), standing friends 1.15x the seated scale (`FRIEND_K`). The table (474x136 px) is stretched to 380 x 68 units. Dish, moth and cloud sprites keep the art aspect (`fit`). Calm ring (180,640). The death mark (half sun on a horizon line) and all marks stay in code.

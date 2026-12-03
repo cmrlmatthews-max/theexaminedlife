@@ -1,29 +1,25 @@
-# Art order: boss_b1 "Carry It Anyway" (Level I boss, the Void)
+# Art order (as built): boss_b1 "Carry It Anyway" (Level I boss, the Void)
 
-Fixed camera (180, 390), zoom 1; tight cover per `art/FRAMES-l1.md` (each full-screen layer shown at 468 x 832 units, x -54, y -26). Design space 360 x 780. No thinker, no plate.
+Fixed camera (180, 390), zoom 1; tight cover per `art/FRAMES-l1.md` (468 x 832 units at x -54, y -26). No thinker, no plate. Painted files are in `a/` and named in `ART`; the code stand-ins stay as the fallback.
 
-## 1. Layers
-- **far** (depth .15): storm sky above the horizon, plum to slate, a gold band low at the horizon. Reuse the Level I storm far sky `34867c01...webp` if it fits (its band sits near y 362; this round needs the horizon at y 180, so a re-paint or a shift is likely). Keep a clear dark space above the horizon for the Void (x 70 to 290, y 20 to 180).
-- **mid** (.45): far cliffs and low dark ridges at the horizon, y 150 to 190. Nothing taller than y 130 at the centre.
-- **play** (the ground, scrolls toward the player): one seamless vertical tile, 256 x 256 px in the stand-in, painted dark plum-slate stone and dust, low contrast, no shape that looks like a target. The horizon is at **y 180**; the plain fills y 180 to 806. The code draws it as 7 bands (y 180-215, 215-255, 255-305, 305-370, 370-455, 455-570, 570-806) with tile scale .25 to 1.45 for perspective; a painted perspective plain can instead be one tile with `BANDS` set to one band. Tile height in game units = tile px x band scale.
-- **near** (1.35): dark framing only: rocks and grass tips at the far left and right edges, x < 40 and x > 320, y 300 to 700. Nothing in the lower corners below y 660 that reads as an object.
-- Weather: rain and a low mist are code particles.
+## 1. Layers and files
+- `far` (`2232e02d...webp`, 1280 x 2294): one back painting, sky + far ridges + plain base, horizon at **y 180**. It replaces far, mid and near (no near layer; the scene is built with this one layer when it loads). Clear dark sky at x 70-290, y 20-180 for the Void.
+- `play` (`4a1f7045...webp`, 1024 x 1024): the ground tile (512 px painting mirrored 2x2 so it has no seams). The code tiles it in 7 bands from y 180 to 806 (`BANDS`, tile scale band x `TS` .5), scrolling down with progress (`SCR`), each band shifted in x by `BX` so the mirror pattern does not line up.
+- Weather (rain, a faint mist) and the dawn line, strands, streaks, star and sparks are code.
 
-## 2. Sprites (game size in units)
-- `void_robe` 300 x 300: the Void's hooded robe, anchored top centre, placed so its top is at y 40 (x 180) when risen; the lower part is hidden by the ground. Dark violet-black, pale violet rim.
-- `void_face` 60 x 69: the face inside the hood. Pale violet-grey, hollow dark eyes with a small pale light, a closed calm mouth. Centre at (180, 104) when risen. Not frightening: uncanny, sad, still.
-- `void_swirl` 150 x 150 (grows to 255): a violet spiral that turns behind the face. Additive.
-- `void_hand` 64 x 52 (two, one mirrored): reaching hands, rest at (76, 156) and (284, 156), they reach down and in during Wave II.
-- `wisp_0` 44 x 52 (slow wisp, 8 frames, bob): dark teardrop with a violet rim and two pale eyes. Drawn at scale .6 (far) to 1.15 (near).
-- `wisp_1` 60 x 30 (fast wisp, 8 frames): a dark streak pointing right (the code rotates and flips it).
-- `core` 32 x 32: a soft white diamond with glow, tinted per light. The seven lights are **code glows** (not painted), tinted: Kierkegaard #7A3E6E (drawn lifted to #B07AA8), Nietzsche #B0283A (#E05A66), Camus #D9A93A (#F0C860), Sartre #E08A2E (#F0A850), Beauvoir #E8A59A (#F2C0B8), Frankl #F5C66A (#FFE090), Fromm #5FBF5A (#8FE08A).
-- Dawn line, strands, streaks, the star and the sparks are code.
+## 2. Sprites (`atl` = `2d356ab9...webp`, 1896 x 1040, drawn at scale .5; rects in `R`)
+- `robe` 300 x 516 game units, anchored top centre, top at y 40 (x 180). Dark hood; a thin pale violet rim (a tinted, slightly larger copy, additive).
+- `face` drawn 58 x 86 at (180, 130), inside the hood opening, in front of the swirl; tinted cool and dim (#B4ACCB).
+- `swirl` drawn 230 (x .7 to 1.2), deep violet (#6A3FB0), alpha .12-.38, behind the robe, slow turn.
+- `hand` 70 x 97 (painted right hand; the left is mirrored in code), rest at x 76 and 284, y 156.
+- `wisp_0_a/b/c` (slow wisp, 3 poses, cycle a b c b at 4 per second), drawn about 1.25 x scale .8-1.35 by depth (about 40 to 60 units wide). `wisp_1_a/b` (fast wisp, 2 poses at 5 per second), rotated and flipped by heading. Each wisp has a code violet glow under it.
+- `core` 24 x 29 (drawn about 14 x 17 for the lights), tinted per thinker light. The seven lights stay code glows.
 
 ## 3. Characters
-- The Wanderer, **back view** (walking north, away from the player): a 12-frame walk loop, 6 x 2 cells of 119 x 200 px, anchor (.5, 1), frame 0 idle, 90 units tall (scale .45), key `wup`. No thinker. The Void is a puppet of rigid parts (robe, face, swirl, two hands) listed above.
+- The Wanderer, back view, `wup` (`1977c8c3...png`, 400 x 200): 4 cells of 100 x 200 px (contact-left, passing-1, contact-right, passing-2), feet bottom centre, drawn at .47 (about 92 units), 7 fps loop, frame 0 idle. Lantern at his hip, offset (-10, -26) from his feet.
 
 ## 4. Plate
 None (boss round).
 
-## 5. Constants the lead changes when the art arrives
-`ART` (add `far`, `mid`, `near`, `play`, `void_robe`, `void_face`, `void_swirl`, `void_hand`, `wup`); `COVER` (the cover rect); `HOR` (180, the horizon); `BANDS` (ground bands and their tile scales); `SCR` (scroll distance, units); `TILE` (stand-in tile size); `VOID_X`, `ROBE`, `ROBE_TOP`, `FACE_Y`, `FACE_R`, `HANDS` (the Void's parts); `WY` (560, the Wanderer's feet), `LANT` (lantern offset from his feet); `TRK` (the progress track at x 344).
+## 5. Constants the lead may change
+`ART`, `R`, `COVER`, `HOR`, `BANDS`, `SCR`, `TS`, `BX`, `VOID_X`, `ROBE`, `ROBE_TOP`, `FACE_Y` (130), `FACE_A`, `SWS`, `HANDS`, `WK` (wisp factor), `WUP`, `LANT_A`, `WY` (560), `RX`/`RY` (orbit 46x27, 36x21 in Wave III), `SEND_R` (40), `TRK`.

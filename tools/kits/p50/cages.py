@@ -123,7 +123,7 @@ async def run(kit, b, pg, G):
       startMiniLoop();return o})()""")
     kit.add(G, "cages_pace", None, f"paced first play (3 s to think, preview, .8 s, one wrong turn per puzzle): Stage I {r['s1']} s, Stage II {r['s2']} s, Stage III {r['s3']} s (report only)")
     # 19. review shots (info only): mid-pull with the gate partly open, and the open gate before the bloom
-    prep = "(()=>{stopMiniLoop();" + HELP + """const o={};window.__S=null;const show=(s)=>{for(let i=0;i<3;i++){L.g.view(s,0);PAINT.frame(.05)}PAINT.render();const c=document.querySelector('#mCard');if(c)c.style.display='none'};window.__show=show;
+    prep = "(()=>{stopMiniLoop();" + HELP + """const o={};window.__S=null;const show=(s)=>{MS.s=s;miniPlay(false);miniPips();for(let i=0;i<30;i++){L.g.view(s,performance.now());PAINT.frame(.05)}PAINT.render();const c=document.querySelector('#mCard');if(c)c.style.display='none'};window.__show=show;
       const s=L.mk(2);s.ph=1;s.crowd=19;s.mask=G[2].full;s.ph1T=3;for(let k=0;k<4;k++)s.wk[k]=1;L.hold(s,200,500,8.5);window.__S=s;o.g=s.g;o.j=s.j;show(s);return o})()"""
     r = await pg.evaluate(prep)
     await pg.wait_for_timeout(300)
