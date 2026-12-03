@@ -152,10 +152,10 @@ async def run(kit, b, pg, G):
         win = "const s=L.mk(2);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;s.stT=3;s.cit.forEach(q=>{q.st='argue'});idle(s,3);put(s,338,242);idle(s,6);A(s);"
         shots = [
             ("const s=L.mk(0);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;speak(s,1);speak(s,4);", 40),
-            ("const s=L.mk(1);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;speak(s,2);speak(s,8);put(s,300,455);s.hz.nx=.01;", 88),
+            ("const s=L.mk(1);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;speak(s,2);speak(s,8);put(s,300,455);s.hz.nx=.01;", 31),
             ("const s=L.mk(2);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;speak(s,1);speak(s,10);speak(s,18);put(s,300,455);s.stT=3;s.cit.filter(q=>q.d===0&&q.i%3===0).forEach(q=>{q.st='argue'});s.hz.lamps[0]=1;s.hz.lampT[0]=1;", 30),
-            (win, 30),
-            (win, 130),
+            (win, 10),
+            (win, 50),
         ]
         for k, (pre, n) in enumerate(shots):
             await pg.evaluate("(()=>{" + HELP + "stopMiniLoop();" + pre

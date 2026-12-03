@@ -57,7 +57,7 @@ function rnd(s){s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647}
 function startScene(s){const sc=SC[s.si],o=sc.c.map((c,i)=>({t:c[0],k:c[1],i}));
   for(let i=2;i>0;i--){const j=(rnd(s)*(i+1))|0,t=o[i];o[i]=o[j];o[j]=t}
   Object.assign(s,{cards:o,struck:[0,0,0],sel:-1,press:null,tau:0,tci:-1,holding:false,runT:0,tspd:1,fired:0,sT:0,cardT:0,toast:0,adT:0,out:null,pdy:0,lit:[1,1,1,1,1,1,1]})}
-function fillTo(s,n){const cnt=[0,2,4][n];while(s.adopted.length<cnt)s.adopted.push(s.adopted.length)} /* a practice or Walk on start counts the earlier rules as adopted */
+function fillTo(s,n){const cnt=[0,2,4][n];while(s.adopted.length<cnt){s.adopted.push(s.adopted.length);s.skip++}} /* a practice or Walk on start counts the earlier rules as adopted */
 function setStage(s,n){s.st=n;s.stT=0;s.stWrong=0;s.city=null;s.scn=0;s.si=STG[n][0];fillTo(s,n);startScene(s)}
 function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)} /* stageUp (page) gives the cleared stage's artifact and shows the banner */
 function cardAt(x,y){if(x<CARDX||x>CARDX+CARDW)return -1;for(let i=0;i<3;i++)if(y>=CARDY[i]-3&&y<=CARDY[i]+CARDH+3)return i;return -1}
@@ -94,7 +94,7 @@ PAINT.game({id:"rule",who:"kant",land:"l4",title:"If Everyone Did It",
   fl:["You found rules the whole square could live by.","You looked before you chose, and chose well.","Every rule held for everyone, and no one was used as a tool."],
   flNext:["Hold a card longer, and watch the people.","Test every card, and watch each person’s light."],
   pad:true,ab:true,bloomT:BT,art:ART,
-  init(s){Object.assign(s,{wrong:0,tests:0,holds:0,adopts:0,seed:20261,fx:[],adopted:[],kst:0,au:null});setStage(s,0)},
+  init(s){Object.assign(s,{wrong:0,tests:0,holds:0,adopts:0,seed:20261,fx:[],adopted:[],kst:0,au:null,tst:[0,0,0,0,0],skip:0});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;s.sT+=dt;s.cardT=Math.min(1,s.cardT+dt);
     /* input first: taps on a card (press), the A key, the pad highlight, then releases */
@@ -110,6 +110,7 @@ PAINT.game({id:"rule",who:"kant",land:"l4",title:"If Everyone Did It",
     /* the test clock: it runs while you hold (or while a wrong card plays its collapse) and rewinds quickly when you let go */
     if(s.holding||s.runT>0){s.tau=Math.min(TE,s.tau+dt*s.tspd);if(s.runT>0)s.runT-=dt}else{s.tau=Math.max(0,s.tau-dt*5);s.tspd=1;if(s.tau===0)s.fired=0}
     if(s.tau>=TJ&&!(s.fired&1)){s.fired|=1;snd("spread");s.fx.push(["spread"])}
+    if(s.holding&&s.tau>=TJ)s.tst[s.si]=1; /* this scene was tested: a test reached "Everyone" while held */
     const cd=s.tci>=0?s.cards[s.tci]:null;
     if(cd&&s.tau>=4.5&&!(s.fired&2)){s.fired|=2;if(cd.k==="bad"){snd("collapse");s.fx.push(["bad"])}else if(cd.k==="means"){snd("dim");s.fx.push(["dim"])}}
     const dim=cd&&cd.k==="means"&&s.tau>=4.4,vic=SC[s.si].vic;
@@ -117,7 +118,8 @@ PAINT.game({id:"rule",who:"kant",land:"l4",title:"If Everyone Did It",
     s.toast=Math.max(0,s.toast-dt);s.adT=Math.max(0,s.adT-dt);
     if(s.st===0&&s.si===0&&!s.kst&&s.sT>=1.6){s.kst=1;snd("strike");s.fx.push(["strike"])} /* the town clock strikes as Kant passes */
     if(s.out){const r=stepOut(s,dt);if(r==="win"){s.won=true;return"win"}}},
-  rate(s){return s.wrong===0?3:s.wrong<=2?2:1},
+  /* 3 = wrong 0, 2 = wrong <= 2, both only with tests that reached "Everyone" in at least 3 of the 5 scenes (lead decision: random adopting could earn 2); scenes skipped by a practice or Walk on start lower the need */
+  rate(s){const tn=(s.tst||[]).reduce((a,b)=>a+b,0),need=Math.max(1,5-(s.skip||0)-2);return tn<need?1:s.wrong===0?3:s.wrong<=2?2:1},
   /* auto: in each scene it holds a card that is not right for a full test (this plays the hold path), then taps the right card;
      hooks: s.autoWrong = n adopts n wrong cards first; s.autoNoTest skips the test hold */
   auto(s,inp){if(s.out||s.adT>0||s.cardT<.5)return;const A=s.au||(s.au={});

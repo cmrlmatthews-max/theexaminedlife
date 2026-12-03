@@ -100,15 +100,18 @@ async def run(kit, b, pg, G):
       window.miniTry=old;startMiniLoop();return o})()""")
     kit.add(G, "corner_try", r["two"] == 0 and r["three"] == 1 and r["skipTries"] == 1 and r["played"] == 5, f"miniTry fires on the 3rd mistake of a stage ({r['two']} then {r['three']}); five harms played out in Stage I give {r['skipTries']} try: {r}")
 
-    # 9. pace: a human-like play (reaction 1.1 to 2.2 s, one wrong tap on a speaker in Stages I and II) takes 50 to 70 s a stage
+    # 9. pace: a human-like play (reaction 1.1 to 2.2 s, one wrong tap on a speaker in Stages I and II) takes 50 to 70 s a stage; two wrong taps on bystanders in a warning in Stages I and II do not change the lantern rate
     r = await pg.evaluate("(()=>{stopMiniLoop();" + HELP + """
-      const o={ts:[]};const s=L.mk(0);const R=[1.4,1.9,1.1,2.2,1.6,1.3,2.0,1.5,1.2,1.8];let t0=0,st=0,k=0,wrong=false,res=null,done=0;
-      for(let i=0;i<6000&&res!=='win';i++){const inp=L.inp(),H=s.H;
-        if(H&&H.ph==='warn'&&H.t>=R[(s.hi+s.st*3)%R.length]){const d=s.P[H.doer],c=ctr(d);inp.taps=[{x:c[0],y:c[1]}];inp.tap=inp.taps[0]}
-        else if(!H&&!wrong&&s.st<2&&s.stT>14){wrong=true;const sp=s.P.find(p=>p.kind==='s'&&p.dn<=0);if(sp){const c=ctr(sp);inp.taps=[{x:c[0],y:c[1]}];inp.tap=inp.taps[0]}}
-        const stg=s.st;res=L.step(s,inp);if(s.st!==stg){o.ts.push(+(s.t-t0).toFixed(1));t0=s.t;wrong=false}}
-      o.ts.push(+(s.t-t0).toFixed(1));o.stopped=s.stopped;o.sil=s.silenced;o.rate=g.rate(s);startMiniLoop();return o})()""")
-    kit.add(G, "corner_pace", len(r["ts"]) == 3 and all(50 <= t <= 70 for t in r["ts"]), f"stage seconds at a human pace (reaction 1.1 to 2.2 s, a wrong tap in I and II): {r['ts']} (want 50 to 70 each); stopped {r['stopped']}, silenced {r['sil']}, lantern rate {r['rate']}")
+      const bot=extra=>{const o={ts:[]};const s=L.mk(0);const R=[1.4,1.9,1.1,2.2,1.6,1.3,2.0,1.5,1.2,1.8];let t0=0,wrong=false,res=null,nb=0,lastH=null;
+        for(let i=0;i<6000&&res!=='win';i++){const inp=L.inp(),H=s.H;
+          if(H&&H.ph==='warn'&&H.t>=R[(s.hi+s.st*3)%R.length]){const d=s.P[H.doer],c=ctr(d);inp.taps=[{x:c[0],y:c[1]}];inp.tap=inp.taps[0]}
+          else if(extra&&H&&H.ph==='warn'&&s.st<2&&H.t>=.4&&H.t<.7&&nb<2*(s.st+1)&&lastH!==H){lastH=H;const d=s.P[H.doer],by=s.P.find(p=>p.kind==='c'&&p.id!==d.id&&Math.hypot(p.x-d.x,p.y-d.y)>90);if(by){nb++;const c=ctr(by);inp.taps=[{x:c[0],y:c[1]}];inp.tap=inp.taps[0]}}
+          else if(!H&&!wrong&&s.st<2&&s.stT>14){wrong=true;const sp=s.P.find(p=>p.kind==='s'&&p.dn<=0);if(sp){const c=ctr(sp);inp.taps=[{x:c[0],y:c[1]}];inp.tap=inp.taps[0]}}
+          const stg=s.st;res=L.step(s,inp);if(s.st!==stg){o.ts.push(+(s.t-t0).toFixed(1));t0=s.t;wrong=false}}
+        o.ts.push(+(s.t-t0).toFixed(1));o.stopped=s.stopped;o.sil=s.silenced;o.wrong=s.wrong;o.rate=g.rate(s);return o};
+      const a=bot(false),b=bot(true);startMiniLoop();return {...a,withWrong:b}})()""")
+    kit.add(G, "corner_pace", len(r["ts"]) == 3 and all(50 <= t <= 70 for t in r["ts"]) and r["withWrong"]["wrong"] >= 2 and r["withWrong"]["wrong"] < 12 and r["withWrong"]["rate"] == r["rate"] and all(50 <= t <= 70 for t in r["withWrong"]["ts"]),
+            f"stage seconds at a human pace (reaction 1.1 to 2.2 s, a wrong tap in I and II): {r['ts']} (want 50 to 70 each); stopped {r['stopped']}, silenced {r['sil']}, lantern rate {r['rate']}; with {r['withWrong']['wrong']} wrong taps on bystanders in warnings the rate is {r['withWrong']['rate']} (unchanged), seconds {r['withWrong']['ts']}")
 
     # 10. layout: figures, targets and the thinker are clear of the lower corners (y > 660), the Wanderer and Mill, and the stage banner (y 215 to 245)
     r = await pg.evaluate("(()=>{stopMiniLoop();" + HELP + """
@@ -120,8 +123,8 @@ async def run(kit, b, pg, G):
     kit.add(G, "corner_layout", not r["bad"] and r["mob"] and r["queue"][1][0] > 50, f"figures clear of the lower corners, the banner band and the thinkers; no two crowd figures closer than 44: {r['bad']}")
 
     # 11. lantern table
-    rt = await pg.evaluate("(()=>{const g=__G.g,f=o=>g.rate(Object.assign({stopped:0,silenced:0},o));return [f({stopped:12}),f({stopped:11}),f({stopped:11,silenced:1}),f({stopped:12,silenced:1}),f({stopped:8,silenced:1}),f({stopped:8,silenced:2}),f({stopped:10}),f({stopped:7}),f({stopped:0}),f({stopped:12,silenced:2})]})()")
-    kit.add(G, "corner_lanterns", rt == [3, 3, 2, 2, 2, 1, 2, 1, 1, 2], f"rate for 12 / 11 stopped (silence 0), 11 + 1 silence, 12 + 1, 8 + 1, 8 + 2, 10, 7, 0, 12 + 2 silences = {rt} (want 3,3,2,2,2,1,2,1,1,2: 2 = stopped >= 8 and the lamp at 4 or more; 3 = stopped >= 11 and silenced = 0)")
+    rt = await pg.evaluate("(()=>{const g=__G.g,f=o=>g.rate(Object.assign({stopped:0,silenced:0,wrong:0},o));return [f({stopped:12}),f({stopped:11}),f({stopped:11,silenced:1}),f({stopped:12,silenced:1}),f({stopped:8,silenced:1}),f({stopped:8,silenced:2}),f({stopped:10}),f({stopped:7}),f({stopped:0}),f({stopped:12,silenced:2}),f({stopped:12,wrong:11}),f({stopped:8,wrong:11}),f({stopped:12,wrong:12}),f({stopped:8,wrong:12})]})()")
+    kit.add(G, "corner_lanterns", rt == [3, 3, 2, 2, 2, 1, 2, 1, 1, 1, 3, 2, 1, 1], f"rate for 12 / 11 stopped (silence 0), 11 + 1 silence, 12 + 1, 8 + 1, 8 + 2, 10, 7, 0, 12 + 2 silences, 12 stopped with 11 wrong taps, 8 with 11, 12 with 12, 8 with 12 = {rt} (want 3,3,2,2,2,1,2,1,1,1,3,2,1,1: wrong = bystander or bare-ground taps during a warning, 12 or more caps at 1; 2 = stopped >= 8 and the lamp at 4 or more; 3 = stopped >= 11 and silenced = 0)")
 
     # 12. draw every path once: each harm played out, the silence, the pad highlight, the march, the petition, the outros and the bloom
     r = await pg.evaluate("(()=>{stopMiniLoop();" + HELP + """
@@ -135,3 +138,23 @@ async def run(kit, b, pg, G):
       s=L.mk(0);s.hi=5;s.gapT=0;for(let i=0;i<120;i++){L.step(s,L.inp());if(i%4===0)V(s,i*50)}
       startMiniLoop();return o})()""")
     kit.add(G, "corner_draw_paths", not r["err"] and r["views"] > 200, f"view called {r['views']} times through stone, purse, shove, march, silence, the pad highlight, both outros, the petition and the bloom: errors {r['err']}")
+
+    # 13. mash guard: random taps, a left-to-right crowd sweeper (10 seeds) and a pad sweeper (10 seeds) never earn more than 1 lantern
+    r = await pg.evaluate("(()=>{stopMiniLoop();" + HELP + """
+      const o={mash:[],sweep:[],pad:[]};const blank=s=>L.step(s,L.inp());
+      const done=s=>s.won||s.st>=3;
+      for(let seed=1;seed<=10;seed++){let q=seed*7919;const rnd=()=>(q=(q*1103515245+12345)%2147483648)/2147483648;
+        const s=L.mk(0);let res=null;for(let i=0;i<5000&&res!=='win';i++){const inp=L.inp();const j=(i%3===0);if(j){const x=10+rnd()*340,y=300+rnd()*340;inp.taps=[{x,y}];inp.tap=inp.taps[0]}res=L.step(s,inp)}
+        o.mash.push([g.rate(s),s.stopped,s.silenced,s.wrong,res==='win'])}
+      for(let seed=0;seed<10;seed++){const s=L.mk(0);let res=null,k=seed*3;
+        for(let i=0;i<7000&&res!=='win';i++){const H=s.H;
+          if(H&&H.ph==='warn'){const cr=s.P.filter(p=>p.kind==='c'&&p.mode==='on'&&p.al>.9).sort((a,b)=>a.x-b.x||a.y-b.y);if(cr.length){const p=cr[k%cr.length];k++;const c=ctr(p);res=L.tap(s,c[0],c[1]);res=res==='win'?res:blank(s);if(res!=='win')res=blank(s);continue}}
+          res=blank(s)}
+        o.sweep.push([g.rate(s),s.stopped,s.silenced,s.wrong,res==='win'])}
+      for(let seed=0;seed<10;seed++){const s=L.mk(0);let res=null;
+        for(let i=0;i<7000&&res!=='win';i++){const inp=L.inp(),ph=(i+seed)%3;if(ph===0||ph===1)inp.lTap=true;else inp.aTap=true;res=L.step(s,inp);if(res!=='win')res=blank(s);if(res!=='win')res=blank(s)}
+        o.pad.push([g.rate(s),s.stopped,s.silenced,s.wrong,res==='win'])}
+      startMiniLoop();return o})()""")
+    kit.add(G, "no_mash_corner", all(x[0] == 1 for x in r["mash"]), f"random taps over the square (10 seeds) earn lantern rate: {[x[0] for x in r['mash']]} (want all 1): {r['mash']}")
+    kit.add(G, "no_sweep_corner", all(x[0] == 1 for x in r["sweep"]) and all(x[0] == 1 for x in r["pad"]),
+            f"a bot that taps the crowd left to right at 6+ taps/s in every warning (never a speaker), 10 seeds: rates {[x[0] for x in r['sweep']]}; a pad sweeper (left, left, A) 10 seeds: rates {[x[0] for x in r['pad']]} (want all 1); [rate, stopped, silenced, wrong, won]: sweep {r['sweep'][:3]} pad {r['pad'][:3]}")

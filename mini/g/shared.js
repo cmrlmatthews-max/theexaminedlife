@@ -122,7 +122,7 @@ function pourAttempt(s,h){const arr=s.ph==="tea"?s.cup:s.bowl,i=seatAt(s,h.x,h.y
   if(i<0||s.occ[i]<0||arr[i]!==1){s.bk={k:h.k,id:0,x:h.x,y:h.y,t:0};snd("pick");return}
   const p=s.pp[s.occ[i]],nx=pourNext(s);
   if(p.id!==nx){s.order++;mistake(s);p.bw=1;snd("bow");s.fx.push(["bowb",p.x,p.y-60]);s.bk={k:h.k,id:0,x:h.x,y:h.y,t:0};return}
-  if(p.id==="me")s.selfPour++;
+  if(p.id==="me"){s.selfPour++;s.pa={k:"ret",i,t:0,done:0};return} /* your own cup, last: the family pours it for you (same as waiting) */
   s.pa={k:"pour",i,t:0,done:0,x0:h.x,y0:h.y}}
 function dropHeld(s){const h=s.hd;s.hd=null;s.inset=null;s.idle=0;
   if(h.k==="p")dropPerson(s,h);

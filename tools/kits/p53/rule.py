@@ -132,8 +132,12 @@ async def run(kit, b, pg, G):
     kit.add(G, "rule_paths_drawn", not errs, f"view ran after tests, wrong cards, means-only cards, a struck card, outros, the city and the bloom; errors: {errs[:4]}")
 
     # 12. rule_lanterns: wrong 0 = 3, 1 or 2 = 2, 3 or more = 1
-    rt = await pg.evaluate("(()=>{const g=__G.g;return [0,1,2,3,6].map(w=>g.rate({wrong:w}))})()")
-    kit.add(G, "rule_lanterns", rt == [3, 2, 2, 1, 1], f"rate for wrong = 0 / 1 / 2 / 3 / 6 is {rt} (want 3,2,2,1,1)")
+    rt = await pg.evaluate("(()=>{const g=__G.g,f=(w,t,sk)=>g.rate({wrong:w,tst:[1,1,1,1,1].map((v,i)=>i<t?1:0),skip:sk||0});return [f(0,5),f(1,5),f(2,5),f(3,5),f(6,5),f(0,2),f(0,3),f(2,3),f(2,2),f(1,0),f(0,1,2),f(0,0,2),f(0,2,4)]})()")
+    kit.add(G, "rule_lanterns", rt == [3, 2, 2, 1, 1, 1, 3, 2, 1, 1, 3, 1, 3], f"rate for wrong/tested scenes (skipped): 0/5, 1/5, 2/5, 3/5, 6/5, 0/2, 0/3, 2/3, 2/2, 1/0, 0/1 (2 skipped), 0/0 (2 skipped), 0/2 (4 skipped) = {rt} (want 3,2,2,1,1,1,3,2,1,1,3,1,3)")
+    # 12b. mashing (lead decision): 24 seeded mashes (fast random taps, short drags, keys), each to the win or 300 s; every one that wins earns exactly 1 lantern
+    r = await pg.evaluate("(()=>{stopMiniLoop();const o=[];for(let i=0;i<24;i++){const m=__G.mash(300,101+i*7919);o.push([m.won?1:0,m.fl,m.err])}startMiniLoop();return o})()")
+    wins = [x for x in r if x[0]]
+    kit.add(G, "rule_mash_many", all(x[1] == 1 and not x[2] for x in r), f"24 seeded mashes of up to 300 s: {len(wins)} won, lanterns of the wins {[x[1] for x in wins]}, errors {[x[2] for x in r if x[2]]}")
 
     # 13. exact words: the lines that the plan keeps
     r = await pg.evaluate("(()=>{const g=__G.g;return {setup:g.setup,how:g.how,goal:g.goal,ctl:g.ctl,lines:g.lines,win:g.win,walk:g.walk}})()")

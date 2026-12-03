@@ -7,25 +7,25 @@
    Lanterns: 2 = farT under 18; 3 = farT under 6 and no overshoot past 20 in Stage III.
    Art handoff: tools/kits/p52/lute.art.md. Stand-ins are painted in code (drawBack, drawBud, fbTex, paintPlate). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp",back:"9caaa05b8084af9e3b77e0b6a7a9b0a9.webp",pr:"6dfbdc4f4e21f4c15b8e0f57e8d3d75f.webp",bu:"12c358f1e97a194a176fbbc0fa54ab8d.png",plate:"52f4090930268db7ad573af4a8cbd2f0.webp"}; /* the shared Wanderer sheet; back (1280 x 2293, one layer, no near), pr (one atlas: lute, peg and the props), bu (3 Buddha poses, 256 px cells), plate */
+const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp",back:"9caaa05b8084af9e3b77e0b6a7a9b0a9.webp",pr:"dfbe71ef45951d0906d976ae5e5b6c97.webp",bu:"12c358f1e97a194a176fbbc0fa54ab8d.png",plate:"52f4090930268db7ad573af4a8cbd2f0.webp"}; /* the shared Wanderer sheet; back (1280 x 2293, one layer, no near), pr (one atlas: lute, peg and the props), bu (3 Buddha poses, 256 px cells), plate */
 /* ---- constants (design units 360 x 780) ---- */
 const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y of each layer */
-const GROUND=422,BUD=[96,482],WAN=[196,492],TREE=[340,424],BIRD=[230,270]; /* bank line y, Buddha's seat, the Wanderer's feet, trunk base, the bird on the bough */
-const LUTE=[10,455,340,150],PEGS=[[50,516],[36,518],[24,520]],NUT_X=70,NUT_Y=[511,518,525],BRIDGE_X=270,BR_Y=[501,527,553],TAPX=200; /* lute sprite x, y, w, h; the three peg holes (x, y; the painted headstock row, string 0 on top); the nut x and each string's y there; the bridge x and each string's y there; the x where a string's tap row is read */
-const ROWS=NUT_Y.map((y,i)=>y+(BR_Y[i]-y)*(TAPX-NUT_X)/(BRIDGE_X-NUT_X)); /* y of each string at TAPX (taps and the kit read this) */
-const RIVER=[582,704],LAMPS=[90,135,180,225,270],LAMP_Y=652,RINGS=[[90,628],[180,628],[270,628]],DROP_Y=592; /* water top and bottom, lamp slots, ring centres per string, where the drop leaves the lute */
-const HAND=[126,444],WHEEL_SRC=[150,652],LEAF_FROM=[250,96],LEAF_ON=[150,508],LEAF_REST=[322,458]; /* the Buddha's open hand, where the wheel rises, the leaf's start, where it lands on the lute, where it rests */
-const MONK_IN=[400,486],MONK_AT=[262,486],BOWL_AT=[180,450]; /* the monk's start and stop (feet), the Wanderer's bowl (held at his hands) */
-const BU_SC=.5,BU_AY=.97; /* Buddha pose sheet: draw scale (cell 256 px = 128 units), anchor y (base 8 px above the cell bottom) */
-const PEG_R=15,STR_X0=78,STR_X1=348,STR_H=20,THUMB=660; /* peg hit radius; string tap zone x range and half height; taps below y 660 are the thumb zone */
+const GROUND=422,BUD=[124,482],WAN=[204,492],TREE=[340,424],BIRD=[230,270]; /* bank line y, Buddha's seat, the Wanderer's feet, trunk base, the bird on the bough */
+const LUTE=[10,455,340,150],PEGS=[[50,516],[36,518],[24,520]],KN=[[70,472],[40,566],[28,452]]; /* lute sprite x, y, w, h; the three peg holes of the painted pegbox (string 0 on top); the three tuning knobs on stalks (peg 1 up, 2 down, 3 up), centres at least 46 apart */
+const NUT_X=70,NUT_Y=[513,518,523],SH_X=236,SH_Y=[509,518,527],BRIDGE_X=280,BR_Y=[498,527,556]; /* nut x and each string's y there; where the neck ends and its y; the bridge x and y (the strings fan 29 apart over the soundboard) */
+const RIVER=[582,704],LAMPS=[90,135,180,225,270],LAMP_Y=622,RINGS=[[90,604],[180,604],[270,604]],DROP_Y=588; /* water top and bottom, lamp slots, ring centres per string, where the drop leaves the lute */
+const HAND=[154,444],WHEEL_SRC=[150,622],LEAF_FROM=[250,96],LEAF_ON=[150,508],LEAF_REST=[322,458]; /* the Buddha's open hand, where the wheel rises, the leaf's start, where it lands on the lute, where it rests */
+const MONK_IN=[400,470],MONK_AT=[270,470],BOWL_AT=[192,456]; /* the monk's start and stop (feet), the Wanderer's bowl (held at his hands) */
+const BU_SC=.5,BU_AY=.97,BU_TINT=0xFFE6CC; /* Buddha pose sheet: draw scale (cell 256 px = 128 units), anchor y (base 8 px above the cell bottom) */
+const PEG_R=24,STR_X0=70,STR_X1=348,STR_H=22,CLOSE=10,THUMB=660; /* peg hit radius; string tap zone x range and half height; taps below y 660 are the thumb zone */
 const TOL=4,SETT=2,FAR=16,OVER=20,COUP=.3,EMAX=70; /* set band, set time s, farT distance, overshoot limit, Stage II coupling, clamp on the error */
 const KG=.065,ACC=450,FOLLOW=14,FRIC=4.5,VMAX=140,KEYV=10,KEYF=7; /* finger speed to pitch speed (gain, and the extra gain of a fast finger: speed f gives KG*f*(1+(f/ACC)^2)), how fast the peg follows a finger (per s), friction of a free peg (per s), speed limit, key turn speed (u/s), key follow */
 const E0=[18,42],DRIFT=[8,20],DRT=3,SEAT=[8,10],LAMPT=4,LAMPN=5,STALL=25; /* start error range; drift size range and time; seconds between seasons; seconds per lamp, lamps; seconds without progress that count as a try */
 const OUTRO=[2.6,3.2,5]; /* outro length by stage */
 const SEAS=[{sg:-1,tint:0xFFEAC0,key:0xFFD890,k:.34},{sg:1,tint:0xFFD0A0,key:0xF0A458,k:.32},{sg:1,tint:0xC6DBF2,key:0xCFE2FF,k:.26},{sg:-1,tint:0xD6EDD6,key:0xCDE8B8,k:.3}]; /* summer, autumn, winter, spring: drift direction, backdrop tint, key light colour and strength */
 const NOTE=[-7,-12,-19]; /* open strings (semitones from A4): D4, A3, D3 */
-const GS={leaf:[40,43],bowl:[37,28],wheel:[56,56],lamp:[30,18],birdA:[28,23],birdB:[28,24],monk:[32.5,90],peg:[24,14.5],lute:[340,150]}; /* game size (w,h) of each object */
-const R={lute:[2,2,680,300],monk:[684,2,65,180],wheel:[751,2,112,112],leaf:[865,2,80,86],bowl:[947,2,74,56],birdB:[1023,2,56,48],birdA:[1081,2,56,46],lamp:[1139,2,60,36],peg:[1201,2,48,29]}; /* atlas pr: rects [x,y,w,h] px of each object (cut, scaled to 2x game size by the fitter); game size = rect / 2 */
+const GS={leaf:[40,43],bowl:[22,16.5],wheel:[56,56],lamp:[30,18],birdA:[28,23],birdB:[28,24],monk:[32.5,90],peg:[49,30],lute:[340,150]}; /* game size (w,h) of each object */
+const R={lute:[2,2,680,300],monk:[684,2,65,180],wheel:[751,2,112,112],leaf:[865,2,80,86],peg:[947,2,98,60],birdB:[1047,2,56,48],birdA:[1105,2,56,46],lamp:[1163,2,60,36],bowl:[1225,2,44,33]}; /* atlas pr: rects [x,y,w,h] px of each object (cut, scaled to 2x game size by the fitter); game size = rect / 2 */
 const GOLD=0xF5C66A,LEAD=0x100B15,JADE=0x4F7E3E,SOFT=0xE8C873;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,sgn=v=>v<0?-1:v>0?1:0;
 const snd=(n,a,b)=>{if(typeof sfx==="function")try{sfx("lu_"+n,a,b)}catch(e){}};
@@ -49,7 +49,9 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.lu_pluck){Object.as
   if(typeof GAP!=="undefined"){Object.assign(GAP,{lu_pluck:.07,lu_peg:.09,lu_sel:.1,lu_set:.3,lu_unset:.3,lu_miss:.15,lu_drift:.5,lu_drifu:.5,lu_season:1,lu_bird:.6,lu_lamp:.8,lu_song:3,lu_leaf:1,lu_rice:1,lu_wheel:1})}}
 
 /* ---------- rules ---------- */
-const baseY=(i,u)=>lerp(NUT_Y[i],BR_Y[i],u); /* the string's resting y: u 0 = nut, 1 = bridge */
+const smt=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+function baseY(i,u){const x=lerp(NUT_X,BRIDGE_X,u),a=x2=>lerp(NUT_Y[i],SH_Y[i],(x2-NUT_X)/(SH_X-NUT_X)); /* the string lies along the neck, then fans over the soundboard to the bridge */
+  return a(x)+(BR_Y[i]-a(BRIDGE_X))*smt((x-228)/(BRIDGE_X-228))}
 const rnd=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647};
 const err=(s,i)=>s.p[i]-s.n[i];
 const allSet=s=>s.live.every((l,i)=>!l||s.set[i]);
@@ -71,9 +73,11 @@ function turn(s,dp){const i=s.sel,e0=err(s,i),e1=cl(e0+dp,-EMAX,EMAX),d=e1-e0;if
   const q=s.seg[i],sg=sgn(d);if(q.dir&&sg!==q.dir)endSeg(s,i);q.dir=sg;if(e0*e1<0)q.cr=true}
 function readInput(s,inp,dt){const taps=inp.taps||[];
   for(const tp of taps){if(tp.y>THUMB)continue;
-    let hit=-1,hd=PEG_R;for(let i=0;i<3;i++)if(s.live[i]){const d=Math.hypot(tp.x-PEGS[i][0],tp.y-PEGS[i][1]);if(d<=hd){hd=d;hit=i}}
+    let hit=-1,hd=PEG_R;for(let i=0;i<3;i++)if(s.live[i]){const d=Math.hypot(tp.x-KN[i][0],tp.y-KN[i][1]);if(d<=hd){hd=d;hit=i}}
     if(hit>=0){pick(s,hit);if(s.pend){if(s.pend.m<10)pluck(s,s.pend.i);s.pend=null}continue}
-    if(tp.x>=STR_X0&&tp.x<=STR_X1){let bi=-1,bd=STR_H+.01;for(let i=0;i<3;i++){const d=Math.abs(tp.y-baseY(i,(cl(tp.x,NUT_X,BRIDGE_X)-NUT_X)/(BRIDGE_X-NUT_X)));if(d<bd){bd=d;bi=i}}if(bi>=0){if(s.pend&&s.pend.m<10)pluck(s,s.pend.i);s.pend={i:bi,t:s.t,m:0}}}}
+    if(tp.x>=STR_X0&&tp.x<=STR_X1){const u=(cl(tp.x,NUT_X,BRIDGE_X)-NUT_X)/(BRIDGE_X-NUT_X),dd=[0,1,2].map(i=>Math.abs(tp.y-baseY(i,u)));let bi=-1,bd=STR_H+.01;for(let i=0;i<3;i++)if(dd[i]<bd){bd=dd[i];bi=i}
+      if(bi>=0&&dd[s.sel]<=CLOSE&&dd[bi]<=CLOSE)bi=s.sel; /* two strings within 10 of the tap: the selected one if it is one of them */
+      if(bi>=0){if(s.pend&&s.pend.m<10)pluck(s,s.pend.i);s.pend={i:bi,t:s.t,m:0}}}}
   if(inp.aTap)pluck(s,s.sel);
   const dxs=sgn(inp.dx||0);if(inp.lTap)pick(s,s.sel-1);else if(inp.rTap)pick(s,s.sel+1);else if(dxs&&dxs!==s.pdx)pick(s,s.sel+dxs);s.pdx=dxs;
   let vt=0,fol=0;
@@ -158,7 +162,7 @@ P.game({id:"lute",who:"buddha",land:"l3",title:"Tune the Lute",
     V.lamp=LAMPS.map(x=>P.sprite(tex(V,"lamp"),{x,y:LAMP_Y,ax:.5,ay:.7,w:GS.lamp[0],h:GS.lamp[1],parent:P.world,z:15,alpha:.2}));V.lampL=LAMPS.map(x=>{const l=P.light({x,y:LAMP_Y-6,r:40,color:0xFFC870,intensity:0,flicker:.3});V.ext.push(l);return l});
     V.lute=P.sprite(tex(V,"lute"),{x:LUTE[0],y:LUTE[1],ax:0,ay:0,w:LUTE[2],h:LUTE[3],parent:P.world,z:20});
     V.lt=new PIXI.Graphics();V.lt.zIndex=22;P.world.addChild(V.lt);V.lt2=new PIXI.Graphics();V.lt2.zIndex=24;P.world.addChild(V.lt2);
-    V.peg=PEGS.map(q=>P.sprite(tex(V,"peg"),{x:q[0],y:q[1],w:GS.peg[0],h:GS.peg[1],parent:P.world,z:23}));
+    V.peg=KN.map(q=>P.sprite(tex(V,"peg"),{x:q[0],y:q[1],w:GS.peg[0],h:GS.peg[1],parent:P.world,z:23}));
     V.bud=makeBud(V);V.bud.c.zIndex=25;V.budShadow=P.shadow&&P.shadow(V.bud.c,{w:84,h:14,alpha:.35});if(V.budShadow)V.budShadow.c.zIndex=24;V.budPose="idle";
     const art=!!P.tex("walk");V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:12,anchor:[.5,1],clips:{idle:[0,0],walk:[8,23]},style:{kind:"wanderer",height:90}},{x:WAN[0],y:WAN[1],scale:art?.45:1,parent:P.world});
     V.hero.c.zIndex=30;V.hero.face(-1);V.shadow=P.shadow&&P.shadow(V.hero.c,{w:44,h:9,alpha:.4});if(V.shadow)V.shadow.c.zIndex=29;
@@ -186,9 +190,11 @@ P.game({id:"lute",who:"buddha",land:"l3",title:"Tune the Lute",
 function strY(s,i,u,rm){const e=err(s,i),live=s.live[i],q=s.pl[i];let sag=live?(e<-TOL?Math.min(4,(-e-TOL)*.15):0):5,vib=0;
   if(live&&q.t<1.8)vib=(rm?1.2:3.4)*Math.exp(-q.t*2.4)*Math.sin(q.t*46);
   return baseY(i,u)+(sag+vib)*4*u*(1-u)}
-const RS=8,RT=9.5; /* radius of the picked-peg ring and of the set ring around a peg hole */
-function stringsView(s,V,rm){const g=V.lt;g.clear();V.lt2.clear();const N=12,out=s.out;
-  for(let i=0;i<3;i++){const live=s.live[i],PX=PEGS[i][0],y=PEGS[i][1];
+const RS=21,RT=24; /* radius of the picked-peg ring and of the set ring around a peg hole */
+function stringsView(s,V,rm){const g=V.lt;g.clear();V.lt2.clear();const N=24,out=s.out;
+  for(let i=0;i<3;i++){const live=s.live[i],PX=PEGS[i][0],y=PEGS[i][1],KX=KN[i][0],KY=KN[i][1];
+    g.moveTo(PX,y);g.lineTo(KX,KY);g.stroke({width:6.5,color:LEAD,alpha:.35});g.moveTo(PX,y);g.lineTo(KX,KY);g.stroke({width:4.4,color:0x7A4A26,alpha:1});g.moveTo(PX-.6,y);g.lineTo(KX-.6,KY);g.stroke({width:1.4,color:0xC4864A,alpha:.8}); /* the stalk of the peg */
+    {const pt=s.pl[i].t;if(live&&pt<.6){g.moveTo(PX,y);for(let k=0;k<=N;k++)g.lineTo(lerp(NUT_X,BRIDGE_X,k/N),strY(s,i,k/N,rm));g.stroke({width:13,color:0xFFF0C0,alpha:.55*(1-pt/.6)})}} /* a plucked string flashes */
     if(s.sel===i&&live&&!out){g.moveTo(PX,y);for(let k=0;k<=N;k++)g.lineTo(lerp(NUT_X,BRIDGE_X,k/N),strY(s,i,k/N,rm));g.stroke({width:10,color:GOLD,alpha:.13})}
     g.moveTo(PX,y);for(let k=0;k<=N;k++)g.lineTo(lerp(NUT_X,BRIDGE_X,k/N),strY(s,i,k/N,rm)+1.5);g.stroke({width:3.6,color:LEAD,alpha:live?.4:.2});
     g.moveTo(PX,y);for(let k=0;k<=N;k++)g.lineTo(lerp(NUT_X,BRIDGE_X,k/N),strY(s,i,k/N,rm));g.stroke({width:live?2.2:1.4,color:live?0xF1E7CC:0xB9B29E,alpha:live?.95:.5});
@@ -196,11 +202,11 @@ function stringsView(s,V,rm){const g=V.lt;g.clear();V.lt2.clear();const N=12,out
       g.stroke({width:4.4,color:0xFFE9B0,alpha:.35});g.moveTo(NUT_X,strY(s,i,0,rm));for(let k=1;k<=n;k++){const u=Math.min(th,k/N);g.lineTo(lerp(NUT_X,BRIDGE_X,u),strY(s,i,u,rm))}g.stroke({width:2.4,color:GOLD,alpha:.98})}
     /* around the peg: the picked peg glows; a gold arc fills while the string holds within the set band; a full ring when set */
     if(live){const e=Math.abs(err(s,i)),h=V.lt2;
-      if(s.sel===i&&!out){h.moveTo(PX+RS,y);h.circle(PX,y,RS).stroke({width:2,color:GOLD,alpha:.7+(rm?0:.2*Math.sin(s.t*3))})}
-      if(s.set[i]){h.moveTo(PX+RT,y);h.circle(PX,y,RT).stroke({width:2.4,color:GOLD,alpha:.9})}
-      else if(e<=TOL&&s.setT[i]>0){const a0=-Math.PI/2;h.moveTo(PX,y-RT);h.arc(PX,y,RT,a0,a0+Math.PI*2*s.setT[i]/SETT).stroke({width:2.4,color:0xFFF0C0,alpha:.95})}}}}
+      if(s.sel===i&&!out){h.moveTo(KX+RS,KY);h.circle(KX,KY,RS).stroke({width:2,color:GOLD,alpha:.7+(rm?0:.2*Math.sin(s.t*3))})}
+      if(s.set[i]){h.moveTo(KX+RT,KY);h.circle(KX,KY,RT).stroke({width:2.4,color:GOLD,alpha:.9})}
+      else if(e<=TOL&&s.setT[i]>0){const a0=-Math.PI/2;h.moveTo(KX,KY-RT);h.arc(KX,KY,RT,a0,a0+Math.PI*2*s.setT[i]/SETT).stroke({width:2.4,color:0xFFF0C0,alpha:.95})}}}}
 function pegsView(s,V,rm){for(let i=0;i<3;i++){const p=V.peg[i],live=s.live[i];p.rotation=s.p[i]*.05;p.alpha=live?1:.55;p.tint=live&&s.sel===i?0xFFF2CC:0xFFFFFF}
-  const i=s.sel,fast=Math.min(1,Math.abs(s.v)/40);V.sel.set({x:PEGS[i][0],y:PEGS[i][1],intensity:s.out?0:.16+.5*fast+(s.set[i]?.2:0),r:24})}
+  const i=s.sel,fast=Math.min(1,Math.abs(s.v)/40);V.sel.set({x:KN[i][0],y:KN[i][1],intensity:s.out?0:.16+.5*fast+(s.set[i]?.2:0),r:36})}
 /* rings on the water: a drop falls from the lute, then the rings show the pitch of that pluck (tight and jittering, slow wide and sagging, or one clear ring) */
 function ringsView(s,V,rm){const g=V.rg;g.clear();
   for(let i=0;i<3;i++)if(s.live[i])g.ellipse(RINGS[i][0],RINGS[i][1],16,5).stroke({width:1.2,color:0xDDEBEA,alpha:.18}); /* a faint place on the water for each live string */
@@ -243,25 +249,25 @@ function propsView(s,V,rm,t){const o=s.out,T=s.t;
     if(u<1.3){const f=eio(u/1.3);x=lerp(MONK_IN[0],MONK_AT[0],f);mv=true;al=cl(u*3,0,1)}else if(u>2.4){const f=eio(cl((u-2.4)/.8,0,1));x=lerp(MONK_AT[0],MONK_IN[0],f);mv=true;al=1-cl((u-2.7)/.5,0,1)}
     mk.alpha=al;mk.scale.x=Math.abs(mk.scale.x)*(u>2.4?-1:1);mk.position.set(x,MONK_AT[1]-(mv&&!rm?2*Math.abs(Math.sin(u*9)):0));
     bw.alpha=cl(u*3,0,1);bw.position.set(BOWL_AT[0],BOWL_AT[1]);
-    if(u>1.5&&u<2.4){const k=(u-1.5)/.9;for(let j=0;j<7;j++){const kk=cl(k*1.4-j*.07,0,1);if(kk<=0||kk>=1)continue;rc.circle(lerp(x-18,BOWL_AT[0],kk)+Math.sin(j*3)*2,lerp(MONK_AT[1]-48,BOWL_AT[1]-4,kk)-12*Math.sin(Math.PI*kk),1.7).fill({color:0xF6F0DC,alpha:.95})}}
+    if(u>1.5&&u<2.4){const k=(u-1.5)/.9;for(let j=0;j<7;j++){const kk=cl(k*1.4-j*.07,0,1);if(kk<=0||kk>=1)continue;rc.circle(lerp(x-18,BOWL_AT[0],kk)+Math.sin(j*3)*2,lerp(MONK_AT[1]-48,BOWL_AT[1]-3,kk)-12*Math.sin(Math.PI*kk),1.2).fill({color:0xF6F0DC,alpha:.95})}}
     if(u>1.5)drawRice(rc,cl((u-1.5)/.9,0,1))}
   else{mk.alpha=0;if(s.got[1]){bw.alpha=1;bw.position.set(BOWL_AT[0],BOWL_AT[1]);drawRice(rc,1)}else bw.alpha=0}
   /* the wheel: rises from the water and goes to the Buddha's open hand */
   const wh=V.wheel;if(o&&o.k==="wheel"){const k=cl((o.t-1.1)/2.2,0,1),e=eio(k);wh.alpha=cl((o.t-1)*3,0,1);wh.x=lerp(WHEEL_SRC[0],HAND[0],e)+(rm?0:10*Math.sin(Math.PI*k));wh.y=lerp(WHEEL_SRC[1],HAND[1],e)-(rm?0:30*Math.sin(Math.PI*k));wh.rotation=rm?0:k*3;wh.scale.set(GS.wheel[0]/wh.texture.width*(.6+.4*e));V.wheelL.set({x:wh.x,y:wh.y,intensity:.6*wh.alpha})}
   else if(s.got[2]){wh.alpha=1;wh.x=HAND[0];wh.y=HAND[1];wh.rotation=0;wh.scale.set(GS.wheel[0]/wh.texture.width);V.wheelL.set({x:HAND[0],y:HAND[1],intensity:.6})}else{wh.alpha=0;V.wheelL.set({intensity:0})}}
-function drawRice(g,k){const x=BOWL_AT[0],y=BOWL_AT[1]-5;g.ellipse(x,y,17*k,5*k).fill({color:0xF3EBD2,alpha:.95});for(let j=0;j<8;j++)g.circle(x-12+j*3.4,y-2*k-(j%3),1.4).fill({color:0xFFFFFF,alpha:.8*k})}
-function fxEvent(s,V,e){if(!P.burst)return;const k=e[0],i=e[1],ii=i|0,PG=PEGS[ii]||PEGS[0],y=baseY(ii,.5),y55=baseY(ii,.55),rm=P.rm;
+function drawRice(g,k){const x=BOWL_AT[0],y=BOWL_AT[1]-3;g.ellipse(x,y,10*k,3*k).fill({color:0xF3EBD2,alpha:.95});for(let j=0;j<8;j++)g.circle(x-7+j*2,y-1.2*k-(j%3)*.6,.9).fill({color:0xFFFFFF,alpha:.8*k})}
+function fxEvent(s,V,e){if(!P.burst)return;const k=e[0],i=e[1],ii=i|0,PG=KN[ii]||KN[0],y=baseY(ii,.5),y55=baseY(ii,.55),rm=P.rm;
   if(k==="pluck"){P.burst(lerp(NUT_X,BRIDGE_X,.55),y55,{preset:"sparks",n:6,color:0xFFF0C0});P.pulse(lerp(NUT_X,BRIDGE_X,.55),y55,{color:GOLD,r:30,dur:.4})}
-  else if(k==="sel"){P.pulse(PG[0],PG[1],{color:GOLD,r:24,dur:.4})}
-  else if(k==="set"){P.burst(lerp(NUT_X,BRIDGE_X,.5),y,{preset:"sparks",n:14,color:GOLD});P.pulse(PG[0],PG[1],{color:0xFFE9B0,r:30,dur:.6})}
-  else if(k==="unset"){P.burst(PG[0]+8,PG[1],{preset:"dust",n:6,color:0xD8CBB0})}
+  else if(k==="sel"){P.pulse(PG[0],PG[1],{color:GOLD,r:34,dur:.4})}
+  else if(k==="set"){P.burst(lerp(NUT_X,BRIDGE_X,.5),y,{preset:"sparks",n:14,color:GOLD});P.pulse(PG[0],PG[1],{color:0xFFE9B0,r:42,dur:.6})}
+  else if(k==="unset"){P.burst(PG[0]+14,PG[1],{preset:"dust",n:6,color:0xD8CBB0})}
   else if(k==="miss"){P.burst(lerp(NUT_X,BRIDGE_X,.5),y,{preset:"dust",n:5,color:0xB9B29E})}
-  else if(k==="drift"){P.burst(lerp(NUT_X,BRIDGE_X,.5),y,{preset:"dust",n:7,color:e[2]<0?0xB8C6D0:0xE6D2A8});if(!rm)P.pulse(PG[0],PG[1],{color:e[2]<0?0x9FB4C8:0xE6C288,r:26,dur:.8})}
+  else if(k==="drift"){P.burst(lerp(NUT_X,BRIDGE_X,.5),y,{preset:"dust",n:7,color:e[2]<0?0xB8C6D0:0xE6D2A8});if(!rm)P.pulse(PG[0],PG[1],{color:e[2]<0?0x9FB4C8:0xE6C288,r:36,dur:.8})}
   else if(k==="season"){if(!rm)P.pulse(W/2,300,{color:SEAS[i].key,r:190,dur:1.2})}
   else if(k==="bird"){P.burst(BIRD[0]-8,BIRD[1]-18,{preset:"sparks",n:5,color:GOLD});P.pulse(BIRD[0],BIRD[1]-14,{color:GOLD,r:26,dur:.5})}
   else if(k==="lamp"){const x=LAMPS[i];P.burst(x,LAMP_Y-8,{preset:"sparks",n:10,color:0xFFD890});P.pulse(x,LAMP_Y-6,{color:0xFFC870,r:40,dur:.7})}
-  else if(k==="rice"){P.pulse(BOWL_AT[0],BOWL_AT[1],{color:0xFFF0C0,r:36,dur:.6})}}
-function makeBud(V){if(P.tex("bu")){const h=P.frames({tex:"bu",cols:3,rows:1,count:3,fps:4,anchor:[.5,BU_AY],clips:{idle:[0,0],nod:[1,1],reach:[2,2]}},{x:BUD[0],y:BUD[1],scale:BU_SC,parent:P.world});h.face(1);return h}
+  else if(k==="rice"){P.pulse(BOWL_AT[0],BOWL_AT[1],{color:0xFFF0C0,r:26,dur:.6})}}
+function makeBud(V){if(P.tex("bu")){const h=P.frames({tex:"bu",cols:3,rows:1,count:3,fps:4,anchor:[.5,BU_AY],clips:{idle:[0,0],nod:[1,1],reach:[2,2]}},{x:BUD[0],y:BUD[1],scale:BU_SC,parent:P.world});h.face(1);h.set({tint:BU_TINT});return h}
   const T={idle:budTex(0),nod:budTex(1),reach:budTex(2)},sp=P.sprite(T.idle,{x:BUD[0],y:BUD[1],ax:.5,ay:BU_AY,parent:P.world});sp.scale.set(BU_SC);
   return{c:sp,stand:true,play(n){sp.texture=T[n]||T.idle},face(){},destroy(){try{sp.destroy()}catch(e){}}}}
 const budTex=i=>P.make("lu-bud"+i,256,256,c=>{c.scale(2,2);drawBud(c,64,124,1,i)});
@@ -322,7 +328,8 @@ function drawBud(c,x,y,k,pose){c.save();c.translate(x,y);c.scale(k,k);
   c.strokeStyle="#4a3020";c.lineWidth=1.3;c.beginPath();c.arc(-5,-80,2.6,.15*Math.PI,.85*Math.PI);c.stroke();c.beginPath();c.arc(5,-80,2.6,.15*Math.PI,.85*Math.PI);c.stroke();
   c.beginPath();c.arc(0,-72,2.4,.2*Math.PI,.8*Math.PI);c.stroke();c.restore();c.restore()}
 /* the stand-in sprites, one painted texture each (game size x 2 px) */
-function fbTex(n){const g=GS[n]||[40,40],w=g[0]*2,h=g[1]*2;return P.make("lu-fb-"+n,w,h,c=>{c.scale(2,2);const gw=g[0],gh=g[1];
+const DS={leaf:[40,52],bowl:[44,28],lamp:[30,28],birdA:[28,26],birdB:[28,26],monk:[48,90],peg:[50,30]}; /* the size each stand-in is drawn for; it is stretched to the game size */
+function fbTex(n){const g=GS[n]||[40,40],w=g[0]*2,h=g[1]*2;return P.make("lu-fb-"+n,w,h,c=>{c.scale(2,2);const d=DS[n]||g,gw=d[0],gh=d[1];c.scale(g[0]/gw,g[1]/gh);
   if(n==="lute"){ell(c,272,gh/2,68,75,lgr(c,204,0,340,0,[[0,"#8d5a2e"],[.55,"#a8703a"],[1,"#7a4a26"]]));ell(c,262,gh/2-14,40,30,"rgba(255,224,170,.14)");
     c.fillStyle=lgr(c,0,13,0,137,[[0,"#a36a36"],[.5,"#8a5a30"],[1,"#744a28"]]);c.fillRect(60,13,152,124);
     c.fillStyle=lgr(c,0,8,0,142,[[0,"#7a4a26"],[1,"#60391d"]]);c.beginPath();c.roundRect(0,8,68,134,[22,6,6,22]);c.fill();
@@ -330,7 +337,7 @@ function fbTex(n){const g=GS[n]||[40,40],w=g[0]*2,h=g[1]*2;return P.make("lu-fb-
     c.beginPath();c.ellipse(272,gh/2,20,26,0,0,7);c.strokeStyle="rgba(232,200,115,.55)";c.stroke();ell(c,272,gh/2,15,20,"rgba(40,22,10,.7)");
     c.fillStyle="#e8dcc0";c.fillRect(264,20,6,110);c.fillStyle="#f6ecd2";c.fillRect(70,13,3,124);
     for(const q of PEGS){ell(c,q[0]-LUTE[0],q[1]-LUTE[1],4,4,"#2a1810")}return}
-  if(n==="peg"){ell(c,15,15,13,13,lgr(c,0,0,30,30,[[0,"#b9854a"],[1,"#6e4624"]]));c.fillStyle="#4a2e18";c.fillRect(13,2,4,26);ell(c,15,5,3,3,"#F5C66A");return}
+  if(n==="peg"){ell(c,25,15,14,14,lgr(c,11,1,39,29,[[0,"#b9854a"],[1,"#6e4624"]]));c.fillStyle="#4a2e18";c.fillRect(2,13,46,4);ell(c,25,15,3,3,"#F5C66A");return}
   if(n==="leaf"){c.fillStyle=lgr(c,0,0,0,gh,[[0,"#6f9a4c"],[1,"#3f6a35"]]);c.beginPath();c.moveTo(20,2);c.bezierCurveTo(36,8,40,28,24,38);c.lineTo(20,50);c.lineTo(16,38);c.bezierCurveTo(0,28,4,8,20,2);c.fill();c.strokeStyle="rgba(245,198,106,.85)";c.lineWidth=1.2;c.beginPath();c.moveTo(20,6);c.lineTo(20,48);c.stroke();return}
   if(n==="bowl"){c.fillStyle=lgr(c,0,6,0,gh,[[0,"#4a4650"],[1,"#1c1a20"]]);c.beginPath();c.moveTo(1,8);c.quadraticCurveTo(22,40,43,8);c.closePath();c.fill();ell(c,22,8,21,5,"#2c2a30");c.strokeStyle="rgba(245,198,106,.8)";c.lineWidth=1.3;c.beginPath();c.ellipse(22,8,21,5,0,0,7);c.stroke();return}
   if(n==="wheel"){c.strokeStyle="#8a5a30";c.lineWidth=5;c.beginPath();c.arc(28,28,23,0,7);c.stroke();c.strokeStyle="rgba(245,198,106,.9)";c.lineWidth=1.4;c.beginPath();c.arc(28,28,25.5,0,7);c.stroke();c.strokeStyle="#7a4a26";c.lineWidth=2.6;for(let i=0;i<8;i++){const a=i*Math.PI/4;c.beginPath();c.moveTo(28,28);c.lineTo(28+21*Math.cos(a),28+21*Math.sin(a));c.stroke()}ell(c,28,28,6,6,"#a8703a");ell(c,28,28,2.5,2.5,"#F5C66A");return}

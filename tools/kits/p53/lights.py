@@ -158,7 +158,7 @@ async def run(kit, b, pg, G):
       o.nave=[];for(const pi of [0,2]){const s=load(pi),f=T.fewest(s.Q);setBits(s,f.sol);L.run(s,.4);L.g.view(s,0);o.nave.push([pi,+s.hold.toFixed(2),bd(s.V.o.src)])}
       {const s=L.mk(2),sol=T.ringFewest().sol;toRing(s,sol);L.run(s,.4);L.g.view(s,0);o.rose=[+s.hold.toFixed(2),bd(s.V.o.sel)]}
       """)
-    ok = not r["err"] and all(h > 0 and b[1] >= 240 and b[0] >= 0 and (b[2] - b[0]) < 400 for _, h, b in r["nave"]) and r["rose"][0] > 0 and r["rose"][1][0] >= 20 and r["rose"][1][1] >= 100 and r["rose"][1][2] <= 340
+    ok = not r["err"] and all(h > 0 and b[1] >= 240 and b[0] >= -6 and (b[2] - b[0]) < 400 for _, h, b in r["nave"]) and r["rose"][0] > 0 and r["rose"][1][0] >= 24 and r["rose"][1][1] >= 126 and r["rose"][1][2] <= 336
     kit.add(G, "lights_no_stray_line", ok, f"graphics that hold the hold ring stay near their circles (nave src bounds {r.get('nave')}; window sel bounds {r.get('rose')}; nave top must be at or below y 240, window within the ring) {r['err']}")
 
     # 13. draw every path once: view after a wrong move, a clash, a one-beam block, a screen halt, a blocked ring beam, the outros and the bloom

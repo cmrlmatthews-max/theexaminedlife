@@ -20,11 +20,19 @@ async def run(kit, b, pg, G):
       {const s=L.mk(1);listenAll(s);setK(s,1,226,200);s.kh=1;s.padH=false;s.ko=[0,0];const dn=Object.assign(L.inp(),{down:{x:226,y:200}});L.step(s,dn);o.met.held=s.met[2];
         L.step(s,Object.assign(L.inp(),{ups:[{x:226,y:200,t:100}]}));o.met.dropSnaps=s.snaps;L.step(s);o.met.rest=s.met[2];
         s.known[2]=false;L.step(s);o.met.unknown=s.met[2];s.known[2]=true;setK(s,1,226,330);L.step(s);o.met.far=s.met[2];setK(s,1,226,200);L.step(s);o.met.back=s.met[2]}
+      o.taut=[];const R0=T.RCH[0];
+      for(let k=0;k<4;k++){let res=[];for(const f of [.95,1.02]){const s=L.mk(0);let ok=false;
+          for(const a of [0,1,2,3,4,5,6,7]){const ang=a*Math.PI/4,x=T.SRC[k][0]+Math.cos(ang)*R0*f,y=T.SRC[k][1]+Math.sin(ang)*R0*f;
+            if(x>=T.KREG[0]+2&&x<=T.KREG[2]-2&&y>=T.KREG[1]+2&&y<=T.KREG[3]-2){dragK(s,k,x,y,.6);ok=true;break}}
+          res.push(ok?s.snaps:-1)}
+        o.taut.push(res.join(''))}
+      {const res=[];for(const f of [.95,1.02]){const s=L.mk(0);s.known[0]=true;const H=T.WIN[0],S=T.SRC[0],dx=S[0]-H[0],dy=S[1]-H[1],n=Math.hypot(dx,dy);
+          dragK(s,0,H[0]+dx/n*R0*f,H[1]+dy/n*R0*f,.6);res.push(s.snaps)}o.taut.push(res.join(''))}
       startMiniLoop();return o})()""")
     m = r["met"]
-    kit.add(G, "rules_web", all(r["snap"]) and len(r["snap"]) == 12 and all(r["keep"]) and m == {"held": 0, "dropSnaps": 0, "rest": 1, "unknown": 0, "far": 0, "back": 1},
+    kit.add(G, "rules_web", all(r["snap"]) and len(r["snap"]) == 12 and all(r["keep"]) and m == {"held": 0, "dropSnaps": 0, "rest": 1, "unknown": 0, "far": 0, "back": 1} and r["taut"] == ["01"] * 5,
             f"letting go with a thread beyond reach snapped {sum(r['snap'])}/12 (all stages, every knot, one move each, loose 3 s); letting go within reach never snapped ({sum(r['keep'])}/4); "
-            f"a home is met only with its knot at rest in reach and listened to: {m}")
+            f"a home is met only with its knot at rest in reach and listened to: {m}; a drop at .95 x reach never snaps and at 1.02 x always does (source of each knot, and a served home): {r['taut']} (want 01 each)")
 
     # 2. web_listen: a need shows only after a tap; unheard counts a move toward an unheard home
     r = await pg.evaluate("(()=>{" + PRE + """stopMiniLoop();const o={};
@@ -51,15 +59,21 @@ async def run(kit, b, pg, G):
             f"reach {r['r0']} with the warmth knot near your house; stretched past the limit the window dims and every reach shrinks to {r['rDim']} (dimK {r['dimK']}); a knot let go 180 from its source "
             f"snaps then ({r['snapDim']}) but not in the full reach ({r['snapOk']}); drawn back, reach returns {r['back']}")
 
-    # 4. web_changes: needs change on a timer, the window pulses, the need is unheard again; your house joins in Stage III
+    # 4. web_changes: the first change at its timer; a later change 3 s after every home is met and listened to, else at its timer; your house joins in Stage III
     r = await pg.evaluate("(()=>{" + PRE + """stopMiniLoop();const o={};
-      const s=L.mk(1);idle(s,9.8);o.early=s.need[0];idle(s,.4);o.c1={need:s.need[0],known:s.known[0],pend:s.pend[0]};idle(s,24);o.c2={need:s.need[4],known:s.known[4]};
-      L.tap(s,52,128);o.re={known:s.known[0],pend:s.pend[0],bub:s.bh.includes(0)};
-      const t=L.mk(2);o.you={n:t.need[8],known:t.known[8],pend:t.pend[8],start:t.need.slice()};idle(t,44);o.end=t.need.slice();o.chI=t.chI;
+      const s=L.mk(1);idle(s,9.8);o.early=s.need[0];idle(s,.4);o.c1={need:s.need[0],known:s.known[0],pend:s.pend[0]};
+      listenAll(s);for(let k=0;k<4;k++){const p=T.solve(s,k);setK(s,k,p[0],p[1])}
+      let t0=-1,t1=-1;for(let i=0;i<400&&t1<0;i++){L.step(s);if(t0<0&&s.calm>0)t0=s.stT;if(s.chI===2)t1=s.stT}
+      o.calm={gap:+(t1-t0).toFixed(2),at:+t1.toFixed(1),need:s.need[4],known:s.known[4]};
+      L.tap(s,44,360);o.re={known:s.known[4],pend:s.pend[4],bub:s.bh.includes(4)};
+      const u=L.mk(1);idle(u,10.2);idle(u,23);o.slow={chI:u.chI};idle(u,1.2);o.slow2={chI:u.chI,need:u.need[4]};
+      const t=L.mk(2);o.you={n:t.need[8],known:t.known[8],pend:t.pend[8],start:t.need.slice()};idle(t,6.8);o.s3a=t.chI;idle(t,.4);o.s3b=t.chI;idle(t,40);o.end=t.need.slice();o.chI=t.chI;
       startMiniLoop();return o})()""")
-    kit.add(G, "web_changes", r["early"] == 0 and r["c1"] == {"need": 1, "known": False, "pend": 1} and r["c2"] == {"need": 2, "known": False} and r["re"] == {"known": True, "pend": 0, "bub": True}
-            and r["you"]["n"] == 3 and r["you"]["known"] is False and r["you"]["pend"] == 1 and r["end"] == [1, 1, 1, 0, 2, 3, 3, 3, 3] and r["chI"] == 4,
-            f"Stage II: the baby's home changes at 10 s ({r['c1']}), the old man's at 34 s ({r['c2']}), listening again clears it {r['re']}; Stage III: your house joins {r['you']}, four changes give {r['end']}")
+    kit.add(G, "web_changes", r["early"] == 0 and r["c1"] == {"need": 1, "known": False, "pend": 1} and abs(r["calm"]["gap"] - 3) <= .1 and r["calm"]["at"] < 20 and r["calm"]["need"] == 2 and r["calm"]["known"] is False
+            and r["re"] == {"known": True, "pend": 0, "bub": True} and r["slow"] == {"chI": 1} and r["slow2"] == {"chI": 2, "need": 2}
+            and r["you"]["n"] == 3 and r["you"]["known"] is False and r["you"]["pend"] == 1 and r["s3a"] == 0 and r["s3b"] == 1 and r["end"] == [1, 1, 1, 0, 2, 3, 3, 3, 3] and r["chI"] == 4,
+            f"Stage II: first change at 10 s ({r['c1']}); with every home met and listened to the next change came {r['calm']['gap']} s later (at {r['calm']['at']} s, not 34) {r['calm']}; listening again clears it {r['re']}; "
+            f"with homes unmet it waits for 34 s {r['slow']} {r['slow2']}; Stage III: your house joins {r['you']}, first change at 7 s ({r['s3a']},{r['s3b']}), four changes give {r['end']}")
 
     # 5. web_loose: a snapped knot lies loose 3 s (cannot be picked up), then glides back; each snap is a try
     r = await pg.evaluate("(()=>{" + PRE + """stopMiniLoop();const o={};let n=0;const old=window.miniTry;window.miniTry=()=>{n++};
@@ -107,7 +121,7 @@ async def run(kit, b, pg, G):
 
     # 9. web_pace: a human-like play (short stops, some mistakes) takes 40 to 85 game seconds for each stage
     r = await pg.evaluate("(()=>{" + PRE + """stopMiniLoop();const o={};const s=L.mk(0);let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-      const t0=[0,0,0];let st=0,mis=0;const MAXT=400;
+      const t0=[0,0,0];let st=0,mis=0,dead=0;const MAXT=400;o.dead=[0,0,0];
       for(let guard=0;guard<400&&st<3&&s.t<MAXT&&!s.won;guard++){
         const cur=s.st;if(cur!==st){t0[cur]=s.t;st=cur}
         const N=cur===2?9:8;let acted=false;
@@ -117,13 +131,19 @@ async def run(kit, b, pg, G):
           if(rnd()<.25&&mis<3){mis++;dragK(s,k,p[0]+(rnd()<.5?-1:1)*(130+rnd()*40),p[1]+60,1.0);idle(s,1.0)}  /* a mistake: too far, the thread snaps */
           else{idle(s,.6+rnd()*.8);dragK(s,k,p[0]+(rnd()*20-10),p[1]+(rnd()*20-10),1.0+rnd()*.8);idle(s,.8+rnd()*1.2)}
           acted=true}
-        if(!acted)idle(s,.5)}
+        if(!acted){const ct=T.CHT[cur];const allm=Array.from(s.met).slice(0,N).every(x=>x===1);if(allm&&s.chI>=1&&s.chI<ct.length){dead+=.5;if(dead>o.dead[cur])o.dead[cur]=dead}else dead=0;idle(s,.5)}else dead=0}
       o.t=[0,1,2].map(i=>t0[i]);o.end=+s.t.toFixed(1);o.st=s.st;o.won=!!s.won;o.mis=mis;o.moves=s.moves;o.snaps=s.snaps;o.unheard=s.unheard;
       startMiniLoop();return o})()""")
     d = [r["t"][1] - r["t"][0], r["t"][2] - r["t"][1], r["end"] - r["t"][2]]
-    kit.add(G, "web_pace", r["won"] and all(40 <= x <= 85 for x in d),
-            f"human pace stage lengths (game s) I {d[0]:.0f}, II {d[1]:.0f}, III {d[2]:.0f}; {r['mis']} mistakes, moves {r['moves']}, snaps {r['snaps']}, unheard {r['unheard']}, won {r['won']}")
+    kit.add(G, "web_pace", r["won"] and all(x <= 85 for x in d) and all(x < 4 for x in r["dead"]),
+            f"longest idle span after the first change with every home met and a change still to come {r['dead']} s (want < 4); human pace stage lengths (game s) I {d[0]:.0f}, II {d[1]:.0f}, III {d[2]:.0f}; {r['mis']} mistakes, moves {r['moves']}, snaps {r['snaps']}, unheard {r['unheard']}, won {r['won']}")
 
     # 10. the lantern table
     rt = await pg.evaluate("(()=>{const g=__G.g,f=o=>g.rate(Object.assign({snaps:0,moves:0,unheard:0},o));return [f({moves:17}),f({moves:18}),f({moves:25}),f({moves:26}),f({snaps:1,moves:5}),f({unheard:1,moves:5}),f({unheard:1,moves:30}),f({})]})()")
     kit.add(G, "web_lanterns", rt == [3, 2, 2, 1, 1, 2, 1, 3], f"rate for 17 / 18 / 25 / 26 moves, a snap, an unheard move, an unheard move with 30 moves, nothing = {rt} (want 3,2,2,1,1,2,1,3)")
+
+    # 11. web_art_no_name: the art order and any web prompt file never name the real person
+    import glob, os, re
+    files = ["/home/claude/theexaminedlife/tools/kits/p53/web.art.md"] + [f for f in glob.glob("/home/claude/art/prompts/*") if re.search(r"(^|[^a-z])web([^a-z]|$)", os.path.basename(f).lower()) and os.path.isfile(f)]
+    bad = [f for f in files if re.search("gilligan", open(f, errors="ignore").read(), re.I)]
+    kit.add(G, "web_art_no_name", not bad, f"{len(files)} file(s) checked for the thinker's name: {bad or 'none contain it'}")

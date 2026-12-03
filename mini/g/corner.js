@@ -73,9 +73,10 @@ const tappable=p=>p.mode==="on"&&p.al>.9&&p.dn<=0&&p.kind!=="q";
 function hit(s,x,y){let b=null,bd=1.01;for(const p of s.P){if(!tappable(p))continue;const h=hOf(p),dx=(x-(p.x+p.ox))/26,dy=(y-(p.y-h*.5))/(h*.5+4),d=dx*dx+dy*dy;if(d<bd){bd=d;b=p}}return b}
 function mistake(s){s.stMist++;if(s.stMist%3===0&&typeof miniTry==="function")miniTry()} /* a try = every 3rd mistake (a silenced speaker or a harm that played out) in a stage */
 /* a tap on a person (null = empty ground) */
-function tapPerson(s,p,x,y){s.taps++;if(!p){s.fx.push(["miss",x,y]);return}
-  const H=s.H;if(H&&H.ph==="warn"&&(p.id===H.doer||p.id===H.spk)){stopHarm(s);return}
+function tapPerson(s,p,x,y){s.taps++;const H=s.H,wn=!!(H&&H.ph==="warn");if(!p){if(wn)s.wrong++;s.fx.push(["miss",x,y]);return}
+  if(wn&&(p.id===H.doer||p.id===H.spk)){stopHarm(s);return}
   if(isSpk(p)){silence(s,p);return}
+  if(wn)s.wrong++; /* mash guard: a bystander or empty ground tapped during a warning */
   p.sq=.22;s.fx.push(["none",p.x+p.ox,p.y-hOf(p)*.5])}
 function silence(s,p){s.silenced++;mistake(s);p.dn=SDOWN+.5;p.ret=false;p.sq=.25;snd("sil");s.fx.push(["sil",p.x,p.y-40],["lamp",LAMP[0],LAMP[1]-LAMP[2]+14]);
   moveTo(p,p.cx+(p.cx>=180?32:-32),CRATE_B+8,.5);if(p.kind==="p"){s.cheerT=1.8;snd("cheer")}}
@@ -170,10 +171,10 @@ PAINT.game({id:"corner",who:"mill",land:"l4",title:"Speakers’ Corner",
   lines:[null,"Now the crowd wants him quiet. Who’s doing the harm here?","In the square, that’s an opinion. At a man’s door, with torches, it’s something else."],
   win:"A loud square, a free square, and nobody in the canal. That’s the balance.",
   walk:["Take the book. Lend it to someone who disagrees with you.","Take the poems. When I was low, Wordsworth gave me back my feelings.","Take the petition. I brought one like it to Parliament. Every person counts for one."],
-  fl:["The square stayed loud, and no one was hurt.","You stopped nearly every harm and left the speakers talking.","Every harm stopped and every speaker left to talk: that’s the balance."],
-  flNext:["Watch for the ring, and tap only that person.","Leave every speaker talking, even the loud ones."],
+  fl:["The square stayed loud, and you kept watch.","You stopped most of the harms and left the speakers talking.","Every harm stopped and every speaker left to talk: that’s the balance."],
+  flNext:["Watch for the ring, and tap only that person.","Stop every harm you can, and leave every speaker talking."],
   pad:true,ab:true,bloomT:3,art:ART,
-  init(s){Object.assign(s,{stopped:0,silenced:0,played:0,taps:0,seed:7919,fx:[]});setStage(s,0)},
+  init(s){Object.assign(s,{stopped:0,silenced:0,played:0,taps:0,wrong:0,seed:7919,fx:[]});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;
     /* input first: taps (screen units), then the pad and keys (left, right = move the highlight; A = tap it) */
@@ -182,7 +183,7 @@ PAINT.game({id:"corner",who:"mill",land:"l4",title:"Speakers’ Corner",
         if(inp.aTap){const p=s.P[s.cur];if(p&&tappable(p))tapPerson(s,p,p.x,p.y);else snd("tick")}}}}
     stepPeople(s,dt);stepHarm(s,dt);stepAmb(s,dt);
     if(s.out){const r=stepOut(s,dt);if(r==="win")return"win"}},
-  rate(s){return s.stopped>=11&&s.silenced===0?3:s.stopped>=8&&lamp(s)>=4?2:1},
+  rate(s){const w=s.wrong<12;return w&&s.stopped>=11&&s.silenced===0?3:w&&s.stopped>=8&&lamp(s)>=4?2:1},
   /* auto: taps the doer 0.7 s into each warning (s.autoMode: "tap" | "skip" never taps | "pad" uses arrows and A | "silence" taps speakers, never a doer) */
   auto(s,inp){if(s.out||s.won)return;const m=s.autoMode||"tap",H=s.H;
     if(m==="silence"){if(!s.autoSil||s.t-s.autoSil>6){const p=s.P.find(q=>isSpk(q)&&tappable(q));if(p){s.autoSil=s.t;P.autoTap(inp,p.x,p.y-30)}}return}

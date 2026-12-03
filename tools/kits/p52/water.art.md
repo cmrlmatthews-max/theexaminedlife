@@ -57,3 +57,10 @@ Constants changed (top of `mini/g/water.js`; no rule code touched):
 - `SHP`/`SHH` became `SHPS` = [[318,224],[318,226],[342,234]] (shell on each painting's ledge) and a tap rectangle of 60 x 58 around it (`shellRect`); the kit tap (318,190) is inside it in every stage.
 - `R` and `GS` re-measured for the new sheet (`SC` = 160 is the cell size); game sizes: stone 46x36, bedrock 46x31, clay 44x39, seed 16x37, boulder 80x75, shell 40x39, spring 54x45, slips 62x52, riverstone 52x40, bell 28x49.
 Known weak points: in Stage III the painted ledge is a narrow rock tip at the right edge, so the shell sits on its very edge; the play grid's bottom row touches the bottom lip of the slab and the on-screen pad; the Laozi sheet has no bottom mist strip (cropped), so his hooves are crisp against the knoll.
+
+## 7. Field polish (code only, no new art)
+- Bed: one canvas per stage (308 x 396 units at 2 px), repainted when a stone is lifted. Four cell kinds (soil, channel bed, dry terrace, field) share a slab-wide soft vertical gradient, so same-kind neighbours join with no seam; each cell adds two soft mottling blobs and 30-60 seeded speckles or short strokes chosen by a hash of the cell (3 variants per kind); soft light top edge and dark lower edge only where two kinds meet (shadow under the soil lip, sandy lip on the bed). The dash and chevron marks and the hard dark frame are gone; a soft inner shadow lies along the slab edge.
+- Water: each rect .85 alpha; a smooth gradient by depth over six cells (no row steps), soft surface band with two small glints (still under Reduce Motion), soft shadow where it meets a wall; a falling stream is a feathered ribbon with two thin streaks, foam dots where it lands; paddies on terraces get the same treatment.
+- Tufts: three irregular variants of 2-3 strokes.
+- Shell in Stage III now rests on the slab's top edge at (332,257) (fully on screen); the tap rectangle is 60 x 58 at (x-30, y-54) for every stage.
+- No rule, time, cell size or lantern result changed.

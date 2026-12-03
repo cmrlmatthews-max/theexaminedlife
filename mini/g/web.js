@@ -50,7 +50,7 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.wb_pick){Object.ass
 /* ---------- rules ---------- */
 const nh=s=>s.st===2?9:8;
 function needsOf(n){const a=N0.slice();if(n===2)for(const c of CHG[1])a[c[0]]=c[1];a.push(n===2?3:-1);return a}
-function setStage(s,n,prog){s.st=n;s.stT=0;s.out=null;s.allT=0;s.hold=0;s.chI=0;s.dim=false;s.dimK=0;s.kh=-1;s.padH=false;s.look=0;s.lookH=-1;s.nv=(s.nv||0)+1;s.need=needsOf(n);s.pend.fill(0);
+function setStage(s,n,prog){s.st=n;s.stT=0;s.out=null;s.allT=0;s.hold=0;s.chI=0;s.dim=false;s.dimK=0;s.kh=-1;s.padH=false;s.look=0;s.lookH=-1;s.calm=0;s.nv=(s.nv||0)+1;s.need=needsOf(n);s.pend.fill(0);
   for(let k=0;k<4;k++){s.at[k]=null;if(!prog||s.kl[k]>0||s.kg[k]>0){s.kx[k]=SRC[k][0];s.ky[k]=SRC[k][1];s.kl[k]=0;s.kg[k]=0}}
   if(!prog){for(let h=0;h<8;h++)s.known[h]=n>0;s.rb=RCH[n];s.lit.fill(0)}
   s.known[8]=false;if(n===2)s.pend[8]=1;s.reach=s.rb*(1-(1-DIM)*s.dimK)}
@@ -102,7 +102,7 @@ function runStep(s,dt,inp){
     if(s.kl[k]>0&&s.kh!==k){s.kl[k]-=dt;if(s.kl[k]<=0){s.kl[k]=0;s.kg[k]=1e-4;s.kgx[k]=s.kx[k];s.kgy[k]=s.ky[k]}}
     if(s.kg[k]>0){s.kg[k]+=dt/.7;const e=eio(Math.min(1,s.kg[k]));s.kx[k]=lerp(s.kgx[k],SRC[k][0],e);s.ky[k]=lerp(s.kgy[k],SRC[k][1],e);if(s.kg[k]>=1){s.kg[k]=0;s.kx[k]=SRC[k][0];s.ky[k]=SRC[k][1]}}}
   /* needs change on a timer (Stage II, III): the window pulses and sounds; its need is unheard again */
-  const ct=CHT[s.st];if(s.chI<ct.length&&s.stT>=ct[s.chI]){const c=CHG[s.st][s.chI++];s.need[c[0]]=c[1];s.known[c[0]]=false;s.pend[c[0]]=1;s.nv++;snd("change",c[0]);s.fx.push(["change",WIN[c[0]][0],WIN[c[0]][1],c[0]])}
+  const ct=CHT[s.st];if(s.chI>=1&&s.chI<ct.length&&s.calm>=3||s.chI<ct.length&&s.stT>=ct[s.chI]){s.calm=0;const c=CHG[s.st][s.chI++];s.need[c[0]]=c[1];s.known[c[0]]=false;s.pend[c[0]]=1;s.nv++;snd("change",c[0]);s.fx.push(["change",WIN[c[0]][0],WIN[c[0]][1],c[0]])}
   stepDim(s,dt);evalThreads(s);
   const N=nh(s);let all=true;
   for(let h=0;h<9;h++){const m=h<N&&s.tm[s.need[h]*10+h+1]===1,was=s.met[h];s.met[h]=m?1:0;
@@ -112,6 +112,7 @@ function runStep(s,dt,inp){
   for(let i=0;i<40;i++){ /* taut and red cues while a knot is held */
     if(!s.ta[i]){s.tz[i]=0;continue}const z=zoneOf(s,s.td[i]);if(z>s.tz[i]&&s.kh===(i/10|0)){if(z===1)snd("taut");else snd("red")}s.tz[i]=z}
   s.look=Math.max(0,s.look-dt);for(let i=0;i<3;i++)if(s.bh[i]>=0){s.bt[i]+=dt;if(s.bt[i]>2.6)s.bh[i]=-1}
+  s.calm=all&&s.chI>=1&&s.chI<CHT[s.st].length?s.calm+dt:0;
   const done=s.chI>=CHT[s.st].length;
   if(!s.out){
     if(s.st<2){s.allT=all&&done?s.allT+dt:0;if(s.allT>=.5)s.out={k:s.st?"spool":"book",t:0}}
@@ -137,7 +138,7 @@ P.game({id:"web",who:"gilligan",land:"l4",title:"The Web",
   win:"Everyone held, and no thread snapped. That’s what care looks like from above.",
   walk:["Take the book. It asked who gets heard when we talk about right and wrong.","Keep the spool. You’ll notice threads everywhere now.","Take the notebook. Her research began with listening to people tell their own stories."],
   fl:["Every home was held.","The web held, and not one thread snapped.","You listened first, and moved each knot with care."],
-  flNext:["Move each knot with care, so no thread snaps.","Listen to every window first, and make fewer moves."],
+  flNext:["Keep every thread whole, and move the knots a little less.","Listen to every window first, and make fewer moves."],
   pad:true,ab:true,bloomT:3.4,art:ART,
   init(s){Object.assign(s,{moves:0,snaps:0,unheard:0,seed:4217,fx:[],kx:[0,0,0,0],ky:[0,0,0,0],kl:[0,0,0,0],kg:[0,0,0,0],kgx:[0,0,0,0],kgy:[0,0,0,0],kh:-1,padH:false,ko:[0,-LIFT],kpx:0,kpy:0,
       td:new Float32Array(40),ta:new Uint8Array(40),tm:new Uint8Array(40),tz:new Uint8Array(40),known:[0,0,0,0,0,0,0,0,0].map(()=>false),pend:new Uint8Array(9),lit:new Float32Array(9),met:new Uint8Array(9),

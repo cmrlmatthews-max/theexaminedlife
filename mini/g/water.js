@@ -15,8 +15,8 @@ const GX=26,GY=262,CS=44,GC=7,GR=9,N=63; /* grid: left x, top y, cell size, colu
 const WAKE=[2,.8],TICK=.4,FASTK=2.5,CLAYT=4,FULLT=6,TILT=1,ROLL=2.4; /* water step s, time factor of the hold, clay wear s, full-pool wait s, boulder tilt s, boulder roll s */
 const FEW=[1,2,0]; /* fewest lifts in each stage */
 const LZPS=[[64,204],[48,206],[56,208]],LZW=[96,646],LZE=[330,646],LZ_SC=.40; /* Laozi's feet on the knoll, where he wades in, where he walks off; draw scale of the 320 x 256 px pose cells */
-const SHPS=[[318,224],[318,226],[342,234]]; /* shell feet on the ledge of each back painting; its tap rectangle is 60 x 58 around it (shellRect) */
-const shp=s=>SHPS[Math.min(s.st,2)],lzp=s=>LZPS[Math.min(s.st,2)],shellRect=s=>{const p=shp(s);return[p[0]-30,p[1]-52,60,58]};
+const SHPS=[[318,224],[318,226],[332,257]]; /* shell feet on the ledge of each back painting; its tap rectangle is 60 x 58 around it (shellRect) */
+const shp=s=>SHPS[Math.min(s.st,2)],lzp=s=>LZPS[Math.min(s.st,2)],shellRect=s=>{const p=shp(s);return[p[0]-30,p[1]-54,60,58]};
 const SPH=34; /* the spring's hold zone: half side around its cell centre */
 const ARTP=[[180,628],[GX+6*CS+22,GY+5*CS+28],[GX+5*CS+22,GY+8*CS+8]]; /* where each stage's artifact shows (slips, river stone, bell) */
 const STOUT=[2.2,2.2,3]; /* outro length by stage, s */
@@ -210,7 +210,7 @@ function viewMisc(s,V,t,dt,rm){ /* shell squash after a reset, shell glow, pad c
 function buildStage(s,V,fade){if(fade){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.prevId=V.bst<0?undefined:backId(V.bst);V.prevSt=V.bst}else if(V.stg){V.stg.destroy({children:true})}
   V.bst=s.st;V.bver=s.ver;V.mv=-1;if(V.ext)for(const x of V.ext)try{x.destroy()}catch(e){}V.ext=[];V.la={};V.sq={};
   const C=V.stg=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;P.world.addChild(C);const O=V.o={};
-  O.bed=new PIXI.Graphics();O.bed.zIndex=1;C.addChild(O.bed);O.wg=new PIXI.Graphics();O.wg.zIndex=4;C.addChild(O.wg);V.wg=O.wg;V.bedg=O.bed;
+  V.bedCv=document.createElement("canvas");V.bedCv.width=GC*CS*2;V.bedCv.height=GR*CS*2;V.bedTex=PIXI.Texture.from(V.bedCv);O.bed=new PIXI.Sprite(V.bedTex);O.bed.position.set(GX,GY);O.bed.width=GC*CS;O.bed.height=GR*CS;O.bed.zIndex=1;C.addChild(O.bed);O.wg=new PIXI.Graphics();O.wg.zIndex=4;C.addChild(O.wg);V.wg=O.wg;
   O.sp={};O.tf={};const M=MAPS[s.st];
   for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const ch=M[r].charAt(c),i=ci(c,r),x=cxo(c),y=cyo(r),T=CHT[ch];
     if(T===ST)O.sp[i]=spr(V,"stone",{x,y:y+6,ax:.5,ay:.8,parent:C,z:6});
@@ -218,35 +218,68 @@ function buildStage(s,V,fade){if(fade){if(V.old)V.old.destroy({children:true});V
     else if(T===CL)O.sp[i]=spr(V,"clay",{x,y:y+2,ax:.5,ay:.55,parent:C,z:6});
     else if(T===BO){O.sp[i]=spr(V,"boulder",{x,y:y+4,ax:.5,ay:.5,parent:C,z:7});O.bo=O.sp[i]}
     else if(T===SP){O.spring=spr(V,"spring",{x,y:y+4,ax:.5,ay:.6,parent:C,z:8});O.spring.bx=O.spring.scale.x;O.spring.by=O.spring.scale.y;O.spL=P.light({x,y:y+6,r:40,color:0xBFE6EE,intensity:.3});V.ext.push(O.spL)}
-    else if(T===FD||T===SF){O.tf[i]=[0,1,2].map(j=>{const q=P.sprite(P.make("wa-tuft",48,56,paintTuft),{x:x-12+j*12,y:y+CS-5,ax:.5,ay:1,w:20,h:26,parent:C,z:5,alpha:0});q.px=x-12+j*12+(j%2?2:-2);return q})}}
+    else if(T===FD||T===SF){O.tf[i]=[0,1,2].map(j=>{const q=P.sprite(P.make("wa-tuft"+((i+j)%3),48,56,(c,w,h)=>paintTuft(c,w,h,(i+j)%3)),{x:x-12+j*12,y:y+CS-5,ax:.5,ay:1,w:20,h:26,parent:C,z:5,alpha:0});q.px=x-12+j*12+(j%2?2:-2);return q})}}
   for(const k in O.sp){const q=O.sp[k];q.bx=q.scale.x;q.by=q.scale.y}
   if(s.st===1){O.seed=spr(V,"seed",{x:0,y:0,parent:C,z:9});O.seedL=P.light({r:26,color:0xFFE9A0,intensity:.4});V.ext.push(O.seedL);V.sx=cxo(s.sp%GC);V.sy=cyo((s.sp/GC)|0)}
   O.art=spr(V,["slips","riverstone","bell"][s.st],{x:ARTP[s.st][0],y:ARTP[s.st][1],parent:C,z:12,alpha:0});O.artL=P.light({x:ARTP[s.st][0],y:ARTP[s.st][1],r:44,color:GOLD,intensity:0});V.ext.push(O.artL);
   V.brol=0;drawBed(s,V)}
-const SOILC=[0x8C6C4C,0x836446,0x937352,0x7B5F43,0x8A6A4A],BED_C=0x4F3B2A,FDC=0xC9AE78;
-function drawBed(s,V){V.mv=s.mv;const g=V.bedg;g.clear();
-  for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const i=ci(c,r),t=s.m[i],x=GX+c*CS,y=GY+r*CS,h=(c*7+r*13+(c^r))%5;
-    if(solid(t)&&t!==ST&&t!==BD&&t!==CL&&t!==BO){ /* soil */
-      g.rect(x,y,CS,CS).fill({color:SOILC[h],alpha:.8});g.rect(x,y+CS*.55,CS,CS*.45).fill({color:0x000000,alpha:.1});
-      g.rect(x+6+h*3,y+10+((c+r)%3)*8,10,2).fill({color:0xFFF0D0,alpha:.12});g.rect(x+20-h*2,y+30-((c*r)%3)*5,8,2).fill({color:0x000000,alpha:.12});
-      if(r>0&&!solid(s.m[i-GC]))g.rect(x,y,CS,4).fill({color:0xC4A878,alpha:.85});if(r<GR-1&&!solid(s.m[i+GC])){} }
-    else if(t===FD||t===SF){g.rect(x,y,CS,CS).fill({color:t===SF?0xD2BC92:FDC,alpha:.88});g.rect(x,y+CS*.6,CS,CS*.4).fill({color:0x6A4E2E,alpha:.18});
-      g.moveTo(x+8,y+14).lineTo(x+16,y+20).lineTo(x+13,y+30).stroke({width:1.5,color:0x7A5C36,alpha:.35});g.moveTo(x+28,y+22).lineTo(x+34,y+30).stroke({width:1.5,color:0x7A5C36,alpha:.3});
-      if(t===SF)g.ellipse(x+CS/2,y+CS-12,10,4).fill({color:0x6A4E2E,alpha:.3})}
-    else{g.rect(x,y,CS,CS).fill({color:BED_C,alpha:.92});g.rect(x,y,CS,CS*.45).fill({color:0x000000,alpha:.18});g.rect(x+2,y+CS-6,CS-4,3).fill({color:0xB89C70,alpha:.22});
-      if(c>0&&solid(s.m[i-1])||c===0)g.rect(x,y,3,CS).fill({color:0x000000,alpha:.2});if(c<GC-1&&solid(s.m[i+1])||c===GC-1)g.rect(x+CS-3,y,3,CS).fill({color:0x000000,alpha:.2})}}
-  g.rect(GX-3,GY-3,GC*CS+6,3).fill({color:LEAD,alpha:.5});g.rect(GX-3,GY+GR*CS,GC*CS+6,3).fill({color:LEAD,alpha:.5});g.rect(GX-3,GY-3,3,GR*CS+6).fill({color:LEAD,alpha:.5});g.rect(GX+GC*CS,GY-3,3,GR*CS+6).fill({color:LEAD,alpha:.5})}
-const WC=[0x7CC4C4,0x6AB6BC,0x5AA6B2,0x4C98A6,0x3F8A9C];
-/* the water: a full cell where it stands (deeper = darker), a thin stream where it falls, a shallow paddy on a terrace */
-function drawWater(s,V,t,rm){const g=V.wg;if(!g)return;g.clear();const m=s.m,w=s.wet,fast=s.fast&&!rm;
-  for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const i=ci(c,r);if(!w[i])continue;const ty=m[i];if(ty===SP)continue;const x=GX+c*CS,y=GY+r*CS,a=Math.min(1,s.wt[i]/.4),up=r>0&&w[i-GC];
-    if(ty===FD||ty===SF){g.rect(x+1,y+CS*.52,CS-2,CS*.48).fill({color:0x6FB5B8,alpha:.8*a});g.rect(x+1,y+CS*.52,CS-2,2).fill({color:0xDDF3F0,alpha:.75*a});continue}
+const hashC=(c,r,k)=>{let h=(Math.imul(c+1,374761393)+Math.imul(r+1,668265263)+Math.imul(k+1,2147483629))|0;h=Math.imul(h^(h>>>13),1274126177);return(h^(h>>>16))>>>0};
+const rngN=sd=>()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),1|sd);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
+const rgba=(c,a)=>"rgba("+(c>>16&255)+","+(c>>8&255)+","+(c&255)+","+a+")";
+/* cell kinds: 0 soil, 1 channel bed (also under stones, bedrock, clay, boulder, spring), 2 dry terrace, 3 field; palette [top, bottom] of the slab-wide gradient */
+const BKIND=t=>t===SO?0:t===FD?2:t===SF?3:1,BPAL=[[0x98774F,0x7C5D3E],[0x624A34,0x45321F],[0xD6BC85,0xC1A36B],[0xDAC594,0xC5AA76]];
+/* the whole bed is one small canvas painted again when a stone is lifted: soft base gradient, mottling, speckles and strokes, soft edges only where two kinds meet */
+function drawBed(s,V){V.mv=s.mv;const cv=V.bedCv;if(!cv)return;const x=cv.getContext("2d"),K=2,Wd=GC*CS,Ht=GR*CS;x.setTransform(K,0,0,K,0,0);x.clearRect(0,0,Wd,Ht);
+  const kd=(c,r)=>c<0||c>=GC||r<0||r>=GR?-1:BKIND(s.m[ci(c,r)]);
+  const grad=(x0,y0,x1,y1,col,a0)=>{const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,rgba(col,a0));g.addColorStop(1,rgba(col,0));return g};
+  for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const k=kd(c,r),px=c*CS,py=r*CS,pal=BPAL[k],v=hashC(c,r,k)%3,rn=rngN(hashC(c,r,k*3+v));
+    x.save();x.beginPath();x.rect(px,py,CS,CS);x.clip();
+    const g=x.createLinearGradient(0,py,0,py+CS);g.addColorStop(0,rgba(lerpC(pal[0],pal[1],r/GR),1));g.addColorStop(1,rgba(lerpC(pal[0],pal[1],(r+1)/GR),1));x.fillStyle=g;x.fillRect(px,py,CS,CS);
+    for(let j=0;j<2;j++){const bx=px+14+rn()*16,by=py+14+rn()*16,br=11+rn()*5,lt=j===0,col=lt?pal[0]:0x1A0F08,gg=x.createRadialGradient(bx,by,0,bx,by,br);gg.addColorStop(0,rgba(col,lt?.16:.1));gg.addColorStop(1,rgba(col,0));x.fillStyle=gg;x.fillRect(bx-br,by-br,br*2,br*2)}
+    const n=30+((rn()*30)|0);for(let j=0;j<n;j++){const sx=px+2+rn()*(CS-4),sy=py+2+rn()*(CS-4),tone=rn(),col=tone<.4?0x2A190C:tone<.75?pal[0]:0xFFF2D0,al=.07+rn()*.14;
+      if(rn()<.45){x.strokeStyle=rgba(col,al);x.lineWidth=.9+rn()*.9;x.lineCap="round";x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+(rn()-.5)*7,sy+(rn()-.2)*3);x.stroke()}
+      else{x.fillStyle=rgba(col,al);x.beginPath();x.ellipse(sx,sy,.8+rn()*1.6,.6+rn()*1.1,rn()*3,0,6.3);x.fill()}}
+    const up=kd(c,r-1),dn=kd(c,r+1),lf=kd(c-1,r),rt=kd(c+1,r);
+    if(k===0){if(up!==0&&up!==-1){x.fillStyle=grad(0,py,0,py+5,0xE6CB98,.45);x.fillRect(px,py,CS,5)}
+      if(dn!==0&&dn!==-1){x.fillStyle=grad(0,py+CS,0,py+CS-9,0x120A04,.38);x.fillRect(px,py+CS-9,CS,9)}
+      if(lf!==0&&lf!==-1){x.fillStyle=grad(px,0,px+5,0,0x120A04,.2);x.fillRect(px,py,5,CS)}
+      if(rt!==0&&rt!==-1){x.fillStyle=grad(px+CS,0,px+CS-5,0,0x120A04,.2);x.fillRect(px+CS-5,py,5,CS)}}
+    else if(k===1){if(up!==1&&up!==-1){x.fillStyle=grad(0,py,0,py+11,0x0C0602,.5);x.fillRect(px,py,CS,11)}
+      if(dn!==1&&dn!==-1){x.fillStyle=grad(0,py+CS,0,py+CS-5,0xC8AA7A,.3);x.fillRect(px,py+CS-5,CS,5)}
+      if(lf!==1&&lf!==-1){x.fillStyle=grad(px,0,px+7,0,0x0C0602,.32);x.fillRect(px,py,7,CS)}
+      if(rt!==1&&rt!==-1){x.fillStyle=grad(px+CS,0,px+CS-7,0,0x0C0602,.32);x.fillRect(px+CS-7,py,7,CS)}}
+    else{if(up!==k&&up!==-1){x.fillStyle=grad(0,py,0,py+4,0xFFF0CC,.4);x.fillRect(px,py,CS,4)}
+      if(dn!==k&&dn!==-1){x.fillStyle=grad(0,py+CS,0,py+CS-8,0x4A3418,.3);x.fillRect(px,py+CS-8,CS,8)}
+      if(lf!==k&&lf!==-1){x.fillStyle=grad(px,0,px+4,0,0x4A3418,.16);x.fillRect(px,py,4,CS)}
+      if(rt!==k&&rt!==-1){x.fillStyle=grad(px+CS,0,px+CS-4,0,0x4A3418,.16);x.fillRect(px+CS-4,py,4,CS)}
+      if(k===3){const mx=px+22,my=py+CS-12,gg=x.createRadialGradient(mx,my,0,mx,my,16);gg.addColorStop(0,rgba(0x5A4026,.4));gg.addColorStop(1,rgba(0x5A4026,0));x.save();x.translate(mx,my);x.scale(1,.42);x.translate(-mx,-my);x.fillStyle=gg;x.fillRect(mx-16,my-16,32,32);x.restore()}}
+    x.restore()}
+  const e=(x0,y0,x1,y1,rx,ry,rw,rh,a)=>{x.fillStyle=grad(x0,y0,x1,y1,0x1A0E06,a);x.fillRect(rx,ry,rw,rh)};
+  e(0,0,0,16,0,0,Wd,16,.42);e(0,Ht,0,Ht-12,0,Ht-12,Wd,12,.3);e(0,0,12,0,0,0,12,Ht,.32);e(Wd,0,Wd-12,0,Wd-12,0,12,Ht,.32);
+  V.bedTex.source.update()}
+/* the water: soft gradient (light at the surface, deeper below), alpha .85 so the bed shows a little; a feathered ribbon where it falls, foam where it lands */
+const WTOP=0x92D6D3,WDEEP=0x2C7890;
+function standing(s,i){const r=(i/GC)|0,t=s.m[i];return!!s.wet[i]&&t!==SP&&t!==FD&&t!==SF&&!(!s.rest[i]&&r<GR-1&&!solid(s.m[i+GC]))}
+function drawWater(s,V,t,rm){const g=V.wg;if(!g)return;g.clear();const WA=.85,WO=0;const m=s.m,w=s.wet,fast=s.fast&&!rm,H4=CS/4; /* each rect carries .85 so the bed shows a little */
+  for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const i=ci(c,r);if(!w[i])continue;const ty=m[i];if(ty===SP)continue;const x=GX+c*CS,y=GY+r*CS,a=Math.min(1,s.wt[i]/.4);
+    if(ty===FD||ty===SF){const y0=y+CS*.5;for(let k=0;k<3;k++)g.rect(x,y0+k*CS/6,CS+WO,CS/6+WO).fill({color:lerpC(0x9AD6D0,0x6BB0B4,k/2),alpha:a*WA});
+      g.rect(x,y0,CS,3).fill({color:0xEAF8F4,alpha:.45*a});g.rect(x,y0+3,CS,3).fill({color:0xEAF8F4,alpha:.18*a});
+      const o=rm?0:(t/(fast?18:50)+i*11)%(CS-8);g.ellipse(x+4+o,y0+8,3,.8).fill({color:0xFFFFFF,alpha:.4*a});continue}
     const fall=!s.rest[i]&&r<GR-1&&!solid(m[i+GC]);
-    if(fall){const o=rm?0:((t/(fast?25:60)+i*7)%8);g.rect(x+15,y,CS-30,CS+1).fill({color:0x8CCBCE,alpha:.92*a});g.rect(x+19+o*.5,y,2,CS).fill({color:0xEAF8F6,alpha:.6*a});g.rect(x+CS-22-o*.4,y,2,CS).fill({color:0xEAF8F6,alpha:.45*a});continue}
-    let d=0;for(let k=r-1;k>=0&&d<4&&w[ci(c,k)];k--)d++;
-    g.rect(x-.3,y-.3,CS+.6,CS+.6).fill({color:WC[d],alpha:.93*a});
-    if(!up)g.rect(x,y,CS,2.5).fill({color:0xE6F6F4,alpha:.85*a});
-    const o=rm?0:((t/(fast?14:40)+i*9)%CS);g.moveTo(x+o%34,y+14+(i%3)*9).lineTo(x+o%34+9,y+14+(i%3)*9).stroke({width:1.6,color:0xE6F6F4,alpha:.3*a})}}
+    if(fall){const cx=x+CS/2,ph=rm?0:t/(fast?14:40);
+      g.rect(cx-11,y,22,CS).fill({color:0xA8DEDC,alpha:.1*a});g.rect(cx-10,y,20,CS).fill({color:0xA8DEDC,alpha:.14*a});g.rect(cx-8,y,16,CS).fill({color:0xA8DEDC,alpha:.22*a});g.rect(cx-6,y,12,CS).fill({color:0xB6E6E3,alpha:.32*a});g.rect(cx-4,y,8,CS).fill({color:0xC8EEEB,alpha:.4*a});
+      for(let k=0;k<2;k++){g.moveTo(cx+(k?3:-3)+Math.sin((y+ph*3+k*9)/9)*1.2,y);for(let q=1;q<=4;q++)g.lineTo(cx+(k?3:-3)+Math.sin((y+q*H4+ph*3+k*9)/9)*1.2,y+q*H4);g.stroke({width:1.6,color:0xF4FFFF,alpha:(k?.2:.28)*a})}
+      if(r<GR-1&&standing(s,i+GC)){for(let k=0;k<6;k++){const fx=cx+(k-2.5)*3.4+(rm?0:Math.sin(t/110+k*2+i)*1.6),fy=y+CS-1-(rm?1:Math.abs(Math.sin(t/160+k*1.7))*3);g.circle(fx,fy,1+(k%3)*.5).fill({color:0xF8FFFF,alpha:.7*a})}}
+      continue}
+    let d=0;for(let k=r-1;k>=0&&d<6&&standing(s,ci(c,k));k--)d++;
+    const surf=!(r>0&&standing(s,i-GC));
+    for(let k=0;k<4;k++)g.rect(x,y+k*H4,CS+WO,H4+WO).fill({color:lerpC(WTOP,WDEEP,cl((d+(k+.5)/4)/6,0,1)),alpha:a*WA});
+    if(surf){g.rect(x,y,CS,3).fill({color:0xEEFBF8,alpha:.5*a});g.rect(x,y+3,CS,4).fill({color:0xEEFBF8,alpha:.2*a});
+      for(let k=0;k<2;k++){const o=rm?k*17:((t/(fast?16:46)+i*13+k*21)%(CS-6)),gy=y+2.5+k*3.2;g.ellipse(x+3+o,gy,2.8,.8).fill({color:0xFFFFFF,alpha:.6*a})}}
+    const wl=c===0||solid(m[i-1])&&!w[i-1],wr=c===GC-1||solid(m[i+1])&&!w[i+1];
+    if(wl){g.rect(x,y,3,CS).fill({color:0x0C2A33,alpha:.16*a});g.rect(x+3,y,3,CS).fill({color:0x0C2A33,alpha:.07*a})}
+    if(wr){g.rect(x+CS-3,y,3,CS).fill({color:0x0C2A33,alpha:.16*a});g.rect(x+CS-6,y,3,CS).fill({color:0x0C2A33,alpha:.07*a})}
+    if(r<GR-1&&solid(m[i+GC])){g.rect(x,y+CS-3,CS,3).fill({color:0x0C2A33,alpha:.14*a})}}}
 /* per-frame stage view: stones lifting, bedrock squash, clay slump, rice growing, seed, boulder, artifact */
 function viewStage(s,V,t,dt,rm){const O=V.o;if(!O)return;const m=s.m;
   for(const key in O.sp){const i=+key,q=O.sp[key],ty=MAPS[s.st][(i/GC)|0].charAt(i%GC);
@@ -277,7 +310,8 @@ function bloomView(s,V,k,t){const O=V.o,fl=s._fl||1,rm=P.rm||!!s.rm,T=3.4;if(!O)
   const B=V.bl;B.stone.alpha=rm?1:cl(k*3,0,1);if(B.sh)B.sh.set({alpha:.2*Math.min(1,k*2)});
   viewLaozi(s,V,t||0,rm,k);V.plate.alpha=rm?1:cl((k-(T-1)/T)/(1/T),0,1)}
 /* ---------- code stand-ins (used only when the art is missing) ---------- */
-function paintTuft(c,w,h){c.lineCap="round";for(let i=0;i<5;i++){const x=w/2+(i-2)*7,tip=w/2+(i-2)*10;c.strokeStyle="rgba(255,255,255,"+(i===2?1:.88)+")";c.lineWidth=5;c.beginPath();c.moveTo(x,h-2);c.quadraticCurveTo(x,h*.5,tip,6+Math.abs(i-2)*6);c.stroke()}}
+function paintTuft(c,w,h,v){c.lineCap="round";const S=[[[.3,.8,-.12],[.52,1,.04],[.72,.66,.16]],[[.34,.7,-.06],[.56,.95,.1]],[[.26,.6,-.16],[.46,.9,-.03],[.66,1,.08]]][v||0];
+  for(const q of S){const x=q[0]*w;c.strokeStyle="rgba(255,255,255,"+(.82+.18*q[1])+")";c.lineWidth=4+q[1]*2;c.beginPath();c.moveTo(x,h-2);c.quadraticCurveTo(x+q[2]*w*.2,h*(1-q[1]*.55),x+q[2]*w,h*(1-q[1])+5);c.stroke()}}
 function fbTex(n){const g=GS[n],w=g[0]*2,h=g[1]*2;return P.make("wa-fb-"+n,w,h,(c)=>{
   const lg=(a,b,y0,y1)=>{const q=c.createLinearGradient(0,y0==null?0:y0,0,y1==null?h:y1);q.addColorStop(0,a);q.addColorStop(1,b);return q};
   const blob=(a,b)=>{c.fillStyle=lg(a,b);c.beginPath();c.moveTo(w*.08,h*.82);c.quadraticCurveTo(w*.02,h*.36,w*.3,h*.14);c.quadraticCurveTo(w*.62,h*.02,w*.88,h*.3);c.quadraticCurveTo(w*.99,h*.62,w*.9,h*.84);c.quadraticCurveTo(w*.5,h*.98,w*.08,h*.82);c.fill()};

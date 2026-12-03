@@ -63,3 +63,8 @@ The maps follow the paintings (rules, lantern results and pace are unchanged):
 Props are drawn from the atlas rects R at the game sizes in SPR (watergate-closed and -open 112 x 90, plank-bridge 112 x 70 are drawn a little squashed to fit four cells). A run of equal cells (gate, water gate, pier, bridge) is one prop at the middle of the run; its z is the top of its row so the Wanderer and the butterfly draw above it, and the fish below the bridge.
 Forms: Zhuangzi and the Wanderer poses at scale 0.4167 (2.4 px per unit), butterfly 0.27, fish 0.30 (FRM.bsc, FRM.fsc), centred cells.
 If the stand-in art is blocked, the code stand-ins draw the stage from the maps.
+
+## 7. Polish after review
+- The atlas is now a/f72901ce46a1e6f8dc6ce1f76c69e31f.png (key spr; the first atlas was removed). The water gate sprites were re-cut from the painted sprite: a soft edge on the left, right and bottom takes away the square background patch; watergate-open is the same frame with the plank board removed (the river shows through), moved to rect [536,296,207,208]. Both are drawn 112 x 100. The pier, bridge, gate and hedge have no background fault (clean alpha, no key colour left).
+- Knife block sits clear of the gate (y GY0+CS-18); clay pot at (264,336) on the east bank; the swarm centre is 16 units lower; the swarm and the leaping fish are drawn in normal blend (V.swg) so their colours stay; the fish is drawn inside the river (x clamped to the middle of the river); fewer wind petals per burst (5).
+- shotReady (tests only) picks the mid-play moments. Proof shots (a_flight_stream, b_ride_petals, c_fish_swim, c_outro_arc) are in /home/claude/shots/butterfly/proof/.

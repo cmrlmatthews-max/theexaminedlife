@@ -7,11 +7,7 @@
   doors:{who:"sartre",land:"l1",title:"The Round Room",stages:["Bad Faith","Choosing for All","No Way Back"],pad:true,ab:false,bloomT:3.2},
   cages:{who:"beauvoir",land:"l1",title:"Open Together",stages:["Becoming","The Web of Chains","The Great Gate"],pad:true,ab:true,bloomT:4},
   rose:{who:"fromm",land:"l1",title:"The Well-Tended Rose",stages:["Not What Impresses","Respect","The Whole Garden"],pad:true,ab:true,bloomT:3},
-  boss_b1:{who:"b1",land:"l1",boss:"b1",nofl:true,title:"Carry It Anyway",stages:["The Plain","The Pull","The Long Dark"],pad:true,ab:true,bloomT:3}
-};
-/* DEV: built, but not shipped yet (Level I shipped in Plan 6; Level II waits for its art). These stubs load only with ?dev in the address, or in the test kit,
-   so the live game keeps the old games. Move a stub up into LIST when its land ships. */
-const DEV={
+  boss_b1:{who:"b1",land:"l1",boss:"b1",nofl:true,title:"Carry It Anyway",stages:["The Plain","The Pull","The Long Dark"],pad:true,ab:true,bloomT:3},
   /* Level II (group p51) and its boss round */
   gadfly:{who:"socrates",land:"l2",title:"The Gadfly",stages:["The Sleepers","The Chain","Athens"],pad:true,ab:true,bloomT:3.8},
   mean:{who:"aristotle",land:"l2",title:"The Golden Mean",stages:["Courage","Generosity","Truthfulness"],pad:true,ab:false,bloomT:3.2},
@@ -19,13 +15,17 @@ const DEV={
   thieves:{who:"seneca",land:"l2",title:"Time Thieves",stages:["Morning","Afternoon","Evening"],pad:true,ab:true,bloomT:3.8},
   yours:{who:"epictetus",land:"l2",title:"Only What’s Yours",stages:["Up to Us","Test the Impression","Use What Falls"],pad:true,ab:true,bloomT:3.6},
   above:{who:"marcus",land:"l2",title:"The View from Above",stages:["Rising","The Quiet","The Return"],pad:true,ab:true,bloomT:3.4},
-  boss_b2:{who:"b2",land:"l2",boss:"b2",nofl:true,title:"The Still Center",stages:["The Turning","Her Gifts","The Storm"],pad:true,ab:true,bloomT:3},
+  boss_b2:{who:"b2",land:"l2",boss:"b2",nofl:true,title:"The Still Center",stages:["The Turning","Her Gifts","The Storm"],pad:true,ab:true,bloomT:3}
+};
+/* DEV: built, but not shipped yet (Levels I and II are in LIST; Levels III and IV wait for their art). These stubs load only with ?dev in the address, or in the test kit,
+   so the live game keeps the old games. Move a stub up into LIST when its land ships. */
+const DEV={
   /* Level III (group p52) */
   lute:{who:"buddha",land:"l3",title:"Tune the Lute",stages:["One String","Three Strings","The Turning Seasons"],pad:true,ab:true,bloomT:3.4},
   water:{who:"laozi",land:"l3",title:"Be Water",stages:["The Terraces","Carried","The Gorge"],pad:true,ab:true,bloomT:3.4},
-  butterfly:{who:"zhuangzi",land:"l3",title:"Butterfly Dream",stages:["Two Worlds","Following the Gaps","The River Hao"],pad:true,ab:true,bloomT:3.4},
+  butterfly:{who:"zhuangzi",land:"l3",title:"Butterfly Dream",stages:["Two Worlds","Following the Gaps","The River Hao"],pad:true,ab:true,bloomT:3.4,long:true},
   shared:{who:"confucius",land:"l3",title:"The Shared Table",stages:["The Family Meal","A Guest Arrives","The New Year"],pad:true,ab:true,bloomT:3.2},
-  kitchen:{who:"dogen",land:"l3",nofl:true,title:"The Tenzo’s Kitchen",stages:["Dawn: Sitting, then Rice","Noon: The Mushrooms","Evening: The Meal"],pad:true,ab:true,bloomT:3.2},
+  kitchen:{who:"dogen",land:"l3",nofl:true,title:"The Tenzo’s Kitchen",stages:["Dawn: Sitting, then Rice","Noon: The Mushrooms","Evening: The Meal"],pad:true,ab:true,bloomT:3.2,long:true},
   /* Level IV (group p53) */
   lights:{who:"aquinas",land:"l4",title:"Two Lights, One Window",stages:["Objection and Reply","Beyond Reason’s Reach","The Rose Window"],pad:true,ab:true,bloomT:3.4},
   rule:{who:"kant",land:"l4",title:"If Everyone Did It",stages:["Clockwork Town","Ends, Not Means","The Kingdom of Ends"],pad:true,ab:true,bloomT:3.4},

@@ -198,7 +198,7 @@ P.game({id:"gadfly",who:"socrates",land:"l2",title:"The Gadfly",
     if(V.bst!==s.st)buildStage(s,V);
     const k=Math.min(1,s.stT/.7);if(V.old){V.old.alpha=1-k;if(k>=1){V.old.destroy({children:true});V.old=null}}V.stg.alpha=V.old?k:1;
     V.lay.back1.node.alpha=s.st===2?(V.old?1-k:0):1;V.lay.back2.node.alpha=s.st===2?(V.old?k:1):0;
-    const dw=dawnOf(s);V.dawn.alpha=.5*dw;V.key.set({intensity:.25+.3*dw,r:260+90*dw});
+    const dw=dawnOf(s);V.dawn.alpha=(h&&h.up?.3:.42)*dw;V.key.set({intensity:.25+.3*dw,r:260+90*dw});
     const cm=camOf(s);V.cam=cm;Object.assign(P.cam,{x:W/2,tx:W/2,y:cm.y,ty:cm.y,zoom:cm.z,tz:cm.z});
     for(const e of s.fx)fxEvent(V,e,rm);s.fx.length=0;
     viewHorse(s,V,t,rm);viewStage(s,V,t,rm);
@@ -224,7 +224,7 @@ const qTex=()=>P.make("gf6-q",32,32,(c)=>{c.font="bold 26px Georgia,serif";c.tex
 const capTex=b=>P.make("gf6-cap"+b,320,30,(c,w,h)=>{c.font="italic 19px Georgia,serif";c.textAlign="center";c.textBaseline="middle";c.lineWidth=5;c.strokeStyle="rgba(16,11,21,.85)";const t="“"+SAY[b]+"”";c.strokeText(t,w/2,h/2);c.fillStyle="#FFF4DC";c.fillText(t,w/2,h/2)});
 function buildHorse(V){const sp=(n,x,y,ay,w,h)=>P.sprite(htex(V,n),{x,y,ax:.5,ay,w,h,parent:V.hc});const A=(384-12)/384;
   const art=!!P.tex("horse");V.hs={body:art?sp("body",HB.body[0],GROUND,A,400*LK,192*LK):sp("body",155,GROUND,A,400,192),head:art?P.sprite(htex(V,"head"),{x:HJ[0],y:HJ[1],ax:HJP[0]/320,ay:HJP[1]/384,w:160*LK*HSC,h:192*LK*HSC,rotation:HROT*Math.PI/180,parent:V.hc}):sp("head",300,GROUND,A,160,192),tail:sp("tail",HB.tail[0],HB.tail[1],8/384,80,192),sa:sp("stand-a",HB.stand[0],HB.stand[1],(640-12)/640,320*SS,320*SS),sb:sp("stand-b",HB.stand[0],HB.stand[1],(640-12)/640,320*SS,320*SS)};
-  V.hsh=P.sprite(P.make("gf6-hsh",64,16,(c,w,h)=>{c.save();c.scale(1,h/w);const g=c.createRadialGradient(w/2,w/2,1,w/2,w/2,w/2);g.addColorStop(0,"rgba(16,38,26,.8)");g.addColorStop(.55,"rgba(16,38,26,.38)");g.addColorStop(1,"rgba(16,38,26,0)");c.fillStyle=g;c.fillRect(0,0,w,w);c.restore()}),{x:152,y:GROUND-2,w:300,h:26,parent:V.hc,z:0,alpha:.5}); /* soft dark-green contact shadow on the ridge under the lying horse */
+  V.hsh=P.sprite(P.make("gf6-hsh",64,16,(c,w,h)=>{c.save();c.scale(1,h/w);const g=c.createRadialGradient(w/2,w/2,1,w/2,w/2,w/2);g.addColorStop(0,"rgba(16,38,26,.8)");g.addColorStop(.55,"rgba(16,38,26,.38)");g.addColorStop(1,"rgba(16,38,26,0)");c.fillStyle=g;c.fillRect(0,0,w,w);c.restore()}),{x:152,y:GROUND-1,w:310,h:30,parent:V.hc,z:0,alpha:.7}); /* soft dark-green contact shadow on the ridge under the lying horse */
   if(art)V.hs.head.rotation=HROT*Math.PI/180;
   V.hs.body.zIndex=1;V.hs.head.zIndex=2;V.hs.tail.zIndex=3;V.hs.sa.zIndex=4;V.hs.sb.zIndex=4;V.hs.sa.alpha=V.hs.sb.alpha=0;
   V.wedge=new PIXI.Graphics();V.wedge.zIndex=6;V.hc.addChild(V.wedge);V.tailL=P.light({x:TAILR[0]+20,y:TAILR[1]+70,r:70,color:0xFFC870,intensity:0});
@@ -275,7 +275,8 @@ function viewStage(s,V,t,rm){const O=V.o,cs=O.cs,h=s.hz;
   if(s.st===0&&O.cup){const k=so&&so.k==="cup"?cl((so.t-.3)/.5,0,1):0;O.cup.alpha=k;O.cupL.set({intensity:k*(rm?.5:.35+.15*Math.sin(t/400))})}
   if(s.st===1&&O.cloak){const o=so&&so.k==="cloak"?so:null;if(!o){O.cloak.alpha=0}else{const k=cl((o.t-1.3)/.5,0,1);O.cloak.alpha=k>0?1:0;
       const x0=s.soc.x+10,y0=s.soc.y-60;O.cloak.position.set(lerp(x0,CLOAK[0],eio(k)),lerp(y0,CLOAK[1],eio(k))-(rm?0:26*Math.sin(Math.PI*k)))}}
-  if(s.st===2&&O.lamp){for(let d=0;d<3;d++){const k=h.lamps[d]?Math.min(1,h.lampT[d]/.6):0,l=O.lit[d];l.alpha=k;O.ll[d].set({intensity:.85*k*(rm?1:.92+.08*Math.sin(t/200+d))});O.lamp[d].alpha=1-k}
+  if(s.st===2&&O.lamp){const lf=h.up?1-(rm?Math.min(1,h.upT/.8):eo(Math.min(1,h.upT/1.1))):1; /* the lamps leave with the lying horse */
+    for(let d=0;d<3;d++){const k=h.lamps[d]?Math.min(1,h.lampT[d]/.6):0,l=O.lit[d];l.alpha=k*lf;O.ll[d].set({intensity:.85*k*lf*(rm?1:.92+.08*Math.sin(t/200+d))});O.lamp[d].alpha=(1-k)*lf}
     const a=h.nose&&!h.up?1:0;O.nr.alpha=a*(rm?.8:.55+.3*Math.sin(t/260));const sz=56*(rm?1:1+.12*Math.sin(t/260));O.nr.width=O.nr.height=sz}}
 function fxEvent(V,e,rm){const k=e[0],x=e[1],y=e[2],c=V.cam||{z:1,y:390},px=W/2+(x-W/2)*c.z,py=H/2+(y-c.y)*c.z;if(!P.burst)return;
   if(k==="sting"){P.burst(px,py,{preset:"sparks",n:7,color:GOLD});P.pulse(px,py,{color:0xFFF4D6,r:24,dur:.3})}

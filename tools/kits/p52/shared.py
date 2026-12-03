@@ -32,16 +32,16 @@ async def run(kit, b, pg, G):
       const s=L.mk(0);seatAll(s,['gf','gm','fa','mo','ch','me']);L.run(s,2);o.ph=s.ph;
       pour(s,'fa');o.wrong={order:s.order,cups:s.cup.filter(v=>v===2).length};
       for(const id of ['gf','gm','fa','mo','ch']){pour(s,id)}o.five={cups:s.cup.filter(v=>v===2).length,ret:s.ret};
-      pour(s,'me');o.early={cups:s.cup.filter(v=>v===2).length,self:s.selfPour};   // you are next now: a self-pour is allowed but earns no return
+      pour(s,'me');o.early={cups:s.cup.filter(v=>v===2).length,ret:s.ret};   // you are next now: a drop on your own cup is poured by the family: ret 1, as waiting
       startMiniLoop();
       stopMiniLoop();const t=L.mk(0);seatAll(t,['gf','gm','fa','mo','ch','me']);L.run(t,2);
       for(const id of ['gf','gm','fa','mo','ch']){pour(t,id)}
       L.run(t,2.6);o.ret={ret:t.ret,cups:t.cup.filter(v=>v===2).length,ph:t.ph};
       L.run(t,2);o.rice=t.ph;try{L.g.view(t,0)}catch(e){o.err=String(e)}
       startMiniLoop();return o})()""")
-    ok = (r["ph"] == "tea" and r["wrong"] == {"order": 1, "cups": 0} and r["five"] == {"cups": 5, "ret": 0} and r["early"]["self"] == 1 and r["ret"]["ret"] == 1
+    ok = (r["ph"] == "tea" and r["wrong"] == {"order": 1, "cups": 0} and r["five"] == {"cups": 5, "ret": 0} and r["early"] == {"cups": 6, "ret": 1} and r["ret"]["ret"] == 1
           and r["ret"]["cups"] == 6 and r["rice"] == "rice" and "err" not in r)
-    kit.add(G, "shared_pour", ok, f"pouring for the father first: pot refused, order 1; five poured in order; a self-pour earns no return; waiting 1.2 s: the family pours yours (ret 1), then the rice round opens: {r}")
+    kit.add(G, "shared_pour", ok, f"pouring for the father first: pot refused, order 1; five poured in order; a drop on your own last cup gives ret 1, the same as waiting; waiting 1.2 s: the family pours yours (ret 1), then the rice round opens: {r}")
 
     # 3. shared_self_test: holding a person over a seat shows the inset (shiver at a draft seat, squint at the smoke seat, smile elsewhere), and it is drawn
     r = await pg.evaluate("(()=>{" + JS_HELP + """stopMiniLoop();const o={};
@@ -152,3 +152,10 @@ async def run(kit, b, pg, G):
     # 9. the lantern rate table: order <= 2 and imposing <= 1 -> 2; order 0, imposing 0, ret 4, no clash -> 3
     rt = await pg.evaluate("(()=>{const g=__G.g,f=o=>g.rate(Object.assign({order:0,imposing:0,ret:4,clash:0},o));return [f({}),f({ret:3}),f({clash:1}),f({order:1}),f({imposing:1}),f({order:2,imposing:1}),f({order:3}),f({imposing:2}),f({order:2,ret:0})]})()")
     kit.add(G, "shared_lanterns", rt == [3, 2, 2, 2, 2, 2, 1, 1, 2], f"rate for clean / ret 3 / 1 clash / order 1 / imposing 1 / order 2 + imposing 1 / order 3 / imposing 2 / order 2 + ret 0 = {rt} (want 3,2,2,2,2,2,1,1,2)")
+
+    # 10. mash guard: ten seeded mashes (taps, drags, keys): every run that wins must rate 1 (none is expected to win)
+    res = []
+    for seed in range(11, 21):
+        res.append(await pg.evaluate(f"(()=>{{const r=__G.mash(100,{seed});return {{fl:r.fl,won:r.won,err:r.err}}}})()"))
+    bad = [x for x in res if x.get("err") or (x["won"] and x["fl"] != 1)]
+    kit.add(G, "shared_mash10", not bad, f"10 seeded mashes of 100 s: {sum(1 for x in res if x['won'])} won, every win rated 1: {not bad}; {res[:3]}")
