@@ -80,3 +80,14 @@ async def run(kit, b, pg, G):
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const s=L.mk(0);let n=0;const rr=PAINT.rng(11);L.run(s,60,s=>{const inp=L.inp();if((n++)%8===0){const k=g.LAY.TOOLS[(rr()*4)|0];PAINT.autoTap(inp,k.x,BYY)}return inp});
       const o={rate:g.rate(s),over:s.over,st:s.st};startMiniLoop();return o})()""")
     kit.add(G, "no_mash_rose_buttons", r["rate"] == 1, f"60 s of random tool-button presses every 0.4 s: {r} (want rate 1)")
+    # 13. polish: one late Stage III night screenshot (windows lit); the file is only a review shot
+    try:
+        import os
+        os.makedirs("/home/claude/shots/rose", exist_ok=True)
+        await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const s=L.mk(2);quiet(s);s.sky=1;s.stT=60;for(const i of [0,1,2]){s.win[i]=1;s.winK[i]=1}
+          s.plants[0].step=s.plants[0].need;s.plants[0].bloom=true;s.plants[1].step=s.plants[1].need;s.plants[1].bloom=true;s.plants[2].step=3;
+          MS.s=s;for(let i=0;i<40;i++){s.t+=.05;g.view(s,performance.now());PAINT.frame(.05)}PAINT.render()})()""")
+        await pg.screenshot(path="/home/claude/shots/rose/rose_night.png")
+        await pg.evaluate("(()=>{startMiniLoop()})()")
+    except Exception as e:
+        kit.add(G, "info_rose_night_shot", None, f"night shot skipped: {str(e)[:120]}")

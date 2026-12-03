@@ -8,30 +8,31 @@
    (it mends the crack), let grey pass, a tapped grey floats back (regrets++); then hold the seal 1.2 s.
    Art handoff: tools/kits/p51/thieves.art.md (4 images: back, atlas, Seneca poses, plate). Stand-ins are painted in code (fbTex, backTex). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={};
+const ART={back:"fa098063f554610abbcbd0fe0a4951ec.webp",atl:"2d8b114b1e4bad766ce8fe932b90e455.png",sen:"434f2389095bfff299bbfd12900d3fdc.png",plate:"4df1272acc988bbb380fd9b59e4dad6b.webp"};
 /* ---- constants (design units 360 x 780; atlas rects R are [x,y,w,h] px in "atl", drawn at half size = game size) ---- */
-const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y (FRAMES-l1.md) */
+const COVER=[468,832,-54,-52]; /* the painting is shifted up 26 units: its floor is lower than ordered */ /* tight cover: node width, height, x, y (FRAMES-l1.md) */
 const CAM=[180,390]; /* fixed camera */
-const FLOOR_Y=440,HORIZON=215; /* wall meets floor; sea horizon seen in the window */
-const WIN=[118,96,242,300]; /* window: x0, arch top y, x1, sill y */
-const DOORS=[[22,262,92,440],[268,262,338,440]]; /* door arches: x0, top y, x1, threshold y */
-const DAIS=[180,602,70,22],HEAP=[180,604]; /* marble dais ellipse (cx, cy, rx, ry); heap base centre on it */
-const EN=[[57,452],[180,312],[303,452]]; /* entries: left door, window sill, right door (feet) */
-const TG=[180,572]; /* where arrivals reach the heap (feet) */
-const HG=[180,535,96,200],HG_AY=.98; /* hourglass: feet x, y, sprite w, h; anchor y */
-const CRACK_F=[[.62,.2],[.55,.33],[.66,.45],[.5,.58],[.58,.72],[.46,.84]]; /* crack path in fractions of the hourglass sprite */
-const LAMP=[34,490]; /* lamp bowl */
-const SEN=[292,632],SEN_SC=.5,SEN_CELL=[240,220]; /* Seneca + desk sprite: feet x, y; scale; cell px */
-const SEAL=[314,572],SEAL_R=48; /* the wax on the desk: centre, touch radius */
+const WAXS=[34,24]; /* wax sprite on the narrow desk top */
+const FLOOR_Y=487,HORIZON=207; /* wall meets floor; sea horizon seen in the window */
+const WIN=[114,25,246,330]; /* window: x0, arch top y, x1, sill y */
+const DOORS=[[-35,189,68,487],[288,189,395,487]]; /* door arches: x0, top y, x1, threshold y */
+const DAIS=[180,628,112,26],HEAP=[180,634]; /* marble dais ellipse (cx, cy, rx, ry); heap base centre on it */
+const EN=[[32,490],[180,334],[328,490]]; /* entries: left door, window sill, right door (feet) */
+const TG=[180,596]; /* where arrivals reach the heap (feet) */
+const HG=[180,560,92,143],HG_AY=1; /* hourglass: feet x, y, sprite w, h; anchor y */
+const CRACK_F=[[.63,.168],[.559,.259],[.526,.413],[.5,.503],[.576,.566],[.576,.671],[.391,.832]]; /* crack path in fractions of the hourglass sprite */
+const LAMP=[14,392]; /* lamp bowl */
+const SEN=[286,632],SEN_SC=.5,SEN_CELL=[240,220]; /* Seneca + desk sprite: feet x, y; scale; cell px */
+const SEAL=[324,573],SEAL_R=48; /* the wax on the desk: centre, touch radius */
 const R={imp:[0,0,128,128],moth:[128,0,128,128],glutton:[256,0,128,128],sloth:[384,0,128,128],mask:[512,0,56,56],ring:[576,0,72,72],bundle:[656,0,120,84],wax:[784,0,112,80],
   book:[0,136,112,160],letter:[112,136,112,160],friend:[224,136,112,160],lyre:[336,136,112,160],carrier:[448,136,112,160],busy0:[560,136,112,160],busy1:[672,136,112,160],
-  hg:[0,304,192,400],hgc:[200,304,192,400]};
+  hg:[4,410,184,286],hgc:[204,410,184,286]};
 const SP=["imp","moth","glutton","sloth","book","letter","friend","lyre","carrier","busy0","busy1"]; /* sprite index of an actor */
 const LABS=["Reading","A letter","A friend","Music"]; /* gold moment names by visitor kind */
 const DUR=[46,50],T0=1.5,GAPS=[1.62,1.85]; /* day stages: seconds, first arrival, seconds between arrivals */
 const THD=[4.4,3.9,5.4,6.2],VD=5.4,FD=5.2,BD=4.6; /* crossing seconds: thieves by kind, visitor/carrier, flatterer, busy person */
 const FLEE=.7,HITR=38,THUMB=660; /* flee seconds, tap radius, taps below y 660 belong to the pad */
-const MING=4,GREYMAX=7,MGAP=2.6,MLIFE=[3.8,3.4],MY0=566,MY1=372,MX=66,MR=40,CK=[180,428]; /* Stage III: min gold moments, most grey shown, seconds between rises, life (gold, grey), rise path, tap radius, crack target */
+const MING=4,GREYMAX=7,MGAP=2.6,MLIFE=[3.8,3.4],MY0=596,MY1=392,MX=66,MR=40,CK=[180,488]; /* Stage III: min gold moments, most grey shown, seconds between rises, life (gold, grey), rise path, tap radius, crack target */
 const SEALT=1.2,CURV=210,CUR0=[180,640]; /* hold seconds; cursor speed; cursor start (never on a target) */
 const BT=3.8; /* bloom seconds */
 const TINT=[0xFFF1DC,0xFFFFFF,0xB7A8CC]; /* back painting tint: morning, afternoon, evening (the painting is neutral daylight) */
@@ -70,10 +71,10 @@ function mkAct(s,k){const sub=(rnd(s)*4)|0,a={id:s.nid++,k,sub,tsub:sub,vi:sub,e
   else if(k==="c"){a.vi=8;a.sub=1;a.n=8;a.dur=VD}
   else if(k==="f"){a.vi=4+((rnd(s)*4)|0);a.dur=FD}
   else{a.vi=9+(sub&1);a.n=0;a.dur=BD;a.ent=rnd(s)<.5?0:2}
-  if(a.ent===1&&k!=="b")a.bow=(rnd(s)<.5?-1:1)*46;
+  if(a.ent===1&&k!=="b")a.bow=(rnd(s)<.5?-1:1)*64;else if(a.ent===2&&k!=="b")a.bow=-44; /* the right door curves left, round Seneca */
   place(a);a.px=a.x;a.face=a.k==="b"?(a.ent===0?1:-1):(a.bow?(a.bow>0?1:-1):(TG[0]>EN[a.ent][0]?1:-1));return a}
 function place(a){const e=EN[a.ent],k=a.t>=a.dur?1:a.t/a.dur;
-  if(a.k==="b"){const ex=EN[a.ent===0?2:0];a.x=lerp(e[0],ex[0],k);a.y=lerp(e[1],ex[1],k)+78*Math.sin(Math.PI*k)}
+  if(a.k==="b"){const ex=EN[a.ent===0?2:0];a.x=lerp(e[0],ex[0],k);a.y=lerp(e[1],ex[1],k)+40*Math.sin(Math.PI*k)}
   else{a.x=lerp(e[0],TG[0],k)+a.bow*Math.sin(Math.PI*k);a.y=lerp(e[1],TG[1],k)}}
 function setStage(s,n){s.st=n;s.stT=0;s.out=null;s.act=[];s.sched=[];s.sp=0;s.stShooed=0;s.stTheft=0;s.stReg=0;s.cur.x=CUR0[0];s.cur.y=CUR0[1];s.hold=false;
   s.mom=[];s.q3=[];s.qi=0;s.kept=0;s.mendN=0;s.mendV=0;s.G=1;s.ph="day";s.sealT=0;s.gapT=2;s.mside=1;
@@ -181,7 +182,7 @@ PAINT.game({id:"thieves",who:"seneca",land:"l2",title:"Time Thieves",
     V.mid=new PIXI.Container();V.mid.zIndex=50;V.mid.sortableChildren=true;P.world.addChild(V.mid);
     const soft=P.radial("th-soft",64,[[0,"rgba(255,255,255,1)"],[.5,"rgba(255,255,255,.4)"],[1,"rgba(255,255,255,0)"]]);V.soft=soft;
     V.hg=spr(V,"hg",{x:HG[0],y:HG[1],ay:HG_AY,parent:V.mid,z:10,w:HG[2],h:HG[3]});V.hgc=spr(V,"hgc",{x:HG[0],y:HG[1],ay:HG_AY,parent:V.mid,z:11,w:HG[2],h:HG[3],alpha:0});
-    V.hgG=new PIXI.Graphics();V.hgG.zIndex=12;V.mid.addChild(V.hgG);V.hgL=P.light({x:HG[0],y:HG[1]-95,r:110,color:GOLD,intensity:0});
+    V.hgG=new PIXI.Graphics();V.hgG.zIndex=12;V.mid.addChild(V.hgG);V.hgL=P.light({x:HG[0],y:HG[1]-72,r:110,color:GOLD,intensity:0});
     V.heap=new PIXI.Graphics();V.heap.position.set(HEAP[0],HEAP[1]);V.heap.zIndex=20;V.mid.addChild(V.heap);V.heapL=P.light({x:HEAP[0],y:HEAP[1]-18,r:80,color:GOLD,intensity:0});
     V.gp=[];{let q=1234;const r=()=>{q=(q*16807)%2147483647;return q/2147483647};for(let i=0;i<100;i++){const hh=Math.pow(i/100,.75),hw=56*(1-hh*.85);V.gp.push([(r()*2-1)*hw,-hh*42+r()*4,r()])}}
     V.dsh=[0,1,2].map(i=>P.sprite(soft,{x:EN[i][0],y:EN[i][1]-12,w:i===1?90:80,h:i===1?70:60,parent:V.mid,z:2,alpha:0,tint:0x1A1228}));
@@ -195,7 +196,7 @@ PAINT.game({id:"thieves",who:"seneca",land:"l2",title:"Time Thieves",
       {x:art?SEN[0]:SEN[0]-50,y:SEN[1],scale:art?SEN_SC:1,parent:V.mid});V.sen.c.zIndex=110;V.senArt=art;
     if(!art){const d=new PIXI.Graphics();d.rect(SEN[0]-14,SEAL[1]+6,76,6).fill({color:0x8A5A38});d.rect(SEN[0]-8,SEAL[1]+12,5,SEN[1]-SEAL[1]-12).fill({color:0x5A3A24});d.rect(SEN[0]+48,SEAL[1]+12,5,SEN[1]-SEAL[1]-12).fill({color:0x5A3A24});d.zIndex=109;V.mid.addChild(d)}
     V.shadow=P.shadow&&P.shadow(V.sen.c,{w:46,h:11,alpha:.4});
-    V.wax=spr(V,"wax",{x:SEAL[0],y:SEAL[1]+2,ay:.5,parent:V.mid,z:112,alpha:0});V.sealG=new PIXI.Graphics();V.sealG.zIndex=113;V.mid.addChild(V.sealG);V.sealL=P.light({x:SEAL[0],y:SEAL[1],r:70,color:0xFF9A60,intensity:0});
+    V.wax=spr(V,"wax",{x:SEAL[0],y:SEAL[1]+2,ay:.5,parent:V.mid,z:112,alpha:0,w:WAXS[0],h:WAXS[1]});V.sealG=new PIXI.Graphics();V.sealG.zIndex=113;V.mid.addChild(V.sealG);V.sealL=P.light({x:SEAL[0],y:SEAL[1],r:70,color:0xFF9A60,intensity:0});
     V.art1=spr(V,"ring",{x:SEAL[0],y:SEAL[1],ay:.5,parent:V.mid,z:960,alpha:0});V.art2=spr(V,"bundle",{x:SEAL[0],y:SEAL[1],ay:.5,parent:V.mid,z:960,alpha:0});
     V.cur=new PIXI.Graphics();V.cur.zIndex=950;V.mid.addChild(V.cur);
     V.hint=P.glass&&P.glass({x:50,y:62,w:260,h:44,parent:P.ui,seed:51});if(V.hint){V.hint.c.alpha=0;V.hint.tx=""}
@@ -224,7 +225,7 @@ PAINT.game({id:"thieves",who:"seneca",land:"l2",title:"Time Thieves",
     /* the letter, its wax and the seal */
     V.wax.alpha=st===2?1:0;const sg=V.sealG;sg.clear();
     if(st===2&&s.ph==="seal"){const pr=cl(s.sealT/SEALT,0,1),pul=rm?.6:.55+.3*Math.sin(T*4);
-      sg.circle(SEAL[0],SEAL[1],SEAL_R-18).stroke({width:3,color:GOLD,alpha:pul});if(pr>0)sg.arc(SEAL[0],SEAL[1],SEAL_R-12,-Math.PI/2,-Math.PI/2+pr*Math.PI*2).stroke({width:6,color:0xFFE9A8,alpha:.95,cap:"round"})}
+      sg.circle(SEAL[0],SEAL[1],SEAL_R-18).stroke({width:3,color:GOLD,alpha:pul});if(pr>0){sg.moveTo(SEAL[0],SEAL[1]-(SEAL_R-12));sg.arc(SEAL[0],SEAL[1],SEAL_R-12,-Math.PI/2,-Math.PI/2+pr*Math.PI*2).stroke({width:6,color:0xFFE9A8,alpha:.95,cap:"round"})}}
     V.sealL.set({intensity:s.ph==="sealed"?.5+.3*Math.sin(cl((o?o.t:0)/1.5,0,1)*Math.PI):(s.hold?.18+.25*cl(s.sealT/SEALT,0,1):0)});
     /* artifacts: the outros show them */
     V.art1.alpha=0;V.art2.alpha=0;
@@ -309,6 +310,8 @@ function bloomView(s,V,k){const fl=s._fl||1,rm=P.rm||!!s.rm;if(s.st!==2)return;
 
 /* ---------- code-painted stand-ins (used only when the art is missing) ---------- */
 function backTex(){return P.make("th-back",234,416,(c,w,h)=>{
+  const WIN=[118,96,242,300],DOORS=[[22,262,92,440],[268,262,338,440]],DAIS=[180,602,70,22],LAMP=[34,490]; /* the stand-in keeps the order's layout, shifted to the painting's floor */
+  c.fillStyle="#efe3cb";c.fillRect(0,0,w,h);c.fillStyle="#986a48";c.fillRect(0,h*.6,w,h);c.translate(0,(FLOOR_Y-440+26)/2);
   const X=x=>(x+54)/2,Y=y=>(y+26)/2,S=v=>v/2,lg=(y0,y1,a,b)=>{const g=c.createLinearGradient(0,Y(y0),0,Y(y1));g.addColorStop(0,a);g.addColorStop(1,b);return g};
   const arch=(x0,x1,yt,yb)=>{const r=(x1-x0)/2,cx=(x0+x1)/2;c.beginPath();c.moveTo(X(x0),Y(yb));c.lineTo(X(x0),Y(yt+r));c.arc(X(cx),Y(yt+r),S(r),Math.PI,0);c.lineTo(X(x1),Y(yb));c.closePath()};
   c.fillStyle=lg(-26,440,"#f0e4cb","#d2bd97");c.fillRect(0,0,w,Y(440));

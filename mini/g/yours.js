@@ -6,26 +6,29 @@
    Stage I: catch 7 gold; a chain link glows for each; the chain breaks. Stage II: fakes (grey painted gold); catch 8 gold; a thief takes the iron lamp; catch the clay lamp.
    Stage III: storm, only grey debris falls; where it lands it glows 2 s: tap it then and it becomes a step (8 steps); the Wanderer climbs to the door. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* art keys (the lead fills them): back near atl epi wan plate man (shared thief walk sheet) */
+const ART={back:"238d4e2634b3dbc8f47bd86fa5d85c39.webp",atl:"0e5d61b52b4c4318d43d61e389436027.png",wan:"db2b43d37445383418e5b2fe82d037d2.png",epi:"0273c2bc204d071fd125d2368939a8d8.png",plate:"b96d9ae7c0fdea61070519d66af51395.webp",man:"87715277a01b7d4ee9bd9562ca9a933c.webp"}; /* back atl wan epi plate; man = the shared thief walk sheet; no near image (a soft code shade) */
 /* ---- constants (design units 360 x 780) ---- */
-const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y */
+const COVER=[468,832,-84,-52]; /* tight cover: node width, height, x, y */
 const CAM=[180,390]; /* fixed camera */
-const GY=610,FLOOR_EDGE=548,LEDGE_Y=336; /* feet line of the courtyard floor; far edge of the floor; top of the cliff ledge */
-const DOOR=[314,336],NICHE=[287,540],STAPLE_L=[48,104],STAPLE_R=[310,104],EPI=[40,610]; /* door (centre x, base y); iron lamp spot in the niche; chain staples; Epictetus feet */
+const GY=610,FLOOR_EDGE=575,LEDGE_Y=392; /* feet line of the courtyard floor; far edge of the floor; top of the cliff ledge */
+const DOOR=[313,390],NICHE=[312,548],STAPLE_L=[-14,150],STAPLE_R=[274,178],EPI=[44,610]; /* door (centre x, base y); iron lamp spot in the niche; chain staples; Epictetus feet */
 const XMIN=84,XMAX=328,THUMB=660; /* Wanderer x range; presses in the lower corners below this y are ignored for taps */
-const HAND_UP=38,HAND_DN=52,WAN_SC=1/2.2,EPI_SC=1/2.2; /* hand height above the feet open and closed; sheet px to units */
+const HAND_UP=38,HAND_DN=52,HV_UP=54,HV_DN=61,WAN_SC=1/2.2,EPI_SC=1/2.2; /* hand height above the feet open and closed; sheet px to units */
 const CATCH_W=28,BOX_T=-34,BOX_B=30; /* closed hands catch a thing whose centre is within CATCH_W of x and BOX_T..BOX_B of the hands (y = GY - HAND_DN) */
 const CLOSE=.6,REST=.3,HOLD_T=.22,MOVE_T=10,TAP_MAX=.45,SPEED=190; /* hands closed s, rest s, hold before a test s, drag units before it is a move, longest tap s, key speed u/s */
 const CALM=2.5,DRAIN=1,REFILL=.35,TEST_K=1/3,EN_HIT=.34,SLOW_T=2,GLOW=2; /* calm meter s, drain per s, refill per s, time factor in a test, energy lost per grey, half-speed s, glow window s */
 const NEED=[7,8,8]; /* gold to catch in Stage I and II; steps to use in Stage III */
 const GAPS=[2.6,1.6,4.2],V0=[95,100,85],FIRST=[1.8,1.8,1.6],GSH=[.40,.42],FSH=[0,.28]; /* spawn gap s, fall speed u/s, first spawn s, gold share, fake share (Stages I-II) */
-const STAIR=[];for(let i=0;i<8;i++)STAIR.push([92+i*144/7,590-i*228/7]); /* Stage III step centres from (92,590) to (236,362) */
+const STAIR=[];for(let i=0;i<8;i++)STAIR.push([140+i*96/7,590-i*180/7]); /* Stage III step centres from (140,590) up the rock foot to (236,410), the lip of the ledge */
 const GOLDN=["key","hammer","scroll","bread","flame"],GREYN=["cloud","laurel","wisp","dice","purse","crown"],FAKEN=["crown-g","dice-g","purse-g"],DEBN=["tile","branch","crutch"];
 /* props sheet: 6 columns x 4 rows of 144 px cells; name, game w, game h (rect = 2x, centred in its cell) */
-const SH=[["key",24,44],["hammer",32,44],["scroll",40,36],["bread",44,32],["flame",28,40],["lamp-clay",44,30],["cloud",56,34],["laurel",46,40],["wisp",36,48],["dice",32,32],["purse",36,40],["crown",44,36],
- ["crown-g",44,36],["dice-g",32,32],["purse-g",36,40],["lamp-iron",30,36],["tile",56,22],["branch",70,22],["crutch",22,68],["link",32,18],["door-open",52,68]];
-const R={},SZ={};SH.forEach((a,i)=>{const w=a[1]*2,h=a[2]*2;R[a[0]]=[(i%6)*144+((144-w)>>1),((i/6)|0)*144+((144-h)>>1),w,h];SZ[a[0]]=[a[1],a[2]]});
-const CH=[];for(let i=0;i<7;i++){const t=(i+.5)/7;CH.push([STAPLE_L[0]+(STAPLE_R[0]-STAPLE_L[0])*t,STAPLE_L[1]+46*4*t*(1-t)])} /* 7 chain link centres on the swag */
+/* props sheet (atlas 864 x 576): rect = painted bounds in px (game size = rect/2). SZ = the rule size of a thing (unchanged); AZ = the size it is drawn at */
+const R={"key":[51,28,41,88],"hammer":[189,28,53,88],"scroll":[327,36,66,72],"bread":[462,40,83,64],"flame":[620,44,56,55],"lamp-clay":[748,46,88,51],"cloud":[16,183,112,66],"laurel":[173,176,86,80],"wisp":[342,168,36,96],"dice":[472,184,63,64],"purse":[612,176,72,80],"crown":[748,183,88,65],
+ "crown-g":[28,327,88,65],"dice-g":[184,328,63,64],"purse-g":[324,320,72,79],"lamp-iron":[474,340,60,40],"tile":[620,338,56,44],"branch":[766,338,52,44],"crutch":[50,460,44,87],"link":[186,486,59,36],"door-open":[309,436,101,136]};
+const SZ={key:[24,44],hammer:[32,44],scroll:[40,36],bread:[44,32],flame:[28,40],"lamp-clay":[44,30],cloud:[56,34],laurel:[46,40],wisp:[36,48],dice:[32,32],purse:[36,40],crown:[44,36],"crown-g":[44,36],"dice-g":[32,32],"purse-g":[36,40],"lamp-iron":[30,36],tile:[56,22],branch:[70,22],crutch:[22,68],link:[32,18],"door-open":[52,68]};
+const AZ={};for(const n in R){const r=R[n],b=SZ[n],k=Math.min(b[0]/r[2],b[1]/r[3]);AZ[n]=[+(r[2]*k).toFixed(1),+(r[3]*k).toFixed(1)]}
+Object.assign(AZ,{tile:[44,35],branch:[56,47],crutch:[34,68],wisp:[24,64],"door-open":[60,124],link:[46,28]});
+const CH=[];for(let i=0;i<7;i++){const t=(i+.5)/7;CH.push([STAPLE_L[0]+(STAPLE_R[0]-STAPLE_L[0])*t,STAPLE_L[1]+(STAPLE_R[1]-STAPLE_L[1])*t+46*4*t*(1-t)])} /* 7 chain link centres on the swag */
 const GOLD=0xF5C66A,LEAD=0x100B15,POOL=14;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const HY=GY-HAND_DN;
@@ -119,7 +122,7 @@ function stepThief(s,dw){const f=s.thief;f.t+=dw;const t=f.t;
   else if(t<6){f.x=306+94*(t-3.5)/2.5;f.face=1;f.pose="walk"}
   else{s.thief=null;s.ph=2;startLamp(s)}}
 const CP=[]; /* climb path points, filled when a climb starts: base, 8 steps, ledge lip, door */
-function climbPts(s){const p=[[74,GY]];for(let i=0;i<8;i++)p.push([STAIR[i][0]-4,STAIR[i][1]-10]);p.push([254,LEDGE_Y]);p.push([DOOR[0]-22,LEDGE_Y]);return p}
+function climbPts(s){const p=[[STAIR[0][0]-26,GY]];for(let i=0;i<8;i++)p.push([STAIR[i][0]-4,STAIR[i][1]-10]);p.push([258,LEDGE_Y]);p.push([DOOR[0]-22,LEDGE_Y]);return p}
 function stepOut(s,dt){const o=s.out,w=s.w;o.t+=dt;
   if(o.k==="chain"){if(o.t>=.5&&!o.b){o.b=1;s.brk=.001;snd("break")}if(s.brk>0)s.brk+=dt;s.ep=o.t>.5&&o.t<1.8?"nod":"stand";if(o.t>=2.4)goStage(s,1)}
   else if(o.k==="lamp"){s.lampK=Math.min(1,o.t/.6);s.ep=o.t>.5&&o.t<1.8?"nod":"stand";if(o.t>=2.4)goStage(s,2)}
@@ -174,7 +177,7 @@ PAINT.game({id:"yours",who:"epictetus",land:"l2",title:"Only What’s Yours",
 
   /* ---------- view ---------- */
   build(s){const V={T:{},bk:0,bl:null};s.V=V;
-    V.scene=P.scene({land:"l2",layers:[{key:"back",depth:.15},{key:"near",depth:1.35}],fallback:{sky:["#cfe3df","#f2e2c4"]}});
+    V.Z=P.tex("atl")?AZ:SZ;V.scene=P.scene({land:"l2",layers:[{key:"back",depth:.15},{key:"near",depth:1.35}],fallback:{sky:["#cfe3df","#f2e2c4"]}});
     if(!P.tex("back"))V.scene.setLayer("back",P.make("yr-back",468,832,paintBack));
     if(!P.tex("near"))V.scene.setLayer("near",P.make("yr-near",234,416,paintNear));
     for(const L of V.scene.layers){const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]}
@@ -184,11 +187,12 @@ PAINT.game({id:"yours",who:"epictetus",land:"l2",title:"Only What’s Yours",
     V.haze=P.particles&&P.particles("dust",{x:0,y:100,w:W,h:520,parent:P.over,rate:5});
     V.bg=new PIXI.Container();V.bg.zIndex=10;V.bg.sortableChildren=true;P.world.addChild(V.bg);
     V.figs=new PIXI.Container();V.figs.zIndex=50;V.figs.sortableChildren=true;P.world.addChild(V.figs);
-    V.lk=CH.map((p,i)=>P.sprite(tex(V,"link"),{x:p[0],y:p[1],w:SZ.link[0],h:SZ.link[1],parent:V.bg,z:12}));
+    V.lk=CH.map((p,i)=>P.sprite(tex(V,"link"),{x:p[0],y:p[1],w:V.Z.link[0],h:V.Z.link[1],parent:V.bg,z:12}));
+    V.bolt=new PIXI.Graphics();V.bolt.zIndex=11;V.bg.addChild(V.bolt);V.bolt.circle(STAPLE_R[0],STAPLE_R[1]-2,8).stroke({width:3.5,color:0x3A3A46});V.bolt.rect(STAPLE_R[0]-3,STAPLE_R[1]-16,6,8).fill({color:0x3A3A46});
     V.lg=new PIXI.Graphics();V.lg.blendMode="add";V.lg.zIndex=13;V.bg.addChild(V.lg);
-    V.il=P.sprite(tex(V,"lamp-iron"),{x:NICHE[0],y:NICHE[1],ax:.5,ay:1,w:SZ["lamp-iron"][0],h:SZ["lamp-iron"][1],parent:V.bg,z:14});V.nl=P.light({x:NICHE[0],y:NICHE[1]-18,r:60,color:0xFFC870,intensity:.4,flicker:.3});
-    V.dr=P.sprite(tex(V,"door-open"),{x:DOOR[0],y:DOOR[1],ax:.5,ay:1,w:SZ["door-open"][0],h:SZ["door-open"][1],parent:V.bg,z:13,alpha:0});V.dl=P.light({x:DOOR[0],y:DOOR[1]-34,r:150,color:0xFFD28A,intensity:0});
-    V.cr=P.sprite(tex(V,"crutch"),{x:DOOR[0]-34,y:LEDGE_Y,ax:.5,ay:1,w:SZ.crutch[0]*.9,h:SZ.crutch[1]*.9,parent:V.bg,z:14,alpha:0});V.cr.rotation=.16;
+    V.il=P.sprite(tex(V,"lamp-iron"),{x:NICHE[0],y:NICHE[1],ax:.5,ay:1,w:V.Z["lamp-iron"][0],h:V.Z["lamp-iron"][1],parent:V.bg,z:14});V.nl=P.light({x:NICHE[0],y:NICHE[1]-18,r:60,color:0xFFC870,intensity:.4,flicker:.3});
+    V.dr=P.sprite(tex(V,"door-open"),{x:DOOR[0],y:DOOR[1],ax:.5,ay:1,w:V.Z["door-open"][0],h:V.Z["door-open"][1],parent:V.bg,z:13,alpha:0});V.dl=P.light({x:DOOR[0],y:DOOR[1]-34,r:150,color:0xFFD28A,intensity:0});
+    V.cr=P.sprite(tex(V,"crutch"),{x:DOOR[0]-34,y:LEDGE_Y,ax:.5,ay:1,w:V.Z.crutch[0]*.9,h:V.Z.crutch[1]*.9,parent:V.bg,z:14,alpha:0});V.cr.rotation=.16;
     V.stp=STAIR.map(()=>P.sprite(tex(V,"tile"),{parent:V.figs,z:15,alpha:0}));
     V.ths=[];for(let i=0;i<POOL;i++){const sb=P.sprite(tex(V,"dice"),{parent:V.figs,z:19,alpha:0}),sp=P.sprite(tex(V,"dice"),{parent:V.figs,z:20,alpha:0});sb.visible=sp.visible=false;V.ths.push({sp,sb,n:""})}
     V.gt=new PIXI.Graphics();V.gt.zIndex=26;V.figs.addChild(V.gt);
@@ -219,7 +223,7 @@ PAINT.game({id:"yours",who:"epictetus",land:"l2",title:"Only What’s Yours",
     V.nl.set({intensity:lampIn?.45:.1});
     V.dr.alpha=s.doorK;V.dl.set({intensity:.85*s.doorK});V.cr.alpha=s.doorK;
     /* chain links */
-    const g2=V.lg;g2.clear();const chain=st===0,brk=s.brk;
+    const g2=V.lg;g2.clear();const chain=st===0,brk=s.brk;V.bolt.visible=chain&&!(brk>1.3);
     V.lk.forEach((q,i)=>{q.visible=chain&&!(brk>1.3);if(!q.visible)return;const lit=i<s.gold||!!s.out;let x=CH[i][0],y=CH[i][1];
       if(brk>0){x+=(i-3)*14*brk;y+=70*brk*brk*(1+i*.08);q.alpha=Math.max(0,1-brk/1.3)}else q.alpha=1;
       q.position.set(x,y);q.rotation=(i%2?1.57:0)+(i-3)*.05;q.tint=lit?0xFFE2A0:0x8A8896;
@@ -227,7 +231,7 @@ PAINT.game({id:"yours",who:"epictetus",land:"l2",title:"Only What’s Yours",
     /* things */
     const gt=V.gt;gt.clear();
     for(let i=0;i<POOL;i++){const q=s.th[i],T=V.ths[i];if(!q.on){T.sp.visible=T.sb.visible=false;continue}
-      if(T.n!==q.n){T.n=q.n;T.sp.texture=tex(V,q.n);T.sp.width=SZ[q.n][0];T.sp.height=SZ[q.n][1];const bn=q.n.endsWith("-g")?q.n.slice(0,-2):q.n;T.sb.texture=tex(V,bn);T.sb.width=SZ[bn][0];T.sb.height=SZ[bn][1]}
+      if(T.n!==q.n){T.n=q.n;T.sp.texture=tex(V,q.n);T.sp.width=V.Z[q.n][0];T.sp.height=V.Z[q.n][1];const bn=q.n.endsWith("-g")?q.n.slice(0,-2):q.n;T.sb.texture=tex(V,bn);T.sb.width=V.Z[bn][0];T.sb.height=V.Z[bn][1]}
       let a=1,x=q.x,y=q.y,sc=1,z=20;
       if(q.st===0)a=cl((q.y-44)/30,0,1);
       else if(q.st===1){const k=cl(q.t/.7,0,1);x=lerp(q.x,w.x,eo(k));y=lerp(q.y,HY,eo(k));sc=1-.4*k;a=1-k*k;z=45}
@@ -235,25 +239,25 @@ PAINT.game({id:"yours",who:"epictetus",land:"l2",title:"Only What’s Yours",
       else if(q.st===3&&q.k==="deb"){a=q.t>GLOW?1-(q.t-GLOW)/.4:1}
       else if(q.st===5)a=1-q.t/.5;
       const fk=q.k==="fake"?q.tk:0;
-      T.sp.visible=true;T.sp.position.set(x,y);T.sp.rotation=rm?0:q.rot;T.sp.scale.set(sc*SZ[q.n][0]/(T.sp.texture.width||1),sc*SZ[q.n][1]/(T.sp.texture.height||1));T.sp.alpha=a*(1-.8*fk);T.sp.zIndex=z;
-      T.sb.visible=q.k==="fake";if(q.k==="fake"){T.sb.position.set(x,y);T.sb.rotation=rm?0:q.rot;T.sb.scale.set(sc*SZ[q.n.slice(0,-2)][0]/(T.sb.texture.width||1),sc*SZ[q.n.slice(0,-2)][1]/(T.sb.texture.height||1));T.sb.alpha=a*fk;T.sb.zIndex=z-1}
-      const hw=SZ[q.n][0]/2+4,hh=SZ[q.n][1]/2+4;
+      T.sp.visible=true;T.sp.position.set(x,y);T.sp.rotation=rm?0:q.rot;T.sp.scale.set(sc*V.Z[q.n][0]/(T.sp.texture.width||1),sc*V.Z[q.n][1]/(T.sp.texture.height||1));T.sp.alpha=a*(1-.8*fk);T.sp.zIndex=z;
+      T.sb.visible=q.k==="fake";if(q.k==="fake"){T.sb.position.set(x,y);T.sb.rotation=rm?0:q.rot;T.sb.scale.set(sc*V.Z[q.n.slice(0,-2)][0]/(T.sb.texture.width||1),sc*V.Z[q.n.slice(0,-2)][1]/(T.sb.texture.height||1));T.sb.alpha=a*fk;T.sb.zIndex=z-1}
+      const hw=V.Z[q.n][0]/2+4,hh=V.Z[q.n][1]/2+4;
       if(q.tk>0&&q.st<3){const e=q.tk;
         if(q.k==="gold"||q.k==="clay"){gt.circle(x,y,Math.max(hw,hh)+2).stroke({width:2,color:0xFFE08A,alpha:.85*e})}
         else{gt.moveTo(x+Math.cos(0)*hw*q.jr[0],y+Math.sin(0)*hh*q.jr[0]);for(let j=1;j<=10;j++){const an=j*Math.PI/5,r=q.jr[j%10];gt.lineTo(x+Math.cos(an)*hw*r*1.05,y+Math.sin(an)*hh*r*1.05)}gt.stroke({width:2,color:0xE4E9F4,alpha:.85*e});
           if(q.k==="fake"){for(let c2=-1;c2<=1;c2++){gt.moveTo(x+c2*hw*.5,y-hh).lineTo(x+c2*hw*.5+4,y-hh*.3).lineTo(x+c2*hw*.5-3,y+hh*.2).lineTo(x+c2*hw*.5+2,y+hh).stroke({width:1.5,color:0x3C3F4C,alpha:.9*e})}}}}
       if(q.st===3&&q.k==="deb"&&q.t<=GLOW){const pul=.55+(rm?0:.25*Math.sin(t/160));gt.ellipse(q.x,q.y,hw+10,hh+10).fill({color:0xFFE29A,alpha:.28*pul*a});gt.ellipse(q.x,q.y,hw+4,hh+4).stroke({width:2.5,color:0xFFE29A,alpha:.9*pul*a})}}
     /* stair steps */
-    V.stp.forEach((sp,i)=>{const a=s.stairs[i];if(!a.on){sp.alpha=0;return}const k=cl(a.t/.5,0,1),e=eo(k),n=a.n,wd=SZ[n][0],ht=SZ[n][1],long=Math.max(wd,ht),f=54/long,flat=n==="crutch";
+    V.stp.forEach((sp,i)=>{const a=s.stairs[i];if(!a.on){sp.alpha=0;return}const k=cl(a.t/.5,0,1),e=eo(k),n=a.n,wd=V.Z[n][0],ht=V.Z[n][1],long=Math.max(wd,ht),f=54/long,flat=n==="crutch";
       if(sp.tn!==n){sp.tn=n;sp.texture=tex(V,n)}
       sp.position.set(lerp(a.x0,STAIR[i][0],e),lerp(a.y0,STAIR[i][1],e)-(rm?0:30*Math.sin(Math.PI*k)));sp.rotation=flat?lerp(a.r0,1.5708,e):lerp(a.r0,0,e);sp.width=wd*f;sp.height=ht*f;sp.alpha=1;
       if(k>=1&&a.t<1.1)g2.ellipse(STAIR[i][0],STAIR[i][1],34,14).fill({color:0xFFE29A,alpha:.35*(1-(a.t-.5)/.6)})});
     /* hands and catch zone */
-    const hd=V.hd;hd.clear();if(!s.out||s.out.k!=="climb"){const cx=w.x+w.face*10,closed=w.hc>0,rest=w.hr>0,hy=w.y-(closed?HAND_DN:HAND_UP);
+    const hd=V.hd;hd.clear();if(!s.out||s.out.k!=="climb"){const cx=w.x+w.face*10,closed=w.hc>0,rest=w.hr>0,hy=w.y-(closed?HV_DN:HV_UP);
       const bx=CATCH_W,y0=HY+BOX_T,y1=HY+BOX_B,al=closed?.75:rest?.1:.28;
       for(const sd of [-1,1]){hd.moveTo(w.x+sd*bx,y0+9).lineTo(w.x+sd*bx,y0).lineTo(w.x+sd*(bx-9),y0).stroke({width:2,color:GOLD,alpha:al});hd.moveTo(w.x+sd*bx,y1-9).lineTo(w.x+sd*bx,y1).lineTo(w.x+sd*(bx-9),y1).stroke({width:2,color:GOLD,alpha:al})}
       if(closed){hd.circle(cx,hy,10).fill({color:0xFFF0C0,alpha:.9}).stroke({width:2.5,color:GOLD});hd.circle(cx,hy,16+(rm?0:4*Math.sin(w.hc*14))).stroke({width:2,color:GOLD,alpha:.5})}
-      else{hd.arc(cx,hy,10,.2,Math.PI-.2).stroke({width:3,color:rest?0x8A8896:0xFFE9B0,alpha:rest?.5:.8,cap:"round"})}}
+      else{hd.moveTo(cx+10*Math.cos(.2),hy+10*Math.sin(.2));hd.arc(cx,hy,10,.2,Math.PI-.2).stroke({width:3,color:rest?0x8A8896:0xFFE9B0,alpha:rest?.5:.8,cap:"round"})}}
     /* meters and beads (top corners and the chain row) */
     const hu=V.hud;hu.clear();
     if(s.en<1||s.slowT>0){hu.roundRect(16,62,84,10,5).fill({color:LEAD,alpha:.6});hu.roundRect(18,64,80*cl(s.en,0,1),6,3).fill({color:s.slowT>0?0xA9A8B6:0xE9B8A0,alpha:.95})}
@@ -277,7 +281,7 @@ function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r?P.fra
 /* bloom 3.6 s: the storm passes and the grey things fall away; your gold things circle the glowing clay lamp by the door; Epictetus sits on the stair.
    2 lanterns add light shafts, 3 add motes. In the last second the plate fades in and holds. */
 function bloomView(s,V,k){const fl=s._fl||1,rm=P.rm||!!s.rm;
-  if(!V.bl){const cx=DOOR[0]-26,cy=LEDGE_Y-46;V.bl={cx,cy,or:GOLDN.map(n=>P.sprite(tex(V,n),{w:SZ[n][0]*.8,h:SZ[n][1]*.8,parent:V.figs,z:46,alpha:0})),lamp:P.sprite(tex(V,"lamp-clay"),{x:cx,y:LEDGE_Y-2,ax:.5,ay:1,w:SZ["lamp-clay"][0],h:SZ["lamp-clay"][1],parent:V.figs,z:44,alpha:0}),lt:P.light({x:cx,y:LEDGE_Y-18,r:90,color:0xFFD28A,intensity:0})};
+  if(!V.bl){const cx=DOOR[0]-26,cy=LEDGE_Y-46;V.bl={cx,cy,or:GOLDN.map(n=>P.sprite(tex(V,n),{w:V.Z[n][0]*.8,h:V.Z[n][1]*.8,parent:V.figs,z:46,alpha:0})),lamp:P.sprite(tex(V,"lamp-clay"),{x:cx,y:LEDGE_Y-2,ax:.5,ay:1,w:V.Z["lamp-clay"][0],h:V.Z["lamp-clay"][1],parent:V.figs,z:44,alpha:0}),lt:P.light({x:cx,y:LEDGE_Y-18,r:90,color:0xFFD28A,intensity:0})};
     if(fl>=2&&P.shafts)V.bl.sh=P.shafts({x:250,y:-220,angle:16,count:5,length:900,width:80,color:GOLD,alpha:0});
     if(fl>=3&&P.particles)V.bl.mo=P.particles("fireflies",{x:40,y:80,w:280,h:520,parent:P.fx,rate:9})}
   const B=V.bl,a=cl(k*2.5,0,1);B.lamp.alpha=a;B.lt.set({intensity:.85*a});

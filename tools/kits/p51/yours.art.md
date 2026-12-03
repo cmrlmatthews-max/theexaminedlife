@@ -36,3 +36,8 @@ A small lamp-lit room high in a cliff seen through its open door, a plain clay l
 
 ## 5. Constants the lead changes when the art arrives
 `ART` (keys back, near, atl, epi, wan, plate, and `man` = the shared thief sheet 87715277a01b7d4ee9bd9562ca9a933c.webp), `R` (atlas rects, px), `COVER`, `GY` (610), `FLOOR_EDGE` (548), `STAIR` (8 step centres, from (92,590) to (236,362)), `LEDGE_Y` (336), `DOOR` (314,336), `NICHE` (287,540), `STAPLE_L` (48,104), `STAPLE_R` (310,104), `EPI` (40,610), `HAND_UP` and `HAND_DN` (hand heights above the feet), `WAN_SC`, `EPI_SC`.
+
+## Fitted (final)
+Files in a/ (0.76 MB, plus the shared thief sheet 87715277...webp): back 238d4e26...webp (67 KB), atlas 0e5d61b5...png (176 KB), wanderer db2b43d3...png (114 KB), epictetus 0273c2bc...png (114 KB), plate b96d9ae7...webp (290 KB). No near image: the near layer stays a soft code shade.
+Layout: the back layer node is at x -84, y -52 (shifted 30 left and 26 up) so the door sits at x 313 and the ledge at y 392. Constants: COVER, FLOOR_EDGE 575, LEDGE_Y 392, DOOR (313,390), NICHE (312,548), STAPLE_L (-14,150) and STAPLE_R (274,178, a code ring on the cliff), EPI x 44, STAIR from (140,590) to (236,410), climb base x 114 and ledge point x 258, R = painted atlas rects, AZ = drawn sizes (tile, branch, crutch, wisp, link and door-open resized to the art's shape), HV_UP 54 / HV_DN 61 for the hand glyph. GY, HAND_DN, SZ and every rule are unchanged.
+Weak: the painted door is closed and tall, so the door-open sprite is stretched to 60x124; the chain hangs from the cliff and off the left edge (no painted anchor); the sky has a faint band trace.

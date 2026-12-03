@@ -71,3 +71,10 @@ Levels: L0 back 1 x1.45 about (170,470); L1 back 1 x1.0; L2 back 2 x1.5 about (1
 Glows (base coords): lamp (140,455) inside the tent flap; sentry fire (262,478); river (190,430); crossroads (250,540); star (262,210).
 Stage III camp (back 1, x1.0): Marcus stands at feet (150,548); table at (150,566); soldier feet (46,548); guard feet (328,462); messenger feet (296,560), hand-over spot (296,520); horse centre (240,600), feeding spot (240,596); letter starts (52,600); oats start (120,596); rope end starts (170,616); peg (190,552).
 Stage I and II guide: Marcus feet (52,388), notebook centre (120,360) 84 x 58 u. Earth limb top at about y 520 where things drift up from.
+
+## Fitted (December 2026)
+All six images are in `a/` and named in the ART map of above.js (b1, b2, b3, sh, mar, plate; 0.80 MB in total). Measured on the paintings:
+- Back 1: tent flap centre fx 0.36, base fy 0.64; the unlit fire pit is at (302,590), and the sentry-fire glow (level 1) sits on it. The lamp glow is at the flap (114,445). Level 0 zooms x1.45 about (50,470). Rope tie TA (272,496) is the painted guy-line peg.
+- Back 2: the river glow is at base (121,430) (screen (91,430) at x1.5 about (180,430)); crossroads glow (250,542).
+- Back 3 (v2): star glow (262,210), plain sky; Earth top at fy 0.575.
+- Sheet S arrives packed to the rects above (no repack). Marcus: 4 cells of 176 x 216 px, drawn at 0.5. Faint purple fringe remains on the outer edge of the lamp, fire and star halos (not trimmed: a soft mask cut into the rocks and the lamp).

@@ -8,17 +8,17 @@
 (function(){const P=window.PAINT,W=360,H=780;
 const ART={back:"42da431151beba3c3b1df58416085322.webp",near:"4b2f79a499a4a55a6fb8e1d31dcf914d.webp",atl:"1d948ddbb85c012f6c5a7a69d2acfd05.webp",wpose:"46a711646491f130c2caa72d479ddacd.webp",fidle:"4bb20ff771c04f2670fa7dacf774c59c.webp",walk:"722a3398001272ffef27395bfcc9f0e9.webp",plate:"09a36b9b6dbf990e57a6e7e7b7c49c0f.webp"};
 const BACKY=-50; /* the back and near paintings sit 24 units higher than the tight cover (FRAMES-l1.md y -26), so the bed clears the tool buttons; the cover has 26 units of margin */
-const WP=[128,200,.45],FP=[72,220,.455]; /* pose sheets: cell w, cell h px, draw scale (Wanderer water/prune/sit; Fromm idle, idle-b); feet on the bottom centre */
+const WP=[128,200,.52],FP=[72,220,.51]; /* pose sheets: cell w, cell h px, draw scale (Wanderer water/prune/sit; Fromm idle, idle-b); feet on the bottom centre */
 /* ---------- constants (design units 360 x 780; lead changes these when the art arrives) ---------- */
 const GY=556;                                   /* soil surface of the beds (FRAMES-l1.md) */
 const BY=606,BR=30,THUMB=660;                   /* tool buttons: centre y, half size; taps below y 660 are the ghost-pad corners (buttons moved up from y 700, see report) */
 const TOOLS=[{k:"water",x:58},{k:"shade",x:138},{k:"prune",x:218},{k:"sit",x:298}]; /* glass buttons; pad: left, up, right, down */
-const PLANTS=[[{k:"rose",x:180,dy:0,need:8}],[{k:"rose",x:180,dy:0,need:10}],[{k:"lemon",x:45,dy:-4,need:6},{k:"rose",x:180,dy:0,need:6},{k:"sun",x:315,dy:-4,need:6}]]; /* x; dy = base offset from the soil line (the painted bed soil centre is y 556; side beds are the bed sprite on the lawn) */ /* plants of each stage */
-const HOME=[[300,560],[300,560],[112,560]],FROMM=[[338,560],[338,560],[252,560]]; /* the Wanderer and Fromm stand (feet) */
+const PLANTS=[[{k:"rose",x:180,dy:0,need:8}],[{k:"rose",x:180,dy:0,need:10}],[{k:"lemon",x:45,dy:2,need:6},{k:"rose",x:180,dy:0,need:6},{k:"sun",x:315,dy:2,need:6}]]; /* x; dy = base offset from the soil line (the painted bed soil centre is y 556; side beds are the bed sprite on the lawn) */ /* plants of each stage */
+const HOME=[[294,560],[294,560],[116,560]],FROMM=[[340,560],[340,560],[252,560]]; /* the Wanderer and Fromm stand (feet) */
 const STOOL=[150,560],URN=[52,540];             /* the stool (all stages), the golden urn (Stage I) */
 const FRAME=[40,556];                           /* topiary frame (Stage II), left of the bush */
-const SLOT=[[-70,-4],[-44,0],[0,-6],[44,0],[70,-4]],SLOTA=[-34,-16,0,16,34]; /* shoot slots on the bush: dx, dy from the base; lean angle (deg) */
-const SLOTY=[62,88,104,88,62];               /* shoot length in units */
+const SLOT=[[-82,-4],[-52,0],[0,-6],[52,0],[82,-4]],SLOTA=[-34,-16,0,16,34]; /* shoot slots on the bush: dx, dy from the base; lean angle (deg) */
+const SLOTY=[56,72,84,72,56];               /* shoot length in units */
 const HOUSES=[[-10,70,300],[55,86,255],[118,56,320],[180,92,225],[242,56,310],[305,86,255],[368,70,290]],LBASE=430; /* lane houses: centre x, width, roof top y; base y */
 const WINS=[[13,326,30,54],[191,358,38,46],[353,366,24,50]]; /* the painted dark windows (centre x,y, w, h): left, middle, right; one for each Stage III plant */
 const WINF=[[55,293,22,30],[180,263,22,30],[305,293,22,30]]; /* the stand-in houses' windows */
@@ -26,6 +26,7 @@ const LANT=[[30,520],[85,540],[130,500],[180,530],[225,505],[275,535],[320,515],
 const ICD=[1.5,1.5,2.5],GP=[4.3,4.2,5.2],ANS=5,REST=.4,SITT=1.5,ATTN=10,FLOODREST=5; /* icon delay, gap between signs, answer time, tool rest, sit, attention, urn rest */
 const ENDT=[2.2,2.2,3.2];                       /* outro length of each stage */
 const SZ={r0:[65,66],r1:[97,107],r2:[112,127],r3:[135,140],r4:[157,145],rd:[128,117],l0:[35,40],l1:[57,57],l2:[78,68],l3:[89,86],s0:[46,38],s1:[49,72],s2:[55,87],s3:[60,100],shoot:[30,52],leaf:[23,26],frame:[55,93],urn:[39,61],urnT:[72,48],coins:[75,38],stool:[35,39],letter:[43,33],lantern:[22,43],bed:[89,48],crack:[64,41],puddle:[60,27],cloth:[72,76],iW:[32,22],iS:[33,24],iP:[30,27],glow:[96,96],nope:[36,36],bW:[60,60],bS:[60,60],bP:[60,60],bT:[60,60]}; /* sprite sizes (game units): the painted sprites, then the code-only ones */
+for(const n in SZ){const f=/^r\d$|^rd$/.test(n)?1.2:/^l\d$/.test(n)?1.15:/^s\d$/.test(n)?1.25:n==='stool'?1.25:n==='bed'?1.15:1;if(f!==1)SZ[n]=[Math.round(SZ[n][0]*f),Math.round(SZ[n][1]*f)]} /* polish: plants, stool and beds a little larger than the cut size */
 const R={"r4":[2,2,314,290],"r3":[318,2,270,280],"r2":[590,2,224,254],"rd":[816,2,256,234],"r1":[1074,2,194,214],"s3":[1270,2,120,200],"frame":[1392,2,110,186],"s2":[1504,2,110,174],"l3":[1616,2,178,172],"cloth":[1796,2,144,152],"s1":[1942,2,98,144],"l2":[2,294,156,136],"r0":[160,294,130,132],"urn":[292,294,78,122],"l1":[372,294,114,114],"shoot":[488,294,60,104],"bed":[550,294,178,96],"urnT":[730,294,144,96],"lantern":[876,294,44,86],"crack":[922,294,128,82],"l0":[1052,294,70,80],"stool":[1124,294,70,78],"coins":[1196,294,150,76],"s0":[1348,294,92,76],"letter":[1442,294,86,66],"puddle":[1530,294,120,54],"iP":[1652,294,60,54],"leaf":[1714,294,46,52],"iS":[1762,294,66,48],"iW":[1830,294,64,44]}; /* atlas rects (px) of the props sheet "atl"; game size = rect / 2 */
 const GOLD=0xF5C66A,LEAD=0x100B15;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
@@ -109,7 +110,7 @@ function stepOut(s,dt){const o=s.out;o.t+=dt;
   if(o.k==="purse"){s.urnTip=Math.min(1,o.t/1.1);if(o.t>=.9&&!o.sd){o.sd=1;snd("coins");s.fx.push(["coins",URN[0]+40,URN[1]-6])}if(o.t>=ENDT[0]){goStage(s,1);return}}
   else if(o.k==="rose"){if(o.t>=.5&&!o.sd){o.sd=1;snd("right");s.fx.push(["petals",180,GY-130])}if(o.t>=ENDT[1]){goStage(s,2);return}}
   else{s.letter=Math.min(1,o.t/1);s.lant=Math.min(1,Math.max(0,(o.t-.4)/2.4));if(o.t>=.4&&!o.sd){o.sd=1;snd("lantern")}if(o.t>=ENDT[2]){s.won=true;return"win"}}}
-function skyTarget(s){return s.st===0?.1*Math.min(1,s.stT/60):s.st===1?.3+.2*Math.min(1,s.stT/50):.55+.45*Math.min(1,s.stT/40)}
+function skyTarget(s){return s.st===0?.04*Math.min(1,s.stT/60):s.st===1?.3+.2*Math.min(1,s.stT/50):.55+.45*Math.min(1,s.stT/40)}
 
 PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
   setup:["Love isn’t something you fall into. It’s an art, and you practice it.","Watch the rose. Give it what it needs, not what impresses."],
@@ -151,18 +152,19 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
     for(const L of V.scene.layers){const n=L.node;n.width=468;n.height=832;n.x=-54;n.y=art?BACKY:-26} /* tight cover, FRAMES-l1.md (the painted back and near sit at BACKY) */
     V.lay={};for(const L of V.scene.layers)V.lay[L.key]=L;if(V.lay.near&&V.lay.near.node)V.lay.near.node.alpha=art?1:.2; /* the stand-in near edge is faint so it never hides the characters */
     if(art){V.stars=new PIXI.Graphics();const r=P.rng(9);for(let i=0;i<46;i++){const x=6+r()*348,y=8+r()*150;if(x>250&&y>90)continue;V.stars.circle(x,y,.7+r()*1.1).fill({color:0xFFFFFF,alpha:.5+r()*.5})}
-      V.stars.alpha=0;V.lay.back.c.addChild(V.stars);V.moon=P.sprite(P.make("rs6-moon",64,64,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,2,w/2,w/2,w/2);g.addColorStop(0,"rgba(255,255,245,1)");g.addColorStop(.28,"rgba(240,244,255,.95)");g.addColorStop(.34,"rgba(200,215,255,.35)");g.addColorStop(1,"rgba(160,180,255,0)");c.fillStyle=g;c.fillRect(0,0,w,w)}),{x:78,y:74,w:96,h:96,parent:V.lay.back.c,alpha:0})}
+      V.stars.alpha=0;V.lay.back.c.addChild(V.stars);V.lift=P.sprite(PIXI.Texture.WHITE,{x:-54,y:BACKY,ax:0,ay:0,w:468,h:832,parent:V.lay.back.c,alpha:0});V.lift.tint=0xFFD9A0;V.lift.blendMode="add"; /* day: a warm lift over the painting */
+      V.moon=P.sprite(P.make("rs6-moon",64,64,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,2,w/2,w/2,w/2);g.addColorStop(0,"rgba(255,255,245,1)");g.addColorStop(.28,"rgba(240,244,255,.95)");g.addColorStop(.34,"rgba(200,215,255,.35)");g.addColorStop(1,"rgba(160,180,255,0)");c.fillStyle=g;c.fillRect(0,0,w,w)}),{x:78,y:74,w:96,h:96,parent:V.lay.back.c,alpha:0})}
     else{V.sky=["skyD","skyU","skyN"].map((k,i)=>{const sp=P.sprite(P.tex(k)||P.make("rs6-"+k,64,128,(c,w,h)=>paintSky(c,w,h,i)),{x:-54,y:-26,ax:0,ay:0,w:468,h:832,parent:V.lay.far.c});sp.alpha=i?0:1;return sp});
       V.lane=P.sprite(P.tex("lane")||P.make("rs6-lane",468,230,paintLane),{x:-54,y:215,ax:0,ay:0,w:468,h:230,parent:V.lay.mid.c})}
     V.win=new PIXI.Graphics();V.win.blendMode="add";(art?V.lay.back.c:V.lay.mid.c).addChild(V.win);
-    V.grade=P.grade&&P.grade("l1");P.vignette&&P.vignette({strength:.38});V.bloom=P.bloom&&P.bloom({strength:.3});
+    V.grade=P.grade&&P.grade("l1");P.vignette&&P.vignette({strength:.26});V.bloom=P.bloom&&P.bloom({strength:.3});
     V.key=P.light({x:300,y:120,r:240,color:GOLD,intensity:.26,flicker:.2});
     V.motes=P.particles&&P.particles("dust",{x:0,y:200,w:W,h:380,parent:P.over,rate:3});
     V.dim=P.sprite(PIXI.Texture.WHITE,{x:W/2,y:H/2,w:W+40,h:H+40,parent:P.ui,alpha:0,z:-6});V.dim.tint=0x0A0C2A;
     V.figs=new PIXI.Container();V.figs.zIndex=50;V.figs.sortableChildren=true;P.world.addChild(V.figs);
-    V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:12,anchor:[.5,1],clips:{idle:[0,0]},style:{kind:"wanderer",height:90}},{x:HOME[0][0],y:HOME[0][1],scale:P.tex("walk")?.45:1,parent:V.figs});V.hero.c.zIndex=20;
+    V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:12,anchor:[.5,1],clips:{idle:[0,0]},style:{kind:"wanderer",height:104}},{x:HOME[0][0],y:HOME[0][1],scale:P.tex("walk")?.52:1,parent:V.figs});V.hero.c.zIndex=20;
     if(P.tex("wpose")){V.pose=P.frames({tex:"wpose",cols:3,rows:1,count:3,anchor:[.5,.99],clips:{water:[0,0],prune:[1,1],sit:[2,2]}},{x:HOME[0][0],y:HOME[0][1],scale:WP[2],parent:V.figs});V.pose.c.zIndex=21;V.pose.c.visible=false}V.shadow=P.shadow&&P.shadow(V.hero.c,{w:46,h:11,alpha:.4});
-    V.fromm=P.frames({tex:"fidle",cols:2,rows:1,count:2,fps:.4,anchor:[.5,.99],clips:{idle:[0,1]},style:{kind:"thinker",height:100,palette:{cloak:"#1E2A4A",skin:"#E3CDB4",trim:"#8A8A8A"}}},{x:FROMM[0][0],y:FROMM[0][1],scale:P.tex("fidle")?FP[2]:1,parent:V.figs});V.fromm.c.zIndex=20;V.fromm.face(-1);if(P.shadow)V.fshadow=P.shadow(V.fromm.c,{w:48,h:11,alpha:.4});
+    V.fromm=P.frames({tex:"fidle",cols:2,rows:1,count:2,fps:.4,anchor:[.5,.99],clips:{idle:[0,1]},style:{kind:"thinker",height:112,palette:{cloak:"#1E2A4A",skin:"#E3CDB4",trim:"#8A8A8A"}}},{x:FROMM[0][0],y:FROMM[0][1],scale:P.tex("fidle")?FP[2]:1,parent:V.figs});V.fromm.c.zIndex=20;V.fromm.face(-1);if(P.shadow)V.fshadow=P.shadow(V.fromm.c,{w:48,h:11,alpha:.4});
     V.stool=P.sprite(tex(V,"stool"),{x:STOOL[0],y:STOOL[1],ax:.5,ay:1,w:SZ.stool[0],h:SZ.stool[1],parent:V.figs,z:19});
     V.held=P.sprite(tex(V,"iW"),{x:0,y:0,parent:V.figs,z:40,alpha:0});V.letter=P.sprite(tex(V,"letter"),{x:STOOL[0],y:STOOL[1]-30,ax:.5,ay:1,w:SZ.letter[0],h:SZ.letter[1],parent:V.figs,z:21,alpha:0});
     V.cur=new PIXI.Graphics();V.cur.zIndex=45;V.figs.addChild(V.cur);V.sel=0;
@@ -177,11 +179,11 @@ PAINT.game({id:"rose",who:"fromm",land:"l1",title:"The Well-Tended Rose",
     P.camTo(W/2,H/2);if(P.cam)P.cam.rot=0;
     /* sky: three painted skies crossfade (tinted in code until the art is in) */
     const sk=s.sky,nt=cl(sk*2-1,0,1);
-    if(V.art){const bn=V.lay.back.node;bn.tint=sk<.5?mixc(0xFFFFFF,0xE0A098,sk*2):mixc(0xE0A098,0x4C5898,nt);V.stars.alpha=cl(sk*2.4-1.1,0,1);V.moon.alpha=cl(sk*2.4-1.2,0,1);V.dim.alpha=.12*nt+.04*cl(1-Math.abs(sk-.5)*2,0,1)}
+    if(V.art){const bn=V.lay.back.node;bn.tint=sk<.5?mixc(0xFFFFFF,0xE8AEA6,sk*2):mixc(0xE8AEA6,0x4C5898,nt);V.lift.alpha=.22*cl(1-sk*3,0,1);V.stars.alpha=cl(sk*2.4-1.1,0,1);V.moon.alpha=cl(sk*2.4-1.2,0,1);V.dim.alpha=.12*nt+.04*cl(1-Math.abs(sk-.5)*2,0,1)}
     else{V.sky[1].alpha=cl(1-Math.abs(sk-.5)*2.4,0,1);V.sky[2].alpha=cl(sk*2.2-1.1,0,1);V.dim.alpha=.3*nt+.08*cl(1-Math.abs(sk-.5)*2,0,1)}
     V.key.set({color:mixc(GOLD,0xA8BAFF,cl(sk*2-1,0,1)),intensity:.26-.1*cl(sk*2-1,0,1)});
     const g=V.win;g.clear();for(let i=0;i<3;i++){const wk=s.winK[i],base=(V.art?.03:.08)+(V.art?.1:.5)*cl(sk*1.6-.4,0,1);const a=Math.max(wk,base*(st===2?.9:.6)),q=V.WN[i],x=q[0],y=q[1],ww=q[2],hh=q[3];
-      g.roundRect(x-ww/2-7,y-hh/2-7,ww+14,hh+14,8).fill({color:0xFFB050,alpha:.2*a});g.roundRect(x-ww/2,y-hh/2,ww,hh,3).fill({color:0xFFE0A0,alpha:.88*a})}
+      for(const [d,al] of [[26,.05],[18,.08],[11,.12],[5,.18]])g.roundRect(x-ww/2-d,y-hh/2-d,ww+2*d,hh+2*d,d).fill({color:0xFFA848,alpha:al*a});g.roundRect(x-ww/2,y-hh/2,ww,hh,3).fill({color:0xFFD488,alpha:.8*a});g.roundRect(x-ww/2+3,y-hh/2+3,ww-6,hh-6,2).fill({color:0xFFEBB8,alpha:.45*a});g.rect(x-1,y-hh/2,2,hh).fill({color:0x6A4020,alpha:.35*a});g.rect(x-ww/2,y-1,ww,2).fill({color:0x6A4020,alpha:.35*a})}
     /* the Wanderer: stands, sits on the stool, acts (a held tool and a squash); Fromm stands calm and nods at a stage end */
     const seat=w.seat?1:0,hy=w.y-(seat?4:0),pk=s.act&&s.act.k!=="shade"?s.act.k:null,pz=!!V.pose&&(seat||!!pk);V.hero.c.visible=!pz;V.hero.c.position.set(w.x,hy);V.hero.face(w.face);if(seat&&!pz)V.hero.squash(.2);
     if(V.pose){V.pose.c.visible=pz;if(pz){V.pose.play(seat?"sit":pk);V.pose.c.position.set(w.x,hy);V.pose.face(w.face)}}
@@ -223,13 +225,13 @@ function fxEvent(V,e){const x=e[1],y=e[2];if(!P.burst)return;const c=e[0];
   else if(c==="rest"){P.pulse(x,y,{color:0x8E8AA0,r:26,dur:.25})}}
 function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.bst=s.st;const C=V.stg=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;P.world.addChild(C);
   const O=V.o={};if(V.ext)for(const x of V.ext)try{x.destroy()}catch(e){}V.ext=[];
-  O.bed=s.plants.map(p=>!V.art||p.dy?spr(V,"bed",{x:p.x,y:GY+(V.art?0:14),ax:.5,ay:.5,parent:C,z:1}):null);
+  O.bed=s.plants.map(p=>!V.art||p.dy?spr(V,"bed",{x:p.x,y:GY+(V.art?10:14),ax:.5,ay:.5,parent:C,z:1}):null);
   O.pl=s.plants.map(p=>P.sprite(tex(V,p.k==="rose"?"r0":p.k==="lemon"?"l0":"s0"),{x:p.x,y:GY+p.dy+4,ax:.5,ay:1,parent:C,z:5}));
   O.sg=s.plants.map(p=>[0,1].map(()=>P.sprite(tex(V,"crack"),{ax:.5,ay:.5,parent:C,z:8,alpha:0})));
   O.ic=s.plants.map(p=>[0,1].map(()=>P.sprite(tex(V,"iW"),{ax:.5,ay:.5,w:30,h:30,parent:C,z:30,alpha:0})));
   O.mk=s.plants.map(p=>({pud:P.sprite(tex(V,"puddle"),{ax:.5,ay:.5,w:SZ.puddle[0],h:SZ.puddle[1],parent:C,z:9,alpha:0}),no:P.sprite(tex(V,"nope"),{ax:.5,ay:.5,w:SZ.nope[0],h:SZ.nope[1],parent:C,z:31,alpha:0}),cloth:P.sprite(tex(V,"cloth"),{ax:.5,ay:1,w:SZ.cloth[0],h:SZ.cloth[1],parent:C,z:12,alpha:0})}));
   if(s.st===0){O.urn=spr(V,"urn",{x:URN[0],y:URN[1],ax:.5,ay:1,parent:C,z:6});O.coins=spr(V,"coins",{x:URN[0]+34,y:URN[1]+4,ax:.5,ay:1,parent:C,z:7,alpha:0});O.urnL=P.light({x:URN[0],y:URN[1]-40,r:60,color:GOLD,intensity:.3,flicker:.3});V.ext.push(O.urnL)}
-  if(s.st===1){O.sh=[0,1,2,3,4].map(i=>P.sprite(tex(V,"shoot"),{ax:.5,ay:1,w:SZ.shoot[0],h:SZ.shoot[1],parent:C,z:6,alpha:0}));O.fr=spr(V,"frame",{x:FRAME[0],y:FRAME[1]+8,ax:.5,ay:1,parent:C,z:4,alpha:0});O.frL=P.light({r:50,color:0xE8F0A0,intensity:0});V.ext.push(O.frL)}
+  if(s.st===1){O.sh=[0,1,2,3,4].map(i=>P.sprite(tex(V,"shoot"),{ax:.5,ay:1,w:SZ.shoot[0],h:SZ.shoot[1],parent:C,z:6,alpha:0}));O.ring=P.sprite(P.make("rs6-ring",128,128,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,w*.18,w/2,w/2,w/2);g.addColorStop(0,"rgba(255,244,170,.0)");g.addColorStop(.55,"rgba(255,240,150,.55)");g.addColorStop(.75,"rgba(255,250,200,.9)");g.addColorStop(1,"rgba(255,240,160,0)");c.fillStyle=g;c.fillRect(0,0,w,w)}),{ax:.5,ay:.5,w:90,h:90,parent:C,z:5,alpha:0,blend:"add"});O.fr=spr(V,"frame",{x:FRAME[0],y:FRAME[1]+8,ax:.5,ay:1,parent:C,z:4,alpha:0});O.frL=P.light({r:50,color:0xE8F0A0,intensity:0});V.ext.push(O.frL)}
   if(s.st===2){O.lan=LANT.map(()=>P.sprite(tex(V,"lantern"),{ax:.5,ay:.5,w:SZ.lantern[0],h:SZ.lantern[1],parent:P.over,z:60,alpha:0}));V.ext.push(...O.lan);O.lanL=LANT.map(()=>P.light({r:34,color:0xFFC870,intensity:0}));V.ext.push(...O.lanL)}}
 const FRN=(p)=>p.k==="rose"?["r0","r1","r2","r3","r4"]:p.k==="lemon"?["l0","l1","l2","l3"]:["s0","s1","s2","s3"];
 function plantFrame(p){const f=FRN(p),n=f.length-1;if(p.bloom)return f[n];if(p.k==="rose"&&p.drp>0)return"rd";return f[Math.min(n-1,Math.floor(p.step/p.need*n))]}
@@ -257,8 +259,8 @@ function viewStage(s,V,t,rm){const O=V.o,sk=s.sky,night=cl(sk*2-1,0,1);
   else if(s.st===1){const p=s.plants[0],f=s.frame;
     for(let i=0;i<5;i++){const sh=s.shoots[i],sp=O.sh[i];const cf=s.cutFall&&s.cutFall.slot===i?s.cutFall:null;
       if(!sh.on&&!cf){sp.alpha=0;continue}const gg=sh.on?eo(sh.g):1,x=p.x+SLOT[i][0],y=GY+SLOT[i][1]-(p.step<2?14:0);
-      sp.position.set(x+(cf?(i<2?-1:1)*cf.t*20:0),y+(cf?cf.t*cf.t*120:0));sp.rotation=SLOTA[i]*Math.PI/180+(cf?cf.t*(i<2?-2:2):0);sp.width=SZ.shoot[0];sp.height=SLOTY[i]*gg*(sh.on?1:1);sp.alpha=cf?1-cf.t:.95;
-      sp.tint=f&&f.slot===i&&sh.on?0xFFF0A0:0xFFFFFF;if(f&&f.slot===i&&sh.on&&!rm)sp.alpha=.7+.3*Math.sin(t/160)}
+      sp.position.set(x+(cf?(i<2?-1:1)*cf.t*20:0),y+(cf?cf.t*cf.t*120:0));sp.rotation=SLOTA[i]*Math.PI/180+(cf?cf.t*(i<2?-2:2):0);const ss=SLOTY[i]/SZ.shoot[1]*gg;sp.width=SZ.shoot[0]*ss;sp.height=SZ.shoot[1]*ss;sp.alpha=cf?1-cf.t:.95;sp.tint=0xFFFFFF}
+    const gs=O.ring;if(f&&s.shoots[f.slot].on){const sl=f.slot,ln=SLOTY[sl]*.55,a=SLOTA[sl]*Math.PI/180;gs.position.set(p.x+SLOT[sl][0]+Math.sin(a)*ln,GY+SLOT[sl][1]-Math.cos(a)*ln);gs.alpha=Math.min(1,f.t/.5)*(rm?.8:.65+.3*Math.sin(t/200));const rs=SLOTY[sl]*1.5;gs.width=gs.height=rs}else gs.alpha=0
     const fa=f?Math.min(1,f.t/.5)*(f.t>6?6.5-f.t:1):0;O.fr.alpha=fa;O.frL.set({x:FRAME[0],y:FRAME[1]-50,intensity:.35*fa});
     if(f){const tp=strayTip(s,f.slot);O.frL.set({x:tp.x,y:tp.y,intensity:.5*fa})}}
   else{const pl=O.lan;for(let i=0;i<LANT.length;i++){const L=s.lant,l=pl[i],q=eio(L),y=LANT[i][1]-q*(260+(i*53%110)),x=LANT[i][0]+(rm?0:Math.sin(t/900+i)*8*q);

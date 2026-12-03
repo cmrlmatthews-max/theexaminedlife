@@ -56,3 +56,10 @@ Seneca's study at night, lamplit, same room: the WHOLE hourglass with a thin gol
 
 ## 5. Constants the lead changes when the art arrives
 `ART` (back, atl, sen, plate), `R` (atlas rects: imp moth glutton sloth mask ring bundle wax book letter friend lyre carrier busy0 busy1 hg hgc), `SENR` (Seneca cell rects), `SEN` (292, 632; cell 120 x 110 units, feet), `SEAL` (314, 572), `HG` (180, 535, sprite 96 x 200, ay .98), `CRACK_F` (the six crack points), `DAIS` (180, 602, 70, 22), `HEAP` (180, 604), `EN` (door and window entry points: (57,452), (180,312), (303,452)), `TG` (180, 572), `LAMP` (34, 490), `WIN` (118, 96, 242, 300), `HORIZON` (215), `COVER`. If the layout later moves by more than 30 units this file is corrected.
+
+## 6. FIT (December 3): the paintings are in the game
+Files in `a/` (4, 0.69 MB): back `fa098063f554610abbcbd0fe0a4951ec.webp`, atlas `2d8b114b1e4bad766ce8fe932b90e455.png`, Seneca `434f2389095bfff299bbfd12900d3fdc.png`, plate `4df1272acc988bbb380fd9b59e4dad6b.webp`. The painted back is lower than ordered, so this section replaces the layout of section 1 and the constants of section 5:
+- The back layer is drawn at y -52 (26 units higher than the tight cover). Lines in the game: floor line y 487, window glass x 114-246 and y 25-330, sea horizon y 207, doors x -35..68 and 288..395 (arch top y 189, threshold y 487), dais top-face centre (180, 628) with rx 112, ry 26, lamp bowl (14, 392) at the left edge.
+- `EN` (32,490), (180,334), (328,490); `TG` (180,596); `HEAP` (180,634); `HG` (180,560) sprite 92 x 143, ay 1 (atlas rects hg [4,410,184,286], hgc [204,410,184,286]); `CRACK_F` in those rect fractions (7 points); `SEN` (286,632); `SEAL` (324,573), radius 48; wax drawn 34 x 24; `LAMP` (14,392); moments rise from y 596 to 392, crack target (180,488).
+- The right door's walkers curve left (bow -44) so they pass round Seneca; window walkers bow 64; busy people arc 40 units.
+- Kept clear of the pad and A/B: Seneca's cell and the seal circle end above y 636.

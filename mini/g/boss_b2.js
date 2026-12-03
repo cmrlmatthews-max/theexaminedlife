@@ -4,7 +4,7 @@
    Controls (one touch at a time): HOLD the left or right half of the lower screen (the hold of mean.js, ramp .2 s): he walks to the left or right edge of the hub (a hold also dodges: it moves him 22 g side to side).
    TAP (a press shorter than TAP_MAX, anywhere): the hands close (closeHands of yours.js): .6 s closed, .3 s rest; the push drops to 30%, but a gift that touches him is caught and tugs 2.2 times harder.
    Pad: arrows walk freely; A (Z) braces. Wave I The Turning (hub 0-10 s): the wheel spins up. Wave II Her Gifts (10-20): Fortune throws coins, a laurel, a mask, a crown at the hub; a gift that touches tugs him outward.
-   Wave III The Storm (20-30): faster spin, rain, more gifts; a golden citadel rises round the hub in 3 parts (hub time 24.5, 26, 27.5): inside it the push is zero and gifts bounce off its walls.
+   Wave III The Storm (20-30): faster spin, rain, more gifts; a golden citadel rises round the hub in 3 parts (hub time 25.5, 26.8, 28.1): inside it the push is zero and gifts bounce off its walls.
    Fixed camera, tight cover (art/FRAMES-l1.md). Art handoff: tools/kits/p54/boss_b2.art.md */
 (function(){const P=window.PAINT,W=360,H=780;
 const ART={wup:"1977c8c3eee30ebb3b5a0b53209c24c4.png"}; /* only the existing Wanderer back-view sheet; back, fort, gifts, cit arrive later (rects FP, GP, CP below) */
@@ -14,13 +14,13 @@ const HOR=300; /* sea horizon y */
 const HUB=[180,520],K=2,KY=.5; /* hub centre on screen; screen units per ground unit across (K) and down (K x KY): the wheel is a 340 x 170 ellipse */
 const WR=80,HR=14,CR=26; /* wheel radius, hub radius, citadel radius (ground units) */
 const WALK=34,DRIFT=3,SIDE=11,HOLDT=.2,TAP_MAX=.22,HALF=390,THUMB=660; /* walk speed g/s, outward drift g/s, hub edge a hold walks to, hold ramp s (mean.js), longest tap s (yours.js), lower-half y, corner limit */
-const RUB=.7,PUSHK=.2,BRK=.3,CLOSE=.6,REST=.3; /* extra walk speed far out, factor at the rim (so no one is stuck there), push per unit of (d - 14) per unit of spin, push while braced, hands closed s, hands rest s */
+const RUB=.35,PUSHK=.2,BRK=.3,CLOSE=.6,REST=.3; /* extra walk speed far out, factor at the rim (so no one is stuck there), push per unit of (d - 14) per unit of spin, push while braced, hands closed s, hands rest s */
 const WIN=30,WH=[10,20]; /* hub seconds to win, hub seconds where Waves II and III begin */
 const SPIN0=[.9,1.6],SPIN=[2,3.1],SPINR=.4; /* Wave I spin from-to over its 10 hub seconds, Waves II and III spin, spin change per second */
 const TUG=60,TUGB=2.2,TUGT=.3,GUARD=1.4; /* tug distance g when unbraced (the walk takes some back), factor when braced, decay s, s after a tug when the next gift passes through (no stacking) */
 const WIND=[.5,.35],GV=[0,105,140],GAPS=[[0,0],[2.4,3.2],[1.2,1.7]],AIMW=[0,56,64],FIRSTG=1.3; /* windup s per wave, gift speed u/s, gap between throws s (min, max) per wave, aim spread in screen units either side of the hub, first throw s after a wave opens */
 const GH=30,GR=14,BODY=[20,40,38]; /* gift flight height above the ground, gift touch radius, body ellipse half-width and half-height and centre height above the feet (screen units) */
-const CT=[24.5,26,27.5],CRISE=1.5,CHT=[46,34,34]; /* citadel parts: hub second each begins, rise s, wall height of each part in screen units (far, right-near, left-near) */
+const CT=[25.5,26.8,28.1],CRISE=1.5,CHT=[104,40,40]; /* citadel parts: hub second each begins, rise s, wall height of each part in screen units (far, right-near, left-near) */
 const FORT_X=180,HEAD=[180,128],HEADS=[64,84],ROBE=[180,176,270,250],SHO=[[112,210],[248,210]],HANDR=[[80,262],[280,262]],HANDW=[[62,214],[298,214]]; /* Fortune: centre x, head centre and size, robe (x, top y, w, h), shoulders, hands at rest and at the top of a windup */
 const FPS=[5,5]; /* gift spin: coin flips per second */
 const TRK=[344,150,420]; /* progress track: x, top y, bottom y (clear of the wheel and the pad) */
@@ -61,8 +61,8 @@ function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)}
 /* THE CONTROL THE LEVEL II BOSS COPIES FROM yours.js: a tap closes the hands for CLOSE s, then they rest REST s; taps while closed or resting are ignored */
 function closeHands(s){if(s.out||s.hc>0||s.hr>0)return false;s.hc=CLOSE;s.sq=1;s.braces++;snd("brace");pushFx(s,["brace",sx(s),sy(s)-30,0]);return true}
 function spinOf(s){return s.st===0?lerp(SPIN0[0],SPIN0[1],cl(s.ht/WH[0],0,1)):SPIN[s.st-1]}
-/* the push at distance d (ground units): zero in the hub and (with the whole ring risen) inside the citadel */
-function pushAt(s,d,braced){if(d<=HR||(s.citUp&&d<CR))return 0;return PUSHK*(d-HR)*s.spin*(braced?BRK:1)}
+/* the push at distance d (ground units): zero in the hub and inside the citadel (once its first part has risen) */
+function pushAt(s,d,braced){if(d<=HR||(s.cit[0]>=.5&&d<CR))return 0;return PUSHK*(d-HR)*s.spin*(braced?BRK:1)}
 function partOf(u,v){const a=Math.atan2(v,u)*180/Math.PI;return a>=-150&&a<-30?0:a>=-30&&a<90?1:2} /* citadel part by ground angle: far, right-near, left-near */
 function throwGift(s,hi,tx){const g=s.gifts.find(q=>!q.on);if(!g)return;const hx=HANDW[hi][0],hy=HANDW[hi][1];
   const ty=HUB[1]-BODY[2],dx=tx-hx,dy=ty-hy,dd=Math.hypot(dx,dy)||1,v=GV[s.st];
@@ -75,10 +75,9 @@ function stepGifts(s,dt){const bx=sx(s),by=sy(s)-BODY[2];
   for(const g of s.gifts){if(!g.on)continue;
     if(g.end>0){g.end-=dt;if(g.end<=0)g.on=false;g.x+=g.vx*dt;g.y+=g.vy*dt;continue}
     g.t+=dt;g.x+=g.vx*dt;g.y+=g.vy*dt;
-    if(!g.b){/* the citadel's risen walls: the gift's ground position is tested against the ring; a risen part sends it back */
-      const u=(g.x-HUB[0])/K,v=(g.y+GH-HUB[1])/(K*KY),d=Math.hypot(u,v);
-      if(d<CR+GR/K+2){const k=partOf(u,v);if(s.cit[k]>=.5){const nx=g.x-HUB[0],ny=g.y+GH-HUB[1],nl=Math.hypot(nx,ny)||1,ux=nx/nl,uy=ny/nl,vn=g.vx*ux+g.vy*uy;
-        if(vn<0){g.vx=(g.vx-2*vn*ux)*.7;g.vy=(g.vy-2*vn*uy)*.7}else{g.vx=ux*60;g.vy=uy*60}g.b=true;g.end=.9;s.bounced++;snd("bounce");pushFx(s,["bounce",g.x,g.y,0]);continue}}}
+    if(!g.b&&g.vy>0){/* the citadel's risen walls: a gift entering the ring's silhouette (its far wall faces Fortune) bounces back up */
+      const u=(g.x-HUB[0])/K;if(Math.abs(u)<CR+3){const vm=Math.sqrt((CR+3)*(CR+3)-u*u),k=partOf(u,-vm),hh=CHT[k]*eo(s.cit[k]);
+        if(s.cit[k]>=.5&&g.y>HUB[1]-vm*K*KY-hh&&g.y<HUB[1]+vm*K*KY){g.vy=-g.vy*.7;g.vx=g.vx*.7+(u>0?30:-30);g.b=true;g.end=.9;s.bounced++;snd("bounce");pushFx(s,["bounce",g.x,g.y,0]);continue}}}
     const dx=(g.x-bx)/(BODY[0]+GR),dy=(g.y-by)/(BODY[1]+GR);
     if(dx*dx+dy*dy<1&&s.guard<=0){touch(s,g);continue}
     if(g.y>740||g.x<-50||g.x>410||g.y<-40||g.t>8)g.on=false}}
@@ -131,18 +130,20 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
   lines:[null,"Fortune begins to throw her gifts. Reach for them, and they pull you off your center.","The storm breaks over the wheel. A citadel rises at the hub."],
   win:"The wheel spins on without you. Fortune scowls.",
   walk:["You find your footing. Fortune looks away.","You find your footing. Fortune looks away.","You find your footing. Fortune looks away."],
-  bloomT:3,art:ART,
+  art:ART,
   init(s){Object.assign(s,{gt:0,seed:2718,fx:[],st:0,stT:0,u:0,v:62,hd:0,hT:0,walking:false,pend:null,hc:0,hr:0,sq:0,braces:0,ht:0,inHub:false,away:0,rimTry:false,awayTry:false,spin:SPIN0[0],wa:0,wsT:.6,push:0,tu:0,tv:0,
-    th:null,gT:FIRSTG,hf:[0,0],gifts:mkGifts(),thrown:0,tugs:0,guard:0,caught:0,passed:0,bounced:0,cit:[0,0,0],citOn:[false,false,false],citUp:false,out:null})},
+    th:null,gT:FIRSTG,hf:[0,0],gifts:mkGifts(),thrown:0,tugs:0,guard:0,al:0,as:0,caught:0,passed:0,bounced:0,cit:[0,0,0],citOn:[false,false,false],citUp:false,out:null})},
   toStage(s,n){goStage(s,n);s.ht=n===0?0:WH[n-1];s.u=0;s.v=40;s.spin=spinOf(s);s.tu=s.tv=0;s.cit=[0,0,0];s.citOn=[false,false,false];s.citUp=false;s.gifts.forEach(g=>g.on=false);s.th=null},
   step,
   rate(){return 1}, /* a boss round gives no lanterns */
-  /* auto: holds the side that dodges the nearest incoming gift, and braces when it is away from the hub with nothing about to touch it */
-  auto(s,inp){let sd=s.hd||(s.u<0?-1:1);const bx0=HUB[0]+sd*SIDE*K;let near=false;
+  /* auto: holds the side that dodges the nearest incoming gift; braces (lift, tap, hold again) when over 40 g from the hub with nothing about to touch it */
+  auto(s,inp){let sd=s.as||s.hd||(s.u<0?-1:1);const bx0=HUB[0]+sd*SIDE*K;let near=false;
     for(const g of s.gifts){if(!g.on||g.b||g.end>0||g.vy<=0)continue;const t=(HUB[1]-BODY[2]-g.y)/g.vy;if(t<-.3||t>1.8)continue;near=true;const ax=g.x+g.vx*t;
       if(Math.abs(ax-bx0)<46)sd=Math.abs(ax-(HUB[0]-SIDE*K))>Math.abs(ax-(HUB[0]+SIDE*K))?-1:1}
+    /* one thumb: to brace, lift, tap in the upper half, and press the hold again .15 s later */
+    s.as=sd;if(s.al>0){s.al--;return}
     inp.down={x:sd<0?90:270,y:560};
-    if(dist(s)>HR+8&&!near&&s.hc<=0&&s.hr<=0)inp.aTap=true},
+    if(dist(s)>HR+40&&!near&&s.hc<=0&&s.hr<=0){s.al=3;inp.down=null;inp.taps=[{x:180,y:300}];inp.tap=inp.taps[0]}},
 
   /* ---------- view ---------- */
   build(s){const V={T:{},gs:[],gg:[]};s.V=V;P.world.sortableChildren=true;const ART_ON=!!P.tex("back");V.art=ART_ON;
@@ -153,24 +154,25 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
     /* stand-in sea and sky (painted when the back painting arrives) */
     if(!ART_ON){V.sky=P.sprite(T(V,"sky"),{x:W/2,y:(HOR-26)/2,w:COVER[2],h:HOR+26,parent:P.world});V.sky.zIndex=-700;
       V.sea=P.sprite(T(V,"sea"),{x:W/2,y:(HOR+806)/2,w:COVER[2],h:806-HOR,parent:P.world});V.sea.zIndex=-690;
-      V.sun=P.sprite(T(V,"sun"),{x:300,y:80,w:300,h:300,parent:P.world,alpha:.7});V.sun.zIndex=-695;V.sun.blendMode="add";
+      V.sun=P.sprite(T(V,"sun"),{x:300,y:80,w:300,h:300,parent:P.world,alpha:.4});V.sun.zIndex=-695;V.sun.blendMode="add";
       const shT=T(V,"shim");shT.source&&shT.source.style&&(shT.source.style.addressMode="repeat");V.shim=new PIXI.TilingSprite({texture:shT,width:COVER[2],height:806-HOR});V.shim.x=COVER[0];V.shim.y=HOR;V.shim.alpha=.5;V.shim.zIndex=-680;P.world.addChild(V.shim)}
     V.key=P.light({x:300,y:90,r:240,color:0xFFD9A0,intensity:.18,flicker:.2});
     V.rain=P.particles&&P.particles("rain",{x:-20,y:0,w:W+40,h:H,parent:P.over,rate:0});
     /* Fortune: a puppet of rigid parts (halo, robe, head, two sleeves, two hands) standing in the sea behind the wheel */
     const fc=V.fc=new PIXI.Container();fc.zIndex=-600;P.world.addChild(fc);
-    V.halo=P.sprite(T(V,"halo"),{x:HEAD[0],y:HEAD[1],w:HALOR*2.6,h:HALOR*2.6,parent:fc,alpha:.55});V.halo.blendMode="add";
-    V.arms=new PIXI.Graphics();fc.addChild(V.arms);
+    V.halo=P.sprite(T(V,"halo"),{x:HEAD[0],y:HEAD[1],w:HALOR*2.3,h:HALOR*2.3,parent:fc,alpha:.3});V.halo.blendMode="add";
     V.robe=P.sprite(fpart(V,"robe"),{x:ROBE[0],y:ROBE[1],ay:0,w:ROBE[2],h:ROBE[3],parent:fc});
+    V.arms=new PIXI.Graphics();fc.addChild(V.arms);
     V.hands=[0,1].map(i=>{const h=P.sprite(fpart(V,"hand_open"),{x:HANDR[i][0],y:HANDR[i][1],w:46,h:56,parent:fc});if(i===1)h.scale.x*=-1;return h});
     V.head=P.sprite(fpart(V,"head"),{x:HEAD[0],y:HEAD[1],w:HEADS[0],h:HEADS[1],parent:fc});
-    V.fl=P.light({x:HEAD[0],y:HEAD[1]+30,r:150,color:PALE,intensity:.16});
+    V.fl=P.light({x:HEAD[0],y:HEAD[1]+30,r:150,color:PALE,intensity:.05});
     V.mist=P.sprite(T(V,"mist"),{x:W/2,y:HOR+10,w:COVER[2],h:150,parent:P.world,alpha:.6});V.mist.zIndex=-570;
     /* the wheel: one disc, squashed to an ellipse and turned in code; its edge and a soft shadow on the sea */
     const wc=V.wc=new PIXI.Container();wc.position.set(HUB[0],HUB[1]);wc.scale.set(1,KY);wc.zIndex=-400;P.world.addChild(wc);
-    V.wsh=P.sprite(T(V,"wshadow"),{x:0,y:44,w:WR*K*2+60,h:WR*K*2+60,parent:wc,alpha:.5});
+    V.wsh=P.sprite(T(V,"wshadow"),{x:0,y:44,w:WR*K*2+40,h:WR*K*2+40,parent:wc,alpha:.3});
     V.wedge=new PIXI.Graphics();V.wedge.circle(0,20,WR*K).fill({color:0x4A3016,alpha:.95});V.wedge.circle(0,10,WR*K).fill({color:0x7A5226,alpha:1});wc.addChild(V.wedge);
     V.wheel=P.sprite(V.fort?P.frameTex("fort",FP.wheel):T(V,"wheel"),{x:0,y:0,w:WR*K*2,h:WR*K*2,parent:wc});
+    V.wblur=P.sprite(T(V,"wblur"),{x:0,y:0,w:WR*K*2,h:WR*K*2,parent:wc,alpha:0});
     V.hubg=new PIXI.Graphics();V.hubg.zIndex=-390;P.world.addChild(V.hubg);
     V.push=new PIXI.Graphics();V.push.zIndex=-380;P.world.addChild(V.push);
     V.cb=new PIXI.Graphics();V.cb.zIndex=40;P.world.addChild(V.cb);V.cf=new PIXI.Graphics();V.cf.zIndex=60;P.world.addChild(V.cf);
@@ -193,16 +195,17 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
     if(V.shim&&!rm)V.shim.tilePosition.x=tt*3;
     const win=s.won;
     /* the wheel turns; its ring, the hub ring that fills, and the push marks */
-    V.wheel.rotation=s.wa;
+    V.wheel.rotation=s.wa;V.wblur.rotation=-s.wa*1.7;V.wblur.alpha=cl((s.spin-1.4)/3,0,.55);
     const bx=sx(s),by=sy(s),d=dist(s);
     const hg=V.hubg;hg.clear();const hrx=HR*K,hry=HR*K*KY,pr=s.ht/WIN;
     hg.ellipse(HUB[0],HUB[1],hrx,hry).fill({color:GOLD,alpha:s.inHub?.28:.12});hg.ellipse(HUB[0],HUB[1],hrx,hry).stroke({width:2.5,color:0xFFE9A8,alpha:s.inHub?.95:.6});
     if(pr>0){hg.moveTo(HUB[0],HUB[1]-hry*1.28);for(let i=1;i<=48;i++){const a=-Math.PI/2+Math.PI*2*pr*i/48;hg.lineTo(HUB[0]+Math.cos(a)*hrx*1.28,HUB[1]+Math.sin(a)*hry*1.28)}hg.stroke({width:3.5,color:GOLD,alpha:.95})}
-    const pm=V.push;pm.clear();if(s.push>1&&!win){const nx=d>.05?s.u/d:0,ny=d>.05?s.v/d:1,al=Math.min(.7,s.push/16)*(s.hc>0?.4:1),ph=rm?0:(tt*1.4)%1;
+    const pm=V.push;pm.clear();const tl=Math.hypot(s.tu,s.tv);if(tl>25&&!win){const tx=s.tu*K,ty=s.tv*K*KY,tn=Math.hypot(tx,ty)||1,al=Math.min(.8,tl/160);for(let i=0;i<4;i++){const o=(i-1.5)*9,x0=bx-tx/tn*8+(-ty/tn)*o,y0=by-30-ty/tn*8+(tx/tn)*o*.5,len=Math.min(60,tl*.3);pm.moveTo(x0,y0).lineTo(x0-tx/tn*len,y0-ty/tn*len).stroke({width:2.5,color:0xFFE9A8,alpha:al*(1-i*.15)})}}
+    if(s.push>1&&!win){const nx=d>.05?s.u/d:0,ny=d>.05?s.v/d:1,al=Math.min(.7,s.push/16)*(s.hc>0?.4:1),ph=rm?0:(tt*1.4)%1;
       for(let i=0;i<3;i++){const o=(i+ph)/3*34+8,x0=bx+nx*K*o,y0=by+ny*K*KY*o,x1=x0+nx*K*7,y1=y0+ny*K*KY*7;pm.moveTo(x0,y0).lineTo(x1,y1).stroke({width:3,color:0xFFF1C8,alpha:al*(1-i*.2)})}}
     /* Fortune: she sways a little; her hands rise to throw; the sleeves follow */
     const sway=rm?0:Math.sin(tt*.6)*1.5,fy=win?cl((s.winT||0)/2,0,1):0;V.fc.position.set(sway,0);
-    V.head.rotation=win?.28*eo(fy):(rm?0:Math.sin(tt*.5)*.03);V.head.x=HEAD[0]+(win?12*eo(fy):0);V.halo.alpha=(.5+(rm?0:.08*Math.sin(tt*.8)))*(1-.6*eo(fy));
+    V.head.rotation=win?.28*eo(fy):(rm?0:Math.sin(tt*.5)*.03);V.head.x=HEAD[0]+(win?12*eo(fy):0);V.halo.alpha=(.3+(rm?0:.05*Math.sin(tt*.8)))*(1-.6*eo(fy));
     const ar=V.arms;ar.clear();
     for(let i=0;i<2;i++){const w=s.th&&s.th.i===i?cl(s.th.t/WIND[Math.max(0,s.st-1)],0,1):0,fl=s.hf[i]>0?s.hf[i]/.25:0,hx=lerp(HANDR[i][0],HANDW[i][0],eo(w))+(i?-1:1)*18*fl,hy=lerp(HANDR[i][1],HANDW[i][1],eo(w))+30*fl+(rm?0:Math.sin(tt*.9+i*2)*2);
       const h=V.hands[i];h.position.set(hx,hy);h.rotation=(i?-1:1)*(-.4*eo(w)+.5*fl);
@@ -265,10 +268,11 @@ function T(V,n){if(V.T[n])return V.T[n];const lg=(c,h,st)=>{const g=c.createLine
   else if(n==="mist")tx=P.make("b2-mist",4,64,(c,w,h)=>{c.fillStyle=lg(c,h,[[0,"rgba(236,240,230,0)"],[.5,"rgba(236,240,230,.8)"],[1,"rgba(236,240,230,0)"]]);c.fillRect(0,0,w,h)});
   else if(n==="halo")tx=P.make("b2-halo",128,128,(c,w)=>{const g=c.createRadialGradient(64,64,26,64,64,64);g.addColorStop(0,"rgba(255,246,220,0)");g.addColorStop(.62,"rgba(255,246,220,.75)");g.addColorStop(.72,"rgba(255,246,220,.3)");g.addColorStop(1,"rgba(255,246,220,0)");c.fillStyle=g;c.fillRect(0,0,w,w)});
   else if(n==="wshadow")tx=P.make("b2-wsh",128,128,(c,w)=>{const g=c.createRadialGradient(64,64,40,64,64,64);g.addColorStop(0,"rgba(10,30,36,.7)");g.addColorStop(1,"rgba(10,30,36,0)");c.fillStyle=g;c.fillRect(0,0,w,w)});
+  else if(n==="wblur")tx=P.make("b2-wblur",256,256,(c,w)=>{c.translate(128,128);for(let r=30;r<126;r+=9){c.strokeStyle="rgba(255,244,214,"+(.1+.1*((r/9|0)%3))+")";c.lineWidth=3+((r/9|0)%2)*3;c.beginPath();c.arc(0,0,r,(r%5)*.4,(r%5)*.4+2.2+(r%3));c.stroke()}});
   else if(n==="glint")tx=P.make("b2-glint",32,32,(c,w)=>{const g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.35,"rgba(255,255,255,.7)");g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.fillRect(0,0,w,w);c.fillStyle="#FFF";c.beginPath();c.moveTo(16,3);c.lineTo(19,16);c.lineTo(16,29);c.lineTo(13,16);c.closePath();c.fill();c.beginPath();c.moveTo(3,16);c.lineTo(16,13);c.lineTo(29,16);c.lineTo(16,19);c.closePath();c.fill()});
   else if(n==="wheel")tx=P.make("b2-wheel",512,512,(c,w)=>{c.translate(256,256);let g=c.createRadialGradient(0,0,0,0,0,252);g.addColorStop(0,"#C99A52");g.addColorStop(1,"#8A5A2A");c.fillStyle=g;c.beginPath();c.arc(0,0,252,0,7);c.fill();
-    c.fillStyle="#6E4620";c.beginPath();c.arc(0,0,250,0,7);c.arc(0,0,232,0,7,true);c.fill();c.strokeStyle="rgba(255,220,150,.6)";c.lineWidth=3;c.beginPath();c.arc(0,0,249,0,7);c.stroke();
-    g=c.createRadialGradient(0,0,190,0,0,232);g.addColorStop(0,"#F4EEE2");g.addColorStop(1,"#D8CFBE");c.fillStyle=g;c.beginPath();c.arc(0,0,232,0,7);c.arc(0,0,196,0,7,true);c.fill();
+    c.fillStyle="#6E4620";c.beginPath();c.arc(0,0,250,0,6.2832);c.moveTo(232,0);c.arc(0,0,232,0,6.2832,true);c.fill();c.strokeStyle="rgba(255,220,150,.6)";c.lineWidth=3;c.beginPath();c.arc(0,0,249,0,7);c.stroke();
+    g=c.createRadialGradient(0,0,190,0,0,232);g.addColorStop(0,"#F4EEE2");g.addColorStop(1,"#D8CFBE");c.fillStyle=g;c.beginPath();c.arc(0,0,232,0,6.2832);c.moveTo(196,0);c.arc(0,0,196,0,6.2832,true);c.fill();
     c.strokeStyle="#2F7470";c.lineWidth=5;c.lineCap="round";for(let i=0;i<24;i++){const a=i/24*Math.PI*2;c.beginPath();c.moveTo(Math.cos(a)*204,Math.sin(a)*204);c.lineTo(Math.cos(a)*222,Math.sin(a)*222);c.stroke()}
     g=c.createRadialGradient(0,0,100,0,0,196);g.addColorStop(0,"#3C8782");g.addColorStop(1,"#276460");c.fillStyle=g;c.beginPath();c.arc(0,0,196,0,7);c.fill();
     c.strokeStyle="#D9A93A";c.lineWidth=5;c.beginPath();c.arc(0,0,165,0,7);c.stroke();c.lineWidth=2.5;c.beginPath();c.arc(0,0,130,0,7);c.stroke();
@@ -278,7 +282,7 @@ function T(V,n){if(V.T[n])return V.T[n];const lg=(c,h,st)=>{const g=c.createLine
   else if(n==="robe")tx=P.make("b2-robe",300,280,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#2A3270");g.addColorStop(.55,"#1A2150");g.addColorStop(1,"#121840");c.fillStyle=g;c.beginPath();c.moveTo(150,4);c.quadraticCurveTo(116,8,92,34);c.quadraticCurveTo(60,50,54,100);c.quadraticCurveTo(46,190,10,276);c.lineTo(290,276);c.quadraticCurveTo(254,190,246,100);c.quadraticCurveTo(240,50,208,34);c.quadraticCurveTo(184,8,150,4);c.fill();
     c.strokeStyle="rgba(200,222,255,.85)";c.lineWidth=4;c.stroke();c.strokeStyle="rgba(150,180,240,.28)";c.lineWidth=2;for(const x of[110,150,190]){c.beginPath();c.moveTo(x,60);c.quadraticCurveTo(x+(x-150)*.7,160,x+(x-150)*1.6,270);c.stroke()}
     c.globalCompositeOperation="destination-out";g=c.createLinearGradient(0,h*.55,0,h);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,1)");c.fillStyle=g;c.fillRect(0,h*.55,w,h*.45)});
-  else if(n==="head")tx=P.make("b2-head",64,84,(c,w,h)=>{let g=c.createRadialGradient(32,40,4,32,42,38);g.addColorStop(0,"rgba(255,244,214,.95)");g.addColorStop(.7,"rgba(238,214,170,.85)");g.addColorStop(1,"rgba(220,190,140,0)");c.fillStyle=g;c.beginPath();c.ellipse(32,40,31,40,0,0,7);c.fill();
+  else if(n==="head")tx=P.make("b2-head",64,84,(c,w,h)=>{c.fillStyle="#1E2452";c.beginPath();c.ellipse(32,42,31,41,0,0,7);c.fill();c.strokeStyle="rgba(200,222,255,.8)";c.lineWidth=2;c.stroke();let g=c.createRadialGradient(32,40,4,32,42,38);g.addColorStop(0,"rgba(255,244,214,.95)");g.addColorStop(.7,"rgba(238,214,170,.6)");g.addColorStop(1,"rgba(220,190,140,0)");c.fillStyle=g;c.beginPath();c.ellipse(32,42,22,30,0,0,7);c.fill();
     c.fillStyle="#EAD9C0";c.beginPath();c.ellipse(32,44,17,23,0,0,7);c.fill();c.strokeStyle="#4A3A38";c.lineWidth=1.8;c.lineCap="round";c.beginPath();c.moveTo(22,40);c.quadraticCurveTo(26,43,30,40);c.moveTo(34,40);c.quadraticCurveTo(38,43,42,40);c.stroke();
     c.strokeStyle="#9A6A5A";c.beginPath();c.moveTo(27,55);c.quadraticCurveTo(32,57,37,55);c.stroke();c.fillStyle="rgba(26,33,80,.9)";c.beginPath();c.ellipse(32,16,22,12,0,Math.PI,0);c.fill()});
   else if(n==="hand_open")tx=P.make("b2-hand",46,56,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#F2E6D2");g.addColorStop(1,"#D8C2A0");c.fillStyle=g;c.beginPath();c.ellipse(23,36,15,17,0,0,7);c.fill();for(let i=0;i<4;i++){c.beginPath();c.ellipse(11+i*8,14+Math.abs(i-1.5)*3,3.6,12,(i-1.5)*.1,0,7);c.fill()}c.beginPath();c.ellipse(6,34,4,10,.6,0,7);c.fill();c.strokeStyle="rgba(120,90,70,.5)";c.lineWidth=1.2;c.beginPath();c.ellipse(23,36,15,17,0,0,7);c.stroke()});
@@ -293,6 +297,6 @@ function T(V,n){if(V.T[n])return V.T[n];const lg=(c,h,st)=>{const g=c.createLine
 /* bloom 3 s: the wheel spins on, a gold ring opens from the hub, Fortune turns her head away, the sky warms; Reduce Motion: a still of the last frame */
 function bloomView(s,V,k){const rm=P.rm||!!s.rm,e=rm?1:eo(k),g=V.bg;g.clear();
   if(!rm){const r=20+e*150;g.ellipse(HUB[0],HUB[1],r*K/2,r*K*KY/2).stroke({width:3,color:0xFFE9A8,alpha:(1-e)*.9});g.ellipse(HUB[0],HUB[1],r*K/2*.7,r*K*KY/2*.7).stroke({width:2,color:GOLD,alpha:(1-e)*.7})}
-  if(V.sun)V.sun.alpha=.7+.3*e;V.lamp.set({intensity:.5+.4*e,r:100});V.fl.set({intensity:.16*(1-.7*e)});
+  if(V.sun)V.sun.alpha=.4+.3*e;V.lamp.set({intensity:.5+.4*e,r:100});V.fl.set({intensity:.05*(1-.7*e)});
   V.hubg.alpha=1;V.push.clear();V.aim.clear()}
 })();

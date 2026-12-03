@@ -104,3 +104,33 @@ async def run(kit, b, pg, G):
     # 9. the lantern table
     rt = await pg.evaluate("(()=>{const g=__G.g,f=t=>g.rate({touched:t});return [f(0),f(1),f(2),f(5)]})()")
     kit.add(G, "yours_lanterns", rt == [3, 2, 1, 1], f"rate for 0 / 1 / 2 / 5 touched = {rt} (want 3,2,1,1)")
+    # 10. fit shots (only with --mini-shots): a tested fake, the thief, the storm, the climb, the open door and the bloom, for the fit review sheet
+    sd = getattr(kit.args, "mini_shots", None)
+    if sd:
+        import os
+        os.makedirs(sd, exist_ok=True)
+        base = "stopMiniLoop();const L=__G,g=MS.g;" + PRE.replace("const L=__G,", "const ") + "const open=(st)=>{const s=L.mk(st);MS.s=s;miniPlay(false);miniPips();return s},show=(s)=>{for(let i=0;i<24;i++){g.view(s,performance.now());PAINT.frame(.05)}const bn=document.getElementById('mBanner');if(bn)bn.style.display='none';PAINT.render()};"
+        shots = {
+          "s1_play": "const s=open(0);mid(s);s.gold=3;put(s,0,{k:'gold',n:'key',x:120,y:430});put(s,1,{k:'grey',n:'cloud',x:240,y:300});put(s,2,{k:'gold',n:'bread',x:200,y:520});put(s,3,{k:'grey',n:'crown',x:80,y:250});put(s,4,{k:'gold',n:'scroll',x:290,y:420});put(s,5,{k:'grey',n:'purse',x:150,y:340});put(s,6,{k:'grey',n:'wisp',x:40,y:480});put(s,7,{k:'gold',n:'hammer',x:260,y:230});put(s,8,{k:'grey',n:'laurel',x:130,y:200});put(s,9,{k:'gold',n:'flame',x:60,y:340});show(s)",
+          "s2_test": "const s=open(1);mid(s);s.gold=3;put(s,0,{k:'fake',n:'crown-g',x:120,y:430});put(s,1,{k:'gold',n:'key',x:230,y:400});put(s,2,{k:'fake',n:'purse-g',x:170,y:300});put(s,3,{k:'fake',n:'dice-g',x:280,y:300});put(s,4,{k:'grey',n:'dice',x:60,y:360});for(let i=0;i<8;i++){const p=L.inp();p.b=true;L.step(s,p)}show(s)",
+          "s2_thief": "const s=open(1);mid(s);s.ph=1;s.gold=8;s.thief={t:2.8,x:306,face:-1,pose:'idle',took:true};put(s,0,{k:'gold',n:'key',x:90,y:300});show(s)",
+          "s3_storm": "const s=open(2);s.sp=99;s.w.x=150;s.storm=1;put(s,0,{k:'deb',n:'tile',x:90,y:300,hh:11});put(s,1,{k:'deb',n:'branch',x:230,y:420,hh:11});put(s,2,{k:'deb',n:'crutch',x:300,y:200,hh:34});for(let i=0;i<3;i++){const q=put(s,3+i,{k:'deb',n:['tile','branch','crutch'][i],x:60+i*95,y:200,hh:[11,11,34][i]});for(let j=0;j<400&&q.st===0&&q.y<570;j++)L.step(s)}for(let j=0;j<30;j++)L.step(s);show(s)",
+        }
+        for name, js in shots.items():
+            try:
+                await pg.evaluate("(()=>{" + base + js + "})()"); await pg.wait_for_timeout(350)
+                await pg.screenshot(path=os.path.join(sd, f"yours_fit_{name}.png"))
+            except Exception as e:
+                kit.add(G, f"yours_fitshot_{name}", None, f"shot failed: {str(e)[:140]}")
+        # the climb, the door and the bloom: build 8 steps with real taps, then watch the climb
+        try:
+            await pg.evaluate("(()=>{" + base + """const s=open(2);window.__fs=s;s.sp=99;s.w.x=150;s.storm=1;for(let k=0;k<8;k++){const q=put(s,k,{k:'deb',n:['tile','branch','crutch','tile','branch','tile','crutch','tile'][k],x:60+(k%4)*70,y:300,hh:11});for(let j=0;j<400&&q.st===0;j++)L.step(s);L.tap(s,q.x,q.y-4);for(let j=0;j<12;j++)L.step(s)}
+              for(let j=0;j<10;j++)L.step(s);show(s)})()""")
+            await pg.wait_for_timeout(350); await pg.screenshot(path=os.path.join(sd, "yours_fit_s3_steps.png"))
+            for name, n in (("s3_climb", 30), ("s3_door", 60)):
+                await pg.evaluate("(()=>{" + base + f"const s=window.__fs;for(let j=0;j<{n};j++)L.step(s);show(s)}})()"); await pg.wait_for_timeout(350)
+                await pg.screenshot(path=os.path.join(sd, f"yours_fit_{name}.png"))
+            await pg.evaluate("(()=>{" + base + """const s=window.__fs;for(let j=0;j<40&&!s.won;j++)L.step(s);s.won=true;for(let i=0;i<24;i++){g.bloom(s,.6,performance.now());PAINT.frame(.05)}PAINT.render()})()""")
+            await pg.wait_for_timeout(350); await pg.screenshot(path=os.path.join(sd, "yours_fit_bloom.png"))
+        except Exception as e:
+            kit.add(G, "yours_fitshot_climb", None, f"shot failed: {str(e)[:160]}")

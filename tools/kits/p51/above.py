@@ -8,7 +8,7 @@ const idle=()=>L.inp();
 const run=(s,sec,fn)=>{const n=Math.round(sec/.05);for(let i=0;i<n&&!s.won;i++){const x=L.inp();if(fn)fn(s,x,i);L.step(s,x,.05)}};
 const up=(s,sec)=>run(s,sec,(s,x)=>{x.dy=-1});                 /* the up arrow held */
 const touchHold=(s,sec)=>L.hold(s,180,640,sec);                 /* a press low on the screen, held */
-const glow=(s,k)=>{const l=[[126,448],[262,478],[195,430],[250,540],[262,210]][k];return l};
+const glow=(s,k)=>{const l=[[143,434],[302,590],[91,430],[250,542],[262,210]][k];return l};
 const take=(s,k)=>{const p=glow(s,k);L.tap(s,p[0],p[1])};
 const worry=s=>s.it.find(o=>o.k==='w'&&(o.st===1||o.st===2)&&o.y<560);
 """
@@ -22,12 +22,13 @@ async def run(kit, b, pg, G):
       L.tap(s,100,300);o.wasted=s.wasted;                            /* a tap beside the glow */
       take(s,1);up(s,25);o.l2=+s.alt.toFixed(3);take(s,2);up(s,25);o.l3=+s.alt.toFixed(3);take(s,3);up(s,25);o.l4=+s.alt.toFixed(3);
       o.beforeStar=s.nT;take(s,4);o.nT=s.nT;o.out=!!s.out;
-      const t=L.mk(0);t.nT=1;t.tk[0]=1;t.alt=.4;take(t,1);o.early=[t.nT,t.wasted];   /* a tap at k-0.6, before the glow shows, is a miss */
-      const u2=L.mk(0);u2.nT=1;u2.tk[0]=1;u2.alt=.6;take(u2,1);o.shown=[u2.nT,u2.wasted];   /* a tap at k-0.4, the glow is showing: taken */
+      const t=L.mk(0);t.nT=1;t.tk[0]=1;t.alt=.4;take(t,1);o.early=[t.nT,t.wasted];   /* a tap at k-0.6, before the glow shows, is a miss (glow first, in each zone) */
+      const u2=L.mk(0);u2.nT=1;u2.tk[0]=1;u2.alt=.6;take(u2,1);o.shown=[u2.nT,u2.wasted];
+      o.each=[1,2,3,4].map(k=>{const a=L.mk(0),b=L.mk(0);for(const q of [a,b]){q.nT=k;for(let i=0;i<k;i++)q.tk[i]=1}a.alt=k-.6;take(a,k);b.alt=k-.4;take(b,k);return[a.nT===k?1:0,a.wasted,b.nT,b.wasted]});   /* a tap at k-0.4, the glow is showing: taken */
       startMiniLoop();return o})()""")
     kit.add(G, "rules_above", r["start"] == 0 and r["nT1"] == 1 and abs(r["l1"] - 1) < .002 and abs(r["l1b"] - 1) < .002 and r["wasted"] == 1
-            and abs(r["l2"] - 2) < .002 and abs(r["l3"] - 3) < .002 and abs(r["l4"] - 4) < .002 and r["beforeStar"] == 4 and r["nT"] == 5 and r["out"] and r["early"] == [1, 1] and r["shown"] == [2, 0],
-            f"alt without a glow {r['start']}, after the lamp {r['l1']} (up key {r['l1b']}), then {r['l2']}, {r['l3']}, {r['l4']}; wasted {r['wasted']}; star ends Stage I {r['out']}; early tap {r['early']}, tap on a showing glow {r['shown']}")
+            and abs(r["l2"] - 2) < .002 and abs(r["l3"] - 3) < .002 and abs(r["l4"] - 4) < .002 and r["beforeStar"] == 4 and r["nT"] == 5 and r["out"] and r["early"] == [1, 1] and r["shown"] == [2, 0] and r["each"] == [[1, 1, k + 1, 0] for k in (1, 2, 3, 4)],
+            f"alt without a glow {r['start']}, after the lamp {r['l1']} (up key {r['l1b']}), then {r['l2']}, {r['l3']}, {r['l4']}; wasted {r['wasted']}; star ends Stage I {r['out']}; early tap {r['early']}, tap on a showing glow {r['shown']}, each glow (early wasted, showing taken) {r['each']}")
 
     # 2. every input matters: the same play without the hold never rises; with the hold it does
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
@@ -105,8 +106,8 @@ async def run(kit, b, pg, G):
 
     # 10. the pad: the cursor moves with the arrows, A takes the glow under it; up holds
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
-      const s=L.mk(0);L.key(s,'aTap');o.far=[s.nT,s.wasted];                                   /* the cursor starts at x 180, the lamp is at 126 */
-      run(s,.5,(s,x)=>{x.dx=-1});o.cx=Math.round(s.cur.x);L.key(s,'aTap');o.near=[s.nT,s.wasted];
+      const s=L.mk(0);s.cur.x=260;L.key(s,'aTap');o.far=[s.nT,s.wasted];                    /* the cursor at x 260, the lamp is at 143 */
+      run(s,.8,(s,x)=>{x.dx=-1});o.cx=Math.round(s.cur.x);L.key(s,'aTap');o.near=[s.nT,s.wasted];
       up(s,20);o.alt=+s.alt.toFixed(2);
       const q=L.mk(1);run(q,6,(s,x)=>{x.dy=-1});const w=q.it.find(i=>i.k==='w'&&(i.st===1||i.st===2));const dx=w?w.x-q.cur.x:0;run(q,Math.abs(dx)/150+.1,(s,x)=>{x.dx=Math.sign(dx)});L.key(q,'aTap');o.w=[q.worries,w?w.st:-1];
       startMiniLoop();return o})()""")
@@ -234,4 +235,9 @@ async def run(kit, b, pg, G):
           for(let d=0;d<3;d++){const x=miniBlankInp();x.swipe='down';__G.step(s,x);for(let i=0;i<75;i++){__G.step(s,miniBlankInp());if(i%15===0)g.view(s,performance.now())}}
           for(let i=0;i<20;i++){__G.step(s,miniBlankInp());g.view(s,performance.now());PAINT.frame(.05)}PAINT.render()})()""")
         await pg.screenshot(path=os.path.join(shotdir, "above_stage3_camp.png"))
+        await pg.evaluate("(async()=>{closeMini();await __G.open()})()")
+        for lv in range(5):
+            await pg.evaluate("""(lv=>{stopMiniLoop();const g=MS.g,s=__G.mk(0);MS.s=s;miniPlay(false);miniPips();s.alt=lv;s.nT=lv;for(let i=0;i<lv;i++)s.tk[i]=1;
+              for(let i=0;i<12;i++){__G.step(s,miniBlankInp());g.view(s,performance.now()+i*50);PAINT.frame(.05)}PAINT.render()})(%d)""" % lv)
+            await pg.screenshot(path=os.path.join(shotdir, f"above_lv{lv+1}.png"))
         await pg.evaluate("(async()=>{closeMini();await __G.open()})()")

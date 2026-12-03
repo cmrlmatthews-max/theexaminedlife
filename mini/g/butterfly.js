@@ -17,15 +17,17 @@ const SPR={hedge:[30,32],"lever-up":[24,36],"lever-down":[24,36],"gate-closed":[
 /* stage maps, 12 columns x 15 rows. . lawn  h hedge  w water  f flower (water, butterfly world only)  x wall  g gate  G water gate  X gap  P stone pier  L lever  B plank bridge  e end  T pool */
 const M=[[".....e......","............","............","wwwwwwwfwwww","wwwwwwwfwwww","............","............","xxxxxxgxxxxx","..........L.","............","hhhhhhhhhhhh","............","............","............","............"],
  ["......e.....","............","............","xxxxxxgxxxxx","............","............","............","XXXXXXXXXXXX","XXXXXXXXXXXX","XXXXXXXXPPLX","XXXXXXXXXXXX","............","............","............","............"],
- ["............","....xx......","....wTTw....","....wwww....",".....ww.....",".....GG.....",".....ww.....",".....ww.....",".....ww.....",".....BB.....",".....ww.....",".....wwhhhhh",".....ww.....",".....ww...L.",".....ww....."]];
-/* wind currents (> < ^ v): Stage II only. Stream 1 (1,13) east, north along column 3, east along row 9 to the pier; stream 2 north from the pier along column 9; a lane west along row 5 in the second room */
+ ["............","....xx......","....wwww....","....wTTw....",".....ww.....",".....GG.....",".....ww.....",".....ww.....",".....ww.....",".....BB.....",".....ww.....",".....wwhhhhh",".....ww.....",".....ww...L.",".....ww....."]];
+/* wind currents (> < ^ v): Stage II only. Stream 1 (1,13) east, north along column 3, east along row 9 to the pier; stream 2 north from the pier along column 9; a lane west along row 5 in the second room; stream 3 south along column 8 from the second room back to the pier (so the way back never goes against the wind) */
 const CU=[0,0,0].map(()=>Array(NR).fill("............"));
-CU[1]=["............","............","............","............","............","......<<<<<.","............",".........^..",".........^..","...>>>>>....","...^........","...^........","...^........",".>>^........","............"];
+CU[1]=["............","............","............","............","............","......<<<<<.","........v...","........v^..","........v^..","...>>>>>....","...^........","...^........","...^........",".>>^........","............"];
+const FISHL=[[5,8],[6,12],[5,6],[6,10],[5,13],[6,7]]; /* river cells where a decorative fish leaps, in turn */
 const START=[[2,13],[1,14],[2,13]]; /* the Wanderer's start cell of each stage */
 const BASE=[46,58,72],WITH=2.8,AGM=.3,REST=.5; /* units per second by form; speed factor with a current; against a current; seconds a change rests */
+const PUSH=[.5,.3]; /* against a current: seconds pressing in, seconds carried back */
 const PULLT=[.35,.9],OUTT=[3,3,3]; /* lever: seconds to the pull and to the end; outro lengths by stage */
 const CARD=[22,300,316,104],CB=[[24,420,150,54],[186,420,150,54]],CARDQ="Were you the Wanderer dreaming of a butterfly, or a butterfly dreaming of the Wanderer?",CARDA=["The Wanderer","The butterfly"]; /* answer card: panel, two buttons (x,y,w,h), text */
-const THUMB=660,HIT=20,LEVR=34; /* taps below y 660 are the thumb zone; figure hit radius; lever tap reach */
+const THUMB=660,HIT=24,LEVR=34; /* taps below y 660 are the thumb zone; figure hit radius; lever tap reach */
 const GOLD=0xF5C66A,LEAD=0x100B15,VIOL=0xB9A6FF,TEAL=0x58B8B0,SAGE=0x8FAE86;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const cx=c=>GX0+CS*c+CS/2,cyc=r=>GY0+CS*r+CS/2,DIRS=[[1,0],[-1,0],[0,1],[0,-1]],DV={">":[1,0],"<":[-1,0],"^":[0,-1],v:[0,1]};
@@ -80,9 +82,9 @@ function change(s,to){if(s.act||s.out||s.card)return false;
   s.c=nc;s.r=nr;setPos(s);s.f=tf;s.changes++;s.morphT=.6;s.morphF=tf;snd(tf===1?"up":tf===0?"down":"leap");fxp(s,"morph",s.x,s.y-24);return true}
 function tapGo(s,x,y,quiet){const tc=Math.floor((x-GX0)/CS),tr=Math.floor((y-GY0)/CS);if(tc<0||tr<0||tc>=NC||tr>=NR)return false;
   const sc=s.to?s.to[0]:s.c,sr=s.to?s.to[1]:s.r,R=route(s,s.f,sc,sr);let best=-1,bd=1e9;
-  for(let r=Math.max(0,tr-2);r<=Math.min(NR-1,tr+2);r++)for(let c=Math.max(0,tc-2);c<=Math.min(NC-1,tc+2);c++){const i=r*NC+c;if(R.d[i]>=1e8)continue;
+  for(let r=Math.max(0,tr-4);r<=Math.min(NR-1,tr+4);r++)for(let c=Math.max(0,tc-4);c<=Math.min(NC-1,tc+4);c++){const i=r*NC+c;if(R.d[i]>=1e8)continue;
     const dd=Math.hypot(cx(c)-x,cyc(r)-y)*4+R.d[i]*.01;if(dd<bd){bd=dd;best=i}}
-  if(best<0||bd>CS*4*1.7){fxp(s,"shim",x,y);return false}
+  if(best<0||bd>CS*4*4.5){fxp(s,"shim",x,y);return false}
   const gc=best%NC,gr=(best/NC)|0,p=gc===sc&&gr===sr?[]:pathTo(R,sc,sr,gc,gr);if(!p)return false;
   s.path=s.to?[s.to].concat(p):p;s.pullTo=null;s.tapAt=[cx(gc),cyc(gr)];snd("tap");fxp(s,"tap",cx(gc),cyc(gr));return true}
 function tapLever(s){const lv=leverCell(s);if(!lv||s.lv)return;
@@ -101,17 +103,21 @@ function answer(s,i){s.ans=i;s.card=null;s.out={k:"win",t:0};s.zh="laugh";snd("a
 function stepMove(s,dt){if(s.act||s.out||s.card)return;
   if(!s.to){if(!s.path.length){if(s.pullTo&&adj([s.c,s.r],s.pullTo))startPull(s);return}
     const nx=s.path[0];if(!can(s,s.f,nx[0],nx[1])){s.path=[];s.pullTo=null;return}
-    s.to=nx;s.sp=0;s.mul=edge(s,s.f,[s.c,s.r],nx);if(nx[0]!==s.c)s.face=nx[0]>s.c?1:-1;
+    s.to=nx;s.sp=0;s.sp0=0;s.pushT=0;s.mul=edge(s,s.f,[s.c,s.r],nx);if(nx[0]!==s.c)s.face=nx[0]>s.c?1:-1;
     s.edgeK=s.mul>1?"with":s.mul<0?"against":"";if(s.edgeK==="with"){snd("ride");fxp(s,"ride",s.x,s.y-20)}else if(s.edgeK==="against"){snd("against");fxp(s,"push",s.x,s.y-20)}}
-  if(s.mul<0){s.against+=dt;const k=Math.floor(s.against/4);if(k>s.agTry){s.agTry=k;if(typeof miniTry==="function")miniTry()}}
-  s.sp+=dt*BASE[s.f]*(s.mul<0?AGM:s.mul)/CS;
+  if(s.mul<0){/* against a current: press in for .5 s, then the wind carries the butterfly back to the cell it left (.3 s) and the path ends */
+    s.pushT+=dt;const k=Math.floor(s.against/4);if(k>s.agTry){s.agTry=k;if(typeof miniTry==="function")miniTry()}
+    if(s.pushT<=PUSH[0]){s.against+=dt;s.sp+=dt*BASE[s.f]*AGM/CS;s.sp0=s.sp}
+    else{s.sp=Math.max(0,s.sp-dt*s.sp0/PUSH[1]);if(s.sp<=0){s.to=null;s.sp=0;s.path=[];s.pullTo=null;s.edgeK="";setPos(s);return}}
+    setPos(s);return}
+  s.sp+=dt*BASE[s.f]*s.mul/CS;
   if(s.sp>=1){s.c=s.to[0];s.r=s.to[1];s.to=null;s.sp=0;s.path.shift();setPos(s);arrive(s)}else setPos(s)}
 function stepAct(s,dt){const a=s.act;if(!a)return;a.t+=dt;
   if(a.k==="pull"){if(a.t>=PULLT[0]&&!s.lv){s.lv=1;s.open=1;snd("lever");fxp(s,"lever",s.x,s.y-30)}if(a.t>=PULLT[1])s.act=null}}
 function stepOut(s,dt){const o=s.out;o.t+=dt;
   if(o.k==="butterfly"&&o.t>1.5&&!o.snd){o.snd=1;snd("land")}
   if(o.k==="knife"&&o.t>.5&&!o.snd){o.snd=1;snd("land")}
-  if(o.k==="win"&&o.t>.3&&!o.sn2){o.sn2=1;snd("leap");fxp(s,"leap",cx(6),cyc(2))}
+  if(o.k==="win"&&o.t>.3&&!o.sn2){o.sn2=1;snd("leap");fxp(s,"leap",cx(6),cyc(3))}
   if(o.t>=OUTT[s.st]){if(o.k==="win")return"win";goStage(s,s.st+1)}}
 
 PAINT.game({id:"butterfly",who:"zhuangzi",land:"l3",title:"Butterfly Dream",
@@ -125,7 +131,7 @@ PAINT.game({id:"butterfly",who:"zhuangzi",land:"l3",title:"Butterfly Dream",
   walk:["Take the butterfly with you. Gently.","Take the knife. My friend Ding used it for nineteen years and never blunted it.","Take the pot. Things change into other things. That’s the way of it."],
   fl:["You found the way to the tree.","You went with the wind, and each change came gently.","Every form in its place, and the wind did all the carrying."],
   flNext:["Fly with the wind, not into it.","Change only where the new form can stand."],
-  art:ART,
+  art:ART,long:true,
   init(s){Object.assign(s,{refused:0,against:0,agTry:0,shim:0,changes:0,ans:-1,fx:[]});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;s.rest=Math.max(0,s.rest-dt);
@@ -169,7 +175,7 @@ PAINT.game({id:"butterfly",who:"zhuangzi",land:"l3",title:"Butterfly Dream",
     V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:13,anchor:[.5,1],clips:{idle:[0,0],walk:[8,23]},style:{kind:"wanderer",height:90}},{x:0,y:0,scale:art?.45:1});V.act.push(V.hero.c);
     if(P.tex("frm")){V.pull=P.frames({tex:"frm",cols:6,rows:2,count:12,anchor:[.5,FRM.an],clips:{pull:[4,4],hand:[5,5]}},{scale:FRM.sc});V.pull.c.visible=false;V.act.push(V.pull.c)}
     V.zh=P.frames({tex:"frm",cols:6,rows:2,count:12,fps:5,anchor:[.5,FRM.an],clips:{idle:[0,0],smile:[1,1],laugh:[2,2],welcome:[3,3]},style:{kind:"thinker",height:100,palette:{cloak:"#8FAE86",skin:"#E3CDB4",trim:"#4A3020"}}},{x:ZH[0],y:ZH[1],scale:P.tex("frm")?FRM.sc:1});V.act.push(V.zh.c);
-    V.bf=mkForm(V,"b");V.fi=mkForm(V,"f");V.bx=mkForm(V,"b");V.bx.c.visible=false;
+    V.zl=P.light({x:ZH[0],y:ZH[1]-50,r:70,color:GOLD,intensity:.12});V.bf=mkForm(V,"b");V.fi=mkForm(V,"f");V.bx=mkForm(V,"b");V.bx.c.visible=false;
     V.sh=new PIXI.Graphics();V.act.push(V.sh);V.fxg=new PIXI.Graphics();V.fxg.blendMode="add";V.act.push(V.fxg);
     V.cardC=buildCard(V);
     V.plate=P.sprite(P.tex("plate")||P.make("bf-plate",90,195,paintPlate),{x:W/2,y:H/2,w:W,h:H,parent:P.ui,alpha:0,z:50});
@@ -188,7 +194,7 @@ PAINT.game({id:"butterfly",who:"zhuangzi",land:"l3",title:"Butterfly Dream",
 /* ---------- scripts for auto: [f,form] change; [go,c,r] go to a cell; [lv] pull the lever ---------- */
 const SCRIPT=[[["f",1],["go",2,9],["f",0],["lv"],["go",7,5],["f",1],["go",7,2],["go",5,0]],
   [["f",1],["go",8,9],["f",0],["lv"],["f",1],["go",9,6],["go",6,4],["go",6,0]],
-  [["go",7,9],["go",8,10],["f",1],["go",8,12],["f",0],["lv"],["go",7,13],["f",2],["go",6,2]]];
+  [["go",7,9],["go",8,10],["f",1],["go",8,12],["f",0],["lv"],["go",7,13],["f",2],["go",6,3]]];
 
 /* ---------- view helpers ---------- */
 function fxEvent(V,e,rm){if(!P.burst)return;const x=e[1],y=e[2];
@@ -230,7 +236,7 @@ function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.pst=V.bst;V.o
     if(t==="w"||t==="T"||t==="f"||t==="G")O.wat.push([x,cyc(r)]);
     if(DV[CU[s.st][r][c]])O.cur.push([x,cyc(r),DV[CU[s.st][r][c]]])}}
   if(s.st===1)O.kn=spr(V,"knife-block",{x:cx(6),y:GY0+CS,parent:C});
-  if(s.st===2)O.pot=spr(V,"clay-pot",{x:250,y:252,parent:C,alpha:0});
+  if(s.st===2)O.pot=spr(V,"clay-pot",{x:250,y:262,parent:C,alpha:0});
   O.pg=new PIXI.Graphics();O.pg.zIndex=4;C.addChild(O.pg);
   V.endL=P.light({r:50,color:GOLD,intensity:0});V.ext.push(V.endL);V.levL=P.light({r:40,color:GOLD,intensity:0});V.ext.push(V.levL)}
 function viewStage(s,V,t,rm){const O=V.o,f=s.f;if(!O)return;
@@ -243,12 +249,12 @@ function viewStage(s,V,t,rm){const O=V.o,f=s.f;if(!O)return;
   placeForm(V.fi,s.x,s.y-2+(rm?0:Math.sin(s.t*3)),face,s.t,1,f===2?1:0,"f");V.fi.c.zIndex=s.y;
   const sh=V.sh;sh.clear();sh.zIndex=s.y-1;if(f!==2)sh.ellipse(s.x,s.y,f===1?9:15,f===1?3:4.5).fill({color:0x1A2A1A,alpha:f===1?.22:.32});
   /* Zhuangzi: calm; a smile or laugh at the ends */
-  const zp=s.zh;V.zh.play(zp==="idle"?"idle":zp);V.zh.c.zIndex=ZH[1];if(zp==="laugh"&&!rm)V.zh.squash(.04*Math.sin(s.t*9));
+  const zp=s.zh;V.zh.play(zp);V.zh.c.zIndex=ZH[1];V.zl.set({intensity:zp==="idle"?.12:zp==="smile"?.4:.55});
   /* worlds: the butterfly's world is a colour-shifted copy plus its flowers */
   O.alt.alpha=.42*s.wb;for(const q of O.fl)q.alpha=s.wb;
   if(O.lv.length){O.lv[0].alpha=1-s.go;O.lv[1].alpha=s.go}if(O.gt.length){O.gt[0].alpha=1-s.go;O.gt[1].alpha=s.go}
   const lv=leverCell(s);if(lv)V.levL.set({x:cx(lv[0]),y:cyc(lv[1])-12,intensity:s.lv?0:.35+(rm?0:.12*Math.sin(s.t*3))});
-  const ec=s.st===0?[cx(5),cyc(0)]:s.st===1?[cx(6),cyc(0)]:[cx(6),cyc(2)];V.endL.set({x:ec[0],y:ec[1],intensity:(s.st===0?.4:s.st===1?(s.out?.9:.2*s.go+.1):s.out?.7:.25+.1*Math.sin(s.t*2))});
+  V.endL.set({x:s.st===0?cx(5):cx(6),y:s.st===2?cyc(3):cyc(0),intensity:(s.st===0?.4:s.st===1?(s.out?.9:.2*s.go+.1):s.out?.7:.25+.1*Math.sin(s.t*2))});
   /* water glints and wind petals */
   const g=O.pg;g.clear();
   for(let i=0;i<O.wat.length;i++){const w=O.wat[i],ph=rm?0:s.t*(s.st===2?.8:.4)+i*1.7;g.moveTo(w[0]-8+Math.sin(ph)*3,w[1]+Math.sin(ph*1.3)*4).lineTo(w[0]+6+Math.sin(ph)*3,w[1]+Math.sin(ph*1.3)*4).stroke({width:1.4,color:0xFFFFFF,alpha:.2+.12*Math.sin(ph+i)})}
@@ -259,7 +265,7 @@ function viewStage(s,V,t,rm){const O=V.o,f=s.f;if(!O)return;
     if(rm)fg.circle(s.x,s.y-24,18+10*k).fill({color:col,alpha:.25*(1-k)});
     else for(let i=0;i<8;i++){const a=i*.785+k*5,r=10+22*k;fg.circle(s.x+Math.cos(a)*r,s.y-24+Math.sin(a)*r*.7,2.2*(1-k)+.5).fill({color:col,alpha:.8*(1-k)})}}
   /* Stage III: fish leap in play (deterministic from time), ripples */
-  if(s.st===2&&!rm){const n=Math.floor(s.t/3.1),ph=s.t/3.1-n,wc=[[5,8],[6,12],[5,6],[6,10],[5,13],[6,7]][n%6];
+  if(s.st===2&&!rm){const n=Math.floor(s.t/3.1),ph=s.t/3.1-n,wc=FISHL[n%6];
     if(ph<.35){const k=ph/.35,x=cx(wc[0])+(k-.5)*20,y=cyc(wc[1])-Math.sin(Math.PI*k)*20;drawF(fg,x,y,s.t*9,1,.8,.9);fg.circle(cx(wc[0]),cyc(wc[1])+6,4+k*10).stroke({width:1.2,color:0xFFFFFF,alpha:.5*(1-k)})}}
   /* outros */
   const o=s.out;
@@ -267,12 +273,12 @@ function viewStage(s,V,t,rm){const O=V.o,f=s.f;if(!O)return;
       placeForm(e,lerp(sx,hx,e2)+(rm?0:Math.sin(k*9)*10*(1-k)),lerp(sy,hyy,e2)-(rm?0:Math.sin(Math.PI*k)*30),1,s.t*(k<1?1:.3),1,o.t>.3?1:0,"b");e.c.zIndex=s.y+6}else placeForm(e,0,0,1,0,1,0,"b")}
   if(s.st===1&&O.kn){const k=o?cl(o.t/1.2,0,1):0;O.kn.y=GY0+CS-(rm?0:3*eo(k));O.kn.tint=k>0?0xFFF2D0:0xFFFFFF}
   if(s.st===2&&O.pot){const k=o&&o.k==="win"?cl((o.t-.8)/1.2,0,1):s.won?1:0;O.pot.alpha=k}
-  if(s.st===2&&o&&o.k==="win"){const k=o.t/OUTT[2];swarm(fg,s,k,rm,s.t);fishArc(fg,k,rm,s.t)}}
+  if(s.st===2&&o&&o.k==="win"&&!s.won){const k=o.t/OUTT[2];swarm(fg,s,k,rm,s.t);fishArc(fg,k,rm,s.t)}}
 /* a swarm of butterflies leaves the tree; u 0..1 */
 function swarm(g,s,u,rm,t){const N=Math.min(26,Math.ceil(26*Math.min(1,u*1.6)));for(let i=0;i<N;i++){const k=Math.min(1,u*1.3),a=i*2.399+(rm?0:t*(.5+(i%5)*.12)),rad=(20+((i*37)%70))*(.4+k*1.2);
     drawB(g,180+Math.cos(a)*rad*1.3,112-k*34+Math.sin(a)*rad*.5-(i%7)*4,rm?i:t*12+i,.7+(i%3)*.15,Math.min(1,k*2),[0xF2D888,0xB9A6FF,0xFFC8D8][i%3],[0xB9A6FF,0xF2D888,0xFFFFFF][i%3])}}
-function fishArc(g,u,rm,t){const k=cl((u-.3)/.4,0,1);if(k<=0||k>=1)return;const x=lerp(150,230,k),y=cyc(2)+6-Math.sin(Math.PI*k)*70;drawF(g,x,y,rm?0:t*9,1,1,1);
-  g.circle(190,cyc(2)+10,6+k*26).stroke({width:1.5,color:0xFFFFFF,alpha:.6*(1-k)})}
+function fishArc(g,u,rm,t){const k=cl((u-.3)/.4,0,1);if(k<=0||k>=1)return;const x=lerp(150,230,k),y=cyc(3)+6-Math.sin(Math.PI*k)*70;drawF(g,x,y,rm?0:t*9,1,1,1);
+  g.circle(190,cyc(3)+10,6+k*26).stroke({width:1.5,color:0xFFFFFF,alpha:.6*(1-k)})}
 /* bloom 3.4 s: the old tree glows with butterflies; a fish arcs from the river; Zhuangzi laughs softly; the two worlds blend. 2 lanterns add shafts, 3 add motes. The plate fades in during the last second. */
 function bloomView(s,V,k){const rm=P.rm||!!s.rm,fl=s._fl||1;if(s.st!==2||!V.o)return;
   if(!V.bl){V.bl={g:new PIXI.Graphics(),light:P.light({x:180,y:112,r:150,color:GOLD,intensity:0})};V.bl.g.blendMode="add";V.bl.g.zIndex=300;V.stg.addChild(V.bl.g);
@@ -296,7 +302,7 @@ function fbTex(n){const sz=SPR[n];return mk(n,sz[0],sz[1],(c,w,h)=>{const g=(a,b
   else if(/^lever/.test(n)){c.fillStyle=g("#9a9486","#5a564c",h*.55,h);c.fillRect(3,h*.6,w-6,h*.4);c.fillStyle="#cfc8b4";c.fillRect(3,h*.6,w-6,3);c.strokeStyle="#6a4a2a";c.lineWidth=3;c.lineCap="round";c.beginPath();if(n==="lever-up"){c.moveTo(w/2,h*.62);c.lineTo(w/2,5)}else{c.moveTo(w/2,h*.62);c.lineTo(w/2+9,h*.5)}c.stroke();c.fillStyle="#d9a93a";c.beginPath();c.arc(n==="lever-up"?w/2:w/2+9,n==="lever-up"?5:h*.5,3.4,0,7);c.fill()}
   else if(/^gate/.test(n)){c.fillStyle=g("#9a9486","#5a564c",0,h);c.fillRect(0,4,5,h-4);c.fillRect(w-5,4,5,h-4);c.fillStyle="#cfc8b4";c.fillRect(0,2,5,4);c.fillRect(w-5,2,5,4);c.fillStyle="#7a5430";if(n==="gate-closed"){for(let i=0;i<4;i++)c.fillRect(6+i*5,10,4,h-12);c.fillStyle="#4a3018";c.fillRect(6,18,w-12,3)}else{c.fillRect(5,12,3,h-14);c.fillRect(w-8,12,3,h-14)}}
   else if(/^watergate/.test(n)){c.fillStyle=g("#9a9486","#5a564c",0,h);c.fillRect(0,6,6,h-6);c.fillRect(w-6,6,6,h-6);c.fillStyle="#cfc8b4";c.fillRect(0,3,6,4);c.fillRect(w-6,3,6,4);c.fillStyle="#7a5430";if(n==="watergate-closed")c.fillRect(7,10,w-14,h-16);else c.fillRect(7,8,w-14,8);c.fillStyle="rgba(255,255,255,.35)";c.fillRect(7,h-9,w-14,3)}
-  else if(n==="pier"){c.fillStyle=g("#aaa596","#5e5a50",h*.3,h);c.beginPath();c.roundRect(1,h*.35,w-2,h*.65,5);c.fill();c.fillStyle="#cfc8b4";c.beginPath();c.roundRect(1,h*.2,w-2,h*.3,6);c.fill();c.fillStyle="rgba(90,140,70,.55)";c.beginPath();c.ellipse(10,h*.28,6,3,0,0,7);c.ellipse(w-14,h*.3,8,3,0,0,7);c.fill()}
+  else if(n==="pier"){c.fillStyle=g("#aaa596","#5e5a50",h*.3,h);c.beginPath();c.roundRect(1,h*.35,w-2,h*.65,5);c.fill();c.fillStyle="#cfc8b4";c.beginPath();c.roundRect(1,h*.2,w-2,h*.3,6);c.fill();c.fillStyle="rgba(90,140,70,.55)";c.beginPath();c.ellipse(10,h*.28,6,3,0,0,7);c.fill();c.beginPath();c.ellipse(w-14,h*.3,8,3,0,0,7);c.fill()}
   else if(n==="flower"){const q=c.createRadialGradient(w/2,h/2,1,w/2,h/2,w/2);q.addColorStop(0,"rgba(255,230,240,1)");q.addColorStop(.5,"rgba(236,170,214,.95)");q.addColorStop(1,"rgba(185,166,255,0)");c.fillStyle=q;c.fillRect(0,0,w,h);c.fillStyle="#FFF0A8";c.beginPath();c.arc(w/2,h/2,3,0,7);c.fill()}
   else if(n==="plank-bridge"){c.fillStyle=g("#a67c4e","#5e3e22",6,h);c.fillRect(0,12,w,h-18);c.strokeStyle="rgba(40,24,10,.6)";c.lineWidth=1.2;for(let i=3;i<w;i+=7){c.beginPath();c.moveTo(i,12);c.lineTo(i,h-6);c.stroke()}c.fillStyle="#4a3018";c.fillRect(0,6,w,3);c.fillRect(0,h-8,w,3);c.fillRect(2,6,3,h-8);c.fillRect(w-5,6,3,h-8)}
   else if(n==="knife-block"){c.fillStyle=g("#9a6e3e","#4e3016",h*.4,h);c.beginPath();c.roundRect(3,h*.4,w-6,h*.55,4);c.fill();c.fillStyle="#c49a62";c.beginPath();c.roundRect(3,h*.32,w-6,h*.2,4);c.fill();c.fillStyle="#E8EEF2";c.beginPath();c.moveTo(5,h*.36);c.lineTo(w-5,h*.3);c.lineTo(w-6,h*.36);c.lineTo(8,h*.42);c.fill();c.fillStyle="#5a3a1c";c.fillRect(w-12,h*.3,8,5)}

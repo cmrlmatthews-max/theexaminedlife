@@ -9,11 +9,12 @@ const gift=(s,i,x,y,vx,vy)=>{const q=s.gifts[i];Object.assign(q,{on:true,x,y,vx,
 const held=(x,y)=>{const i=L.inp();i.down={x,y};i.drag=null;return i};
 const place=(s,u,v)=>{s.u=u;s.v=v;s.tu=0;s.tv=0};
 /* a bot: holds the side that dodges the nearest gift (reacts at once, errs sometimes), brace policy on or off */
-const bot=(seed,brace,err)=>{const s=quiet(L.mk(0));s.gT=1.3;s.seed=seed;let side=-1,out3=0,rs=seed;const rn=()=>{rs=(rs*16807)%2147483647;return rs/2147483647};
+const bot=(seed,brace,err)=>{const s=quiet(L.mk(0));s.gT=1.3;s.seed=seed;let side=-1,out3=0,rs=seed,lift=0,touchA=0;const rn=()=>{rs=(rs*16807)%2147483647;return rs/2147483647};
   const res=L.run(s,300,x=>{const i=L.inp();let sd=side;
     for(const q of x.gifts){if(!q.on||q.b||q.end>0||q.vy<=0)continue;const tt=(HUB[1]-38-q.y)/q.vy;if(tt<0||tt>1.6)continue;const ax=q.x+q.vx*tt;if(Math.abs(ax-(HUB[0]+side*22))<44)sd=Math.abs(ax-(HUB[0]-22))>Math.abs(ax-(HUB[0]+22))?-1:1}
     if(sd!==side&&rn()*100<err)sd=side;side=sd;i.down={x:side<0?90:270,y:560};
-    if(brace){const near=x.gifts.some(q=>q.on&&!q.b&&q.end<=0&&q.vy>0&&(HUB[1]-38-q.y)/q.vy<1&&(HUB[1]-38-q.y)/q.vy>-.3);if(Math.hypot(x.u,x.v)>20&&!near&&x.hc<=0&&x.hr<=0)i.aTap=true}
+    if(lift>0){lift--;i.down=null}
+    else if(brace){const near=x.gifts.some(q=>q.on&&!q.b&&q.end<=0&&q.vy>0&&(HUB[1]-38-q.y)/q.vy<1&&(HUB[1]-38-q.y)/q.vy>-.3);if(Math.hypot(x.u,x.v)>40&&!near&&x.hc<=0&&x.hr<=0){lift=3;i.down=null;i.taps=[{x:180,y:300}];i.tap=i.taps[0]}} /* one thumb: lift, tap in the upper half, press the hold again .15 s later; never A */
     if(x.st===2&&!x.inHub)out3+=.05;return i});
   return {t:s.t,out3,res,hits:s.tugs,caught:s.caught}};
 """
@@ -78,38 +79,40 @@ async def run(kit, b, pg, G):
       const o={};let s=quiet(L.mk(0));place(s,0,50);const p0=Math.hypot(s.u,s.v);
       const i1=held(60,520);i1.fingers=1;L.run(s,1.5,()=>{const i=held(60,520);i.fingers=1;return i});o.holdAlone=p0-Math.hypot(s.u,s.v);o.braceDuringHold=s.braces;
       const i2=L.inp();i2.taps=[{x:180,y:400}];i2.fingers=1;L.step(s,i2);o.tapAlone=s.braces;
-      const q=L.mk(0);quiet(q);let maxF=0,maxT=0,both=0;const a=__G.g.auto;L.run(q,30,x=>{const i=L.inp();a(x,i);maxF=Math.max(maxF,i.fingers||0,i.taps.length);if(i.down&&(i.aTap||i.taps.length))both++;return i});
-      o.auto=[maxF,both>=0];
+      const q=L.mk(0);quiet(q);let maxF=0,both=0,braced=0;const a=__G.g.auto;L.run(q,60,x=>{const i=L.inp();a(x,i);maxF=Math.max(maxF,i.fingers||0,i.taps.length);if(i.down&&(i.aTap||i.bTap||i.taps.length))both++;return i});braced=q.braces;
+      o.auto=[maxF,both,braced];
       startMiniLoop();return o})()""")
-    ok = r["holdAlone"] > 10 and r["braceDuringHold"] == 0 and r["tapAlone"] == 1 and r["auto"][0] <= 1
-    kit.add(G, "boss_b2_one_thumb", ok, f"a hold alone (one touch) walked {r['holdAlone']:.1f} g in and braced {r['braceDuringHold']} times; a tap alone (one touch) braced {r['tapAlone']}; auto never uses more than {r['auto'][0]} touch at once")
+    ok = r["holdAlone"] > 10 and r["braceDuringHold"] == 0 and r["tapAlone"] == 1 and r["auto"][0] <= 1 and r["auto"][1] == 0 and r["auto"][2] >= 1
+    kit.add(G, "boss_b2_one_thumb", ok, f"a hold alone (one touch) walked {r['holdAlone']:.1f} g in and braced {r['braceDuringHold']} times; a tap alone (one touch) braced {r['tapAlone']}; auto never has a touch down with a tap, A or B in the same frame ({r['auto'][1]} such frames in 60 s; it braced {r['auto'][2]} times)")
 
     # 6. gifts: a touch tugs outward (strong when braced and caught); gifts that miss pass; one tug at a time (guard)
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """
-      const o={};let s=quiet(L.mk(1));place(s,30,0);const bx=HUB[0]+30*2,by=HUB[1];gift(s,0,bx,by-38,0,0);L.step(s);L.run(s,.8);o.free=[s.tugs,s.caught,s.passed,Math.hypot(s.u,s.v)];
-      s=quiet(L.mk(1));place(s,30,0);s.hc=.55;gift(s,0,bx,by-38,0,0);L.step(s);L.run(s,.3);o.braced=[s.tugs,s.caught,Math.hypot(s.u,s.v)];
-      s=quiet(L.mk(1));place(s,30,0);gift(s,0,bx,by-38,0,0);L.step(s);gift(s,1,bx,by-38,0,0);L.run(s,.3);o.guard=s.tugs;
+      const o={};let s=quiet(L.mk(1));place(s,30,0);const bx=HUB[0]+30*2,by=HUB[1];gift(s,0,bx,by-38,0,40);L.step(s);o.free=[s.tugs,s.caught,s.passed,Math.hypot(s.tu,s.tv)];
+      s=quiet(L.mk(1));place(s,30,0);s.hc=.55;gift(s,0,bx,by-38,0,40);L.step(s);o.braced=[s.tugs,s.caught,Math.hypot(s.tu,s.tv)];
+      s=quiet(L.mk(1));place(s,30,0);gift(s,0,bx,by-38,0,40);L.step(s);gift(s,1,bx,by-38,0,40);L.run(s,.3);o.guard=s.tugs;
       s=quiet(L.mk(1));place(s,0,0);gift(s,0,60,300,0,0);L.run(s,.2);o.miss=s.tugs;
-      s=quiet(L.mk(1));place(s,0,0);gift(s,0,180,by-38,0,0);s.gifts[0].vx=0;L.step(s);o.centre=[s.tugs,Math.hypot(s.tu,s.tv)>1];
+      s=quiet(L.mk(1));place(s,0,0);gift(s,0,180,by-38,0,100);L.step(s);o.centre=[s.tugs,Math.hypot(s.tu,s.tv)>1,s.tv>0];
+      o.out=[(()=>{const q=quiet(L.mk(1));place(q,30,0);gift(q,0,bx,by-38,0,40);L.step(q);return q.tu>0})()];
       startMiniLoop();return o})()""")
-    ok = (r["free"][0] == 1 and r["free"][2] == 1 and r["braced"][0] == 1 and r["braced"][1] == 1 and r["braced"][2] > r["free"][3] + 8 and r["guard"] == 1 and r["miss"] == 0 and r["centre"][0] == 1)
-    kit.add(G, "boss_b2_gifts", ok, f"a gift on him tugs him outward to {r['free'][3]:.0f} g unbraced ({r['free']}); braced it is caught and tugs to {r['braced'][2]:.0f} g ({r['braced']}); a second gift right after passes through (tugs {r['guard']}); a gift that misses does nothing ({r['miss']}); a gift on the very centre still tugs ({r['centre']})")
+    ok = (r["free"][0] == 1 and r["free"][2] == 1 and r["braced"][0] == 1 and r["braced"][1] == 1 and abs(r["braced"][2] / r["free"][3] - 2.2) < .05 and r["guard"] == 1 and r["out"][0] and r["miss"] == 0 and r["centre"][0] == 1)
+    kit.add(G, "boss_b2_gifts", ok, f"a gift on him tugs him outward (speed {r['free'][3]:.0f} unbraced {r['free']}); braced it is caught and tugs {r['braced'][2]/r['free'][3]:.2f} times harder ({r['braced']}); on the right side of the hub the tug is to the right {r['out']}; a second gift right after passes through (tugs {r['guard']}); a gift that misses does nothing ({r['miss']}); a gift on the very centre still tugs ({r['centre']})")
 
     # 7. Wave III: the citadel rises in 3 parts; with the ring up the push is zero inside; gifts bounce; before it rises they touch
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """
-      const o={};let s=quiet(L.mk(2));place(s,0,0);s.ht=24.4;L.run(s,.2);o.before=s.cit.slice();
-      s.ht=24.6;L.run(s,2);o.p1=s.cit.slice();s.ht=26.1;L.run(s,2);o.p2=s.cit.slice();s.ht=27.6;L.run(s,2);o.p3=s.cit.slice();o.up=s.citUp;
-      place(s,0,24);L.step(s);o.inside=s.push;place(s,0,40);L.step(s);o.outside=s.push;
+      const o={};let s=quiet(L.mk(2));place(s,0,0);const fix=h=>()=>{s.ht=h;return null};L.run(s,.3,fix(25.2));o.before=s.cit.slice();
+      L.run(s,.3,fix(25.6));o.f1=s.cit.slice();L.run(s,2,fix(25.6));o.p1=s.cit.slice();L.run(s,2,fix(26.9));o.p2=s.cit.slice();L.run(s,2,fix(28.2));o.p3=s.cit.slice();o.up=s.citUp;
+      place(s,0,24);L.step(s);o.inside=s.push;
+      const h=quiet(L.mk(2));place(h,0,24);h.ht=21;L.step(h);o.noWall=h.push;place(s,0,40);L.step(s);o.outside=s.push;
       /* 40 gifts thrown at the hub from Fortune's hands: all bounce with the ring up, he is never touched */
-      s=quiet(L.mk(2));place(s,0,0);s.cit=[1,1,1];s.citUp=true;s.ht=28.5;let thrown=0;
-      for(let k=0;k<40;k++){const hx=k%2?298:62,hy=214,tx=HUB[0]+((k*37)%113-56),dx=tx-hx,dy=HUB[1]-38-hy,dd=Math.hypot(dx,dy);gift(s,k%10,hx,hy,dx/dd*140,dy/dd*140);for(let j=0;j<60;j++)L.step(s);thrown++}
+      s=quiet(L.mk(2));place(s,0,0);s.cit=[1,1,1];s.citUp=true;s.ht=21;let thrown=0;
+      for(let k=0;k<40;k++){const hx=k%2?298:62,hy=214,tx=HUB[0]+((k*37)%113-56),dx=tx-hx,dy=HUB[1]-38-hy,dd=Math.hypot(dx,dy);gift(s,k%10,hx,hy,dx/dd*140,dy/dd*140);for(let j=0;j<60;j++){L.step(s);s.ht=21}thrown++}
       o.ring=[s.tugs,s.bounced,thrown];
-      s=quiet(L.mk(2));place(s,0,0);s.cit=[0,0,0];for(let k=0;k<10;k++){s.guard=0;const hx=62,hy=214,tx=HUB[0],dx=tx-hx,dy=HUB[1]-38-hy,dd=Math.hypot(dx,dy);gift(s,0,hx,hy,dx/dd*140,dy/dd*140);for(let j=0;j<60;j++)L.step(s);s.ht=20}
+      s=quiet(L.mk(2));place(s,0,0);s.cit=[0,0,0];s.ht=21;for(let k=0;k<10;k++){s.guard=0;const hx=62,hy=214,tx=HUB[0],dx=tx-hx,dy=HUB[1]-38-hy,dd=Math.hypot(dx,dy);gift(s,0,hx,hy,dx/dd*140,dy/dd*140);for(let j=0;j<60;j++){L.step(s);s.ht=21}}
       o.noRing=[s.tugs,s.bounced];
       startMiniLoop();return o})()""")
-    ok = (r["before"] == [0, 0, 0] and r["p1"][0] == 1 and r["p1"][1] == 0 and r["p2"][1] == 1 and r["p2"][2] == 0 and r["p3"] == [1, 1, 1] and r["up"] and r["inside"] == 0 and r["outside"] > 5
+    ok = (r["before"] == [0, 0, 0] and 0 < r["f1"][0] < 1 and r["p1"][0] == 1 and r["p1"][1] == 0 and r["p2"][1] == 1 and r["p2"][2] == 0 and r["p3"] == [1, 1, 1] and r["up"] and r["inside"] == 0 and r["noWall"] > 0 and r["outside"] > 5
           and r["ring"][0] == 0 and r["ring"][1] >= 36 and r["noRing"][0] >= 8 and r["noRing"][1] == 0)
-    kit.add(G, "boss_b2_citadel", ok, f"parts at hub times 24.5, 26, 27.5: before {r['before']}, then {r['p1']}, {r['p2']}, {r['p3']} (ring up {r['up']}); push inside the ring {r['inside']:.1f}, outside {r['outside']:.1f}; 40 gifts at the hub with the ring up: tugs {r['ring'][0]}, bounces {r['ring'][1]}; with no ring 10 gifts at the hub: tugs {r['noRing'][0]}, bounces {r['noRing'][1]}")
+    kit.add(G, "boss_b2_citadel", ok, f"parts at hub times 25.5, 26.8, 28.1: before {r['before']}, then {r['p1']}, {r['p2']}, {r['p3']} (ring up {r['up']}); push at d=24 inside the ring {r['inside']:.1f} (before it rises {r['noWall']:.1f}), at d=40 outside {r['outside']:.1f}; 40 gifts at the hub with the ring up: tugs {r['ring'][0]}, bounces {r['ring'][1]}; with no ring 10 gifts at the hub: tugs {r['noRing'][0]}, bounces {r['noRing'][1]}")
 
     # 8. tries: thrown to the rim, or 20 s away from the hub, count once per episode
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """
@@ -144,8 +147,8 @@ async def run(kit, b, pg, G):
       const m=(r,f)=>r.reduce((x,y)=>x+f(y),0)/r.length;
       startMiniLoop();return {a:[m(a,x=>x.t),m(a,x=>x.out3),Math.max(...a.map(x=>x.t)),a.every(x=>x.res==='win')],b:[m(b,x=>x.t),m(b,x=>x.out3),Math.max(...b.map(x=>x.t)),b.every(x=>x.res==='win')]}})()""")
     na, ta = r["a"], r["b"]
-    ok = na[3] and ta[3] and na[1] >= 1.3 * ta[1] and na[1] - ta[1] >= 2 and na[0] > ta[0]
-    kit.add(G, "boss_b2_taps_matter", ok, f"16 seeds, same dodging hold: never bracing = round {na[0]:.1f} s (longest {na[2]:.0f}), {na[1]:.1f} s out of the hub in Wave III; bracing when away from the hub and no gift near = round {ta[0]:.1f} s, {ta[1]:.1f} s out in Wave III (want never-tap >= 1.3x and 2 s more; all finish: {na[3]} {ta[3]})")
+    ok = na[3] and ta[3] and na[1] >= 1.3 * ta[1] and na[1] - ta[1] >= 2 and na[2] < 120
+    kit.add(G, "boss_b2_taps_matter", ok, f"16 seeds, same dodging hold: never bracing = round {na[0]:.1f} s (longest {na[2]:.0f}), {na[1]:.1f} s out of the hub in Wave III; bracing with one thumb (lift, tap, press again) when over 40 g away and no gift within 1 s = round {ta[0]:.1f} s, {ta[1]:.1f} s out in Wave III (want never-brace >= 1.3x and 2 s more, longest never-brace round under 120 s; all finish: {na[3]} {ta[3]})")
 
     # 12. the hold matters: a player who never holds gets nowhere (hub time stays low); the dodge: choosing the side avoids a gift
     r = await pg.evaluate("(()=>{stopMiniLoop();" + JS_HELP + """

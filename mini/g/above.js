@@ -6,25 +6,25 @@
    Stage III The Return: swipe down (or hold down) to descend three levels to the camp, then five duties: letter, oats, rope (drags), guard (tap), soldier (tap, then Yes). A tap or drop on nothing = miss++. Dawn at the end.
    Lanterns: 2 = wasted <= 1 and grasp <= 1; 3 = wasted 0, grasp 0 and miss 0. Art handoff: tools/kits/p51/above.art.md. Stand-ins are painted in code (fbTex, paintB1..3). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* keys when the art arrives: b1, b2, b3 (back paintings, 9:16), sh (sheet S), mar (Marcus poses), plate */
+const ART={b1:"c4ec9a8b4e003de36851ce01f5a5d7c2.webp",b2:"1fdfba82f4d281b972517f45b879a032.webp",b3:"68ef522362a5119dcd0e404417a88307.webp",sh:"175214ef742a47d8e18263b03c696829.png",mar:"f529cea6f614dbc3cd78d1521ba623cb.png",plate:"77c1e3e99f899905bc93f126c04fc585.webp"}; /* keys when the art arrives: b1, b2, b3 (back paintings, 9:16), sh (sheet S), mar (Marcus poses), plate */
 /* ---- constants (design units 360 x 780; atlas rects R = [x,y,w,h] in px on sheet "sh", game size = w/2 x h/2) ---- */
 const R={"glow-lamp":[0,0,96,96],"glow-fire":[112,0,96,96],"glow-river":[224,0,96,96],"glow-road":[336,0,96,96],"glow-star":[448,0,96,96],laurel:[560,0,104,104],statue:[680,0,104,136],banner:[800,0,120,120],leaf:[936,0,80,80],stone:[1032,0,88,64],
   "notebook-open":[1136,0,168,116],"notebook-shut":[1320,0,88,116],"cloud-big":[0,152,400,240],"cloud-small":[416,152,176,104],guard:[0,408,100,184],messenger:[116,408,100,184],soldier:[232,408,100,184],horse:[348,408,224,168],
   letter:[588,408,72,56],oats:[676,408,80,80],"rope-end":[772,408,72,48],peg:[860,408,32,52],table:[908,408,240,88]};
 const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y */
 const CAMXY=[180,390]; /* fixed camera */
-const LV=[{b:0,z:1.45,f:[170,470]},{b:0,z:1,f:[170,470]},{b:1,z:1.5,f:[180,430]},{b:1,z:1,f:[180,430]},{b:2,z:1,f:[180,390]}]; /* the five levels: back painting, zoom, zoom focus (base coords) */
+const LV=[{b:0,z:1.45,f:[50,470]},{b:0,z:1,f:[170,470]},{b:1,z:1.5,f:[180,430]},{b:1,z:1,f:[180,430]},{b:2,z:1,f:[180,390]}]; /* the five levels: back painting, zoom, zoom focus (base coords) */
 const FROM=[1.45,1.9,1.35]; /* zoom of back 1 at its start (level 0), of back 2 on arrival, of back 3 on arrival */
-const GLOW=[[140,455],[262,478],[190,430],[250,540],[262,210]]; /* base coords of the five glows: lamp in the tent flap, sentry fire, river, crossroads, star */
+const GLOW=[[114,445],[302,590],[121,430],[250,542],[262,210]]; /* base coords of the five glows: lamp in the tent flap, sentry fire, river, crossroads, star */
 const GK=["glow-lamp","glow-fire","glow-river","glow-road","glow-star"];
 const HIT=36,ZONE=500,THUMB=660; /* glow tap radius; presses below ZONE (Stage I) are the rise hold; taps below THUMB are ignored in Stage III */
 const RISE=.09,RAMP=2.5; /* levels per second while holding (11 s a level, so Stage I takes about a minute at a human pace); ramp rate */
-const MAR_G=[52,388],MAR_C=[150,548],TABLE=[150,546]; /* Marcus: guide feet (Stage I, II), camp feet (Stage III), table top centre */
+const MAR_G=[52,548],MAR_C=[150,548],TABLE=[150,546]; /* Marcus: guide feet (Stage I, II), camp feet (Stage III), table top centre */
 const NB=[120,360],NBW=84,NBH=58; /* notebook centre and size */
 const ORD="wfwwfwfwfw",FK=["laurel","statue","banner","laurel"],SX=[260,200,300,230,185,285,215,310,245,195],HY=[250,300,210,300,300,170,300,250,300,200]; /* Stage II: things in order (w worry, f fame), fame kinds, x, worry hover y */
 const BREATH=4,FIRST=1,GAP2=4,SY0=600,VH=40,VL=12,TAPR=38; /* breath s, first spawn (hover s), seconds between things, spawn y, rise speed held and lifted, tap radius */
 const DESC=3.5; /* seconds for one descent (a slow, calm fall) */
-const GUARD=[328,462],MESS=[296,560],MSPOT=[296,520,48],SOLD=[46,548],HORSE=[240,600],HSPOT=[240,596,40],PEG=[190,552],PSPOT=[190,552,32],TA=[236,498]; /* Stage III spots: guard feet, messenger feet and hand-over, soldier feet, horse centre and feeding spot, peg and spot, tent rope anchor */
+const GUARD=[328,462],MESS=[296,560],MSPOT=[296,520,48],SOLD=[46,548],HORSE=[240,600],HSPOT=[240,596,40],PEG=[190,552],PSPOT=[190,552,32],TA=[272,496]; /* Stage III spots: guard feet, messenger feet and hand-over, soldier feet, horse centre and feeding spot, peg and spot, tent rope anchor */
 const LET=[52,600],OAT=[120,596],ROP=[170,616]; /* start of the letter, oats, rope end */
 const GB=[328,416,30,52],SB=[46,502,30,52],YES=[96,412,42,22]; /* tap boxes: centre x, y, half w, half h (guard, soldier, yes button) */
 const GOLD=0xF5C66A,LEAD=0x100B15,TEAL=0x2F7470,DAWN=0xFFC98A;
@@ -63,13 +63,14 @@ const tryN=(s,k)=>{if(++s[k]%3===0&&typeof miniTry==="function")miniTry()};
 function tap1(s,x,y,touch){if(s.out)return;const k=s.nT;
   if(k<5&&s.alt>=k-.55&&dist(x,y,GS[k][0],GS[k][1])<=HIT){s.tk[k]=1;s.nT++;s.nw[k]=0;s.pose="raise";s.poseT=1.5;s.fx.push(["take",GS[k][0],GS[k][1]]);snd("take");s.idle=0;say(s,"",0);
     if(s.nT>=5){s.out={k:"book",t:0}}return}
-  if(touch&&y>=ZONE){s.th=true;return}
+  const onG=touch&&k<5&&dist(x,y,GS[k][0],GS[k][1])<=HIT; /* glow first: a press that starts on the glow is judged as a tap on it when it ends quick */
+  if(touch&&y>=ZONE){s.th=true;if(onG)s.hp={t:0,x,y,m:0,h:0,z:1};return}
   if(touch){s.hp={t:0,x,y,m:0,h:0};return} /* a press above the rise zone that misses the glow: decided when it ends (quick tap = wasted; held = free, with a hint) */
   wasted1(s,x,y)}
 function wasted1(s,x,y){s.wasted++;tryN(s,"wn");s.fx.push(["miss",x,y]);snd("miss")}
 function step1(s,dt,inp){for(const tp of inp.taps||[])tap1(s,tp.x,tp.y,true);if(inp.aTap)tap1(s,s.cur.x,s.cur.y,false);
   const hp=s.hp;if(hp){if(!inp.down){s.hp=null;if(hp.t<.35&&hp.m<12)wasted1(s,hp.x,hp.y)}
-    else{hp.m=Math.max(hp.m,dist(inp.down.x,inp.down.y,hp.x,hp.y));hp.t+=dt;if(hp.t>=.35&&!hp.h){hp.h=1;say(s,"Hold low on the screen to rise.",4)}}}
+    else{hp.m=Math.max(hp.m,dist(inp.down.x,inp.down.y,hp.x,hp.y));hp.t+=dt;if(hp.t>=.35&&!hp.h){hp.h=1;if(!hp.z)say(s,"Hold low on the screen to rise.",4)}}}
   if(!inp.down)s.th=false;const key=inp.dy<0;s.hold=!s.out&&((s.th&&!!inp.down)||key);
   s.cur.x=cl(s.cur.x+(inp.dx||0)*150*dt,20,340);s.cur.y=s.nT<5?GS[s.nT][1]:300;
   const ceil=Math.min(4,s.nT),rising=s.hold&&s.alt<ceil-1e-4;
@@ -167,6 +168,7 @@ PAINT.game({id:"above",who:"marcus",land:"l2",title:"The View from Above",
     V.dust=P.particles&&P.particles("dust",{x:0,y:0,w:W,h:H,parent:P.over,rate:0});
     const sp=(n,o)=>{o.parent=V.top;const q=spr(V,n,o);q.bs=q.scale.x;q.bt=q.scale.y;return q};
     V.cloud=sp("cloud-big",{x:160,y:130,z:42});V.gs=GK.map((n,i)=>sp(n,{x:GS[i][0],y:GS[i][1],z:30,alpha:0}));
+    V.gh=[0,1,4].map(i=>P.sprite(P.make("va-halo",64,64,(g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);r.addColorStop(0,"rgba(255,226,160,.85)");r.addColorStop(.55,"rgba(255,206,120,.4)");r.addColorStop(1,"rgba(255,196,110,0)");g.fillStyle=r;g.fillRect(0,0,w,h)}),{x:GS[i][0],y:GS[i][1],w:62,h:62,parent:V.top,z:29,alpha:0}));for(const h of V.gh)h.bs=h.scale.x;
     V.nb=sp("notebook-open",{x:NB[0],y:NB[1],z:44});V.nbs=sp("notebook-shut",{x:NB[0],y:NB[1],z:44,alpha:0});V.nbg=new PIXI.Graphics();V.nbg.zIndex=45;V.top.addChild(V.nbg);
     V.it=[];for(let i=0;i<10;i++){const n=ORD[i]==="w"?"cloud-small":FK[ORD.slice(0,i).split("f").length-1];V.it.push(sp(n,{x:SX[i],y:SY0,z:35,alpha:0}))}
     V.dr=new PIXI.Graphics();V.dr.zIndex=36;V.top.addChild(V.dr);
@@ -176,7 +178,7 @@ PAINT.game({id:"above",who:"marcus",land:"l2",title:"The View from Above",
     V.pc=[sp("letter",{x:LET[0],y:LET[1],z:48,alpha:0}),sp("oats",{x:OAT[0],y:OAT[1],z:48,alpha:0}),sp("rope-end",{x:ROP[0],y:ROP[1],z:48,alpha:0})];
     V.table=sp("table",{x:TABLE[0],y:TABLE[1],ay:0,z:30,alpha:0});V.stone=sp("stone",{x:TABLE[0]+22,y:TABLE[1]+2,ay:1,z:31,alpha:0});V.nb3=sp("notebook-open",{x:TABLE[0]-26,y:TABLE[1]+2,ay:1,z:31,alpha:0,sc:.6});
     const art=!!P.tex("mar");V.mar=P.frames({tex:"mar",cols:4,rows:1,count:4,fps:1,anchor:[.5,.99],clips:{stand:[0,0],raise:[1,1],write:[2,2],nod:[3,3]},style:{kind:"thinker",height:100,palette:{cloak:"#6a2f4a",skin:"#E3CDB4",trim:"#cfc7b8"}}},{x:MAR_G[0],y:MAR_G[1],scale:art?.5:1,parent:V.top});V.mar.c.zIndex=27;V.art=art;V.mpose="stand";
-    V.mshadow=new PIXI.Graphics();V.mshadow.zIndex=2;V.top.addChild(V.mshadow);
+    V.mshadow=P.sprite(P.make("va-shadow",64,20,(g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);r.addColorStop(0,"rgba(6,4,14,.9)");r.addColorStop(.5,"rgba(6,4,14,.45)");r.addColorStop(1,"rgba(6,4,14,0)");g.save();g.translate(0,h/2);g.scale(1,h/w);g.translate(0,-h/2);g.fillStyle=r;g.fillRect(0,-w/2,w,w*2);g.restore()}),{x:0,y:0,w:70,h:16,parent:V.top,z:2,alpha:.5});
     V.cu=new PIXI.Graphics();V.cu.zIndex=90;V.top.addChild(V.cu);V.rg=new PIXI.Graphics();V.rg.zIndex=88;V.top.addChild(V.rg);V.rain=new PIXI.Graphics();V.rain.zIndex=60;V.top.addChild(V.rain);
     const gl=(x,y,w,h)=>{const g=P.glass&&P.glass({x,y,w,h,color:TEAL,glow:.6});if(g){g.c.alpha=0;g.c.zIndex=70;g.txt=""}return g};
     V.pill=gl(30,96,300,36);V.rq=gl(14,350,270,40);V.yes=gl(YES[0]-YES[2],YES[1]-YES[3],YES[2]*2,YES[3]*2);setTxt(V.yes,"Yes",20);setTxt(V.rq,"May my squad rest by the fire an hour, sir?",18);
@@ -227,7 +229,7 @@ function viewAll(s,V,t,rm,dt){const st=s.st,a=s.alt,out=s.out;layerView(s,V,rm,d
   const seated=st===2&&out&&out.t>=1,pz=seated?"write":s.pose;if(seated){mx=MAR_C[0];my=TABLE[1]+16}
   const M=V.mar;if(V.art&&V.mpose!==pz){V.mpose=pz;M.play(pz)}
   M.c.position.set(mx,my+(V.art?0:(pz==="write"?12:0)));M.c.zIndex=st===2?my/10+20:27;M.face(1);M.c.rotation=!V.art&&pz==="nod"&&!rm?.07:0;
-  V.mshadow.clear();V.mshadow.ellipse(mx,my,26,6).fill({color:0x000010,alpha:st===2&&a<=1.3?.35:.12});
+  V.mshadow.position.set(mx,my);V.mshadow.alpha=.5;
   /* the worry cloud: huge over the tent, a speck from the earth, small beside Marcus in Stage III */
   let cw,cx,cy,ca=1;
   if(st<2){const k=st===0?cl(a/4,0,1):1;cw=lerp(420,16,Math.pow(k,.6));cx=lerp(160,150,k);cy=lerp(130,300,k)}
@@ -239,7 +241,7 @@ function viewAll(s,V,t,rm,dt){const st=s.st,a=s.alt,out=s.out;layerView(s,V,rm,d
   for(let i=0;i<5;i++){const g=V.gs[i];let al=0,sc=1,px=GS[i][0],py=GS[i][1];
     if(st===0){if(!s.tk[i]){if(i===s.nT)al=sm(a,i-.55,i-.05);sc=1+(a>=i-.03&&!rm?.12*Math.sin(t/260):0);if(al>.2){gx=px;gy=py;gi=al}}
       else if(s.nw[i]<.9){const k=eio(s.nw[i]/.9);px=lerp(px,NB[0],k);py=lerp(py,NB[1],k);al=1-k;sc=1-.6*k}}
-    g.alpha=al;sset(g,px,py,sc)}
+    g.alpha=al;sset(g,px,py,sc);const hi=[0,1,4].indexOf(i);if(hi>=0){const h=V.gh[hi];h.alpha=al*.7;h.position.set(px,py);h.scale.set(h.bs*sc)}}
   V.gl.set({x:gx,y:gy,intensity:gi*.7});
   /* notebook (Stages I, II); the shut one while it closes */
   const nbA=st===2?0:1,sh=s.nbShut,ny=NB[1]+(rm?0:Math.sin(t/900)*2);V.nb.alpha=nbA*(1-sh);V.nbs.alpha=nbA*sh;sset(V.nb,NB[0],ny,1);sset(V.nbs,NB[0],ny,1);nbDraw(s,V);

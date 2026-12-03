@@ -7,25 +7,26 @@
    glows 1.25 s then swishes (tail++ if it catches the fly). Stage III three districts (runs of 3-5, one speaker per district); a district awake lights a lamp
    on the horse; three lamps light the nose; one sting on it stands the horse. Lanterns: 2 = tail <= 2 and useless <= 2; 3 = tail 0, useless 0, a chain of 4+. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={};
+const ART={back1:"ddf9096e54bc29897b35deb57057f0d0.webp",back2:"70128ebab68c92d0d90aabe04e9f0e6d.webp",props:"d22c0fbdea8f870b9eff6f3b43cb550d.webp",horse:"bc3afdb8c79dc68a4fe614dfe4c5f25b.webp",people:"46f952f6ecf37034c4404f7d98155833.webp",plate:"607dc19207f735a2297878efe2cd239b.webp"}; /* back1: the painted agora with its light strip evened out; people, props and horse are repacked at about 2 px per unit */
 /* ---------- constants (design units 360 x 780) ---------- */
-const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y (FRAMES-l1.md) */
+const COVER=[468,832,-54,-26],B2DY=-12; /* tight cover; back2 (the painted city) sits B2DY units higher so its three strips meet D3Y */ /* tight cover: node width, height, x, y (FRAMES-l1.md) */
 const GROUND=322,THUMB=660; /* ridge crest y (the horse lies on it); taps below this y are the thumb zone */
 const FLYB=[12,348,62,652],FLY0=[180,560]; /* fly bounds x0,x1,y0,y1; start position */
 const VMAX=620,KEYV=190,ARR=5,REST=.22,BUBT=3.4,RIP=.45,WAKET=.9; /* fly top speed u/s, arrow speed, arrival radius, sting rest s, bubble life s, ripple hop s, wake blink s */
-const SOC=[168,700],SOCCL=[150,640],FING=[14,-112]; /* Socrates feet; where he walks to drop the cloak; fingertip offset from his feet in the finger pose */
+const SOC=[168,700],SOCCL=[150,640],FING=[-12,-101]; /* Socrates feet; where he walks to drop the cloak; fingertip offset from his feet in the finger pose */
 const CUP=[236,592],CLOAK=[128,592]; /* artifacts on the paving at the foot of the steps */
-const ROWY=[425,525],D3Y=[430,515,600],SC3=.8,BOFF=[82,73]; /* Stage I-II row feet y; Stage III band feet y; Stage III citizen scale; bubble centre above feet (stage I-II, III) */
+const ROWY=[446,528],D3Y=[410,524,628],SC3=.8,BOFF=[82,73]; /* Stage I-II row feet y; Stage III band feet y; Stage III citizen scale; bubble centre above feet (stage I-II, III) */
 const HT={doze:44,wake:54,argue:64}; /* citizen heights in units (the painted figures) */
 const S12X=i=>78+48*i; /* Stage I-II x of citizen i in a row */
 const TAILR=[44,262],TAILL=190; /* tail root; tail length = hit radius */
 const WARN=1.25,SWISH=.5,TREST=.7,TAILGAP=[null,[2.2,3.4],[.2,1.4]]; /* tail glow s, swish s, return s, idle gap by stage */
 const GAPS=[[3,4.5],[9,12],[6.5,9.5]],CD0=[[1.8],[1.8,5],[2,6,10]]; /* seconds between one bubble and the next in a slot, by stage; first delays */
-const HB={body:[155,GROUND],head:[300,GROUND],tail:TAILR,stand:[180,GROUND+4]}; /* horse part positions (art order: horse sheet) */
-const LAMPS=[[150,252],[262,200],[304,236]],NOSE=[342,300]; /* lamps: flank (market), neck (gymnasium), ear (harbour); the nose */
-const PE={cw:384,ch:458,fy:440,k:3.6,gw:384/3.6,gh:458/3.6}; /* people sheet cell px, feet line px, px per unit, cell size in units */
+const HB={body:[155,GROUND],head:[267,GROUND],tail:TAILR,stand:[180,GROUND+4]},SS=.92; /* horse part positions (the painted head is 150 u wide: its nose lands at x 342); SS = standing horse scale */ /* horse part positions (art order: horse sheet) */
+const LAMPS=[[150,252],[236,194],[304,236]],NOSE=[336,294]; /* lamps: flank (market), neck (gymnasium), ear (harbour); the nose */
+const PE={cw:240,ch:286,fy:272,k:2.25,gw:240/2.25,gh:286/2.25}; /* people sheet cell px (960 x 1716), feet line px (soles), px per unit, cell size in units */ /* people sheet cell px, feet line px, px per unit, cell size in units */
 const PR={bubble:[0,0,62],crack:[1,0,62],"shard-a":[2,0,20],"shard-b":[3,0,20],"shard-c":[4,0,20],crown:[0,1,36],coin:[1,1,36],laurel:[2,1,36],scroll:[3,1,36],sword:[4,1,36],mask:[0,2,36],
-  ring:[1,2,70],cup:[2,2,36],cloak:[3,2,64],lamp:[4,2,40],"lamp-lit":[0,3,40],"fly-a":[1,3,36],"fly-b":[2,3,36]}; /* props sheet cells: col,row,size in units (cell 256 px) */
+  ring:[1,2,70],cup:[2,2,36],cloak:[3,2,64],lamp:[4,2,40],"lamp-lit":[0,3,40],"fly-a":[1,3,36],"fly-b":[2,3,36]}; /* props: col,row of the code stand-in sheet (cell 64 px), game size of the cell in units */
+const PRA={"bubble":[2,2,124,124],"crack":[128,2,124,124],"shard-a":[254,2,40,40],"shard-b":[296,2,40,40],"shard-c":[338,2,40,40],"crown":[380,2,72,72],"coin":[454,2,72,72],"laurel":[528,2,72,72],"scroll":[2,128,72,72],"sword":[76,128,72,72],"mask":[150,128,72,72],"ring":[224,128,140,140],"cup":[366,128,72,72],"cloak":[440,128,128,128],"lamp":[2,270,80,80],"lamp-lit":[84,270,80,80],"fly-a":[166,270,72,72],"fly-b":[240,270,72,72]}; /* painted props atlas rects px (640 x 352), each cell drawn at its game size (2 px per unit) */
 const HR={"stand-a":[0,0,640,640],"stand-b":[640,0,640,640],body:[0,640,800,384],head:[800,640,320,384],tail:[1120,640,160,384]}; /* horse sheet rects px (game size = half) */
 const BEL=["crown","coin","laurel","scroll","sword","mask"];
 const SAY=["Power makes right","Money is the good life","Fame is what matters","I already know","Might wins","Looking good is being good"];
@@ -174,7 +175,7 @@ P.game({id:"gadfly",who:"socrates",land:"l2",title:"The Gadfly",
     V.scene=P.scene({land:"l2",layers:[{key:"back1",depth:1},{key:"back2",depth:1,alpha:0}],fallback:{sky:["#16313c","#d9a56a"]}});
     if(!P.tex("back1"))V.scene.setLayer("back1",P.make("gf6-back1",234,416,(c,w,h)=>paintBack(c,w,h,0)));
     if(!P.tex("back2"))V.scene.setLayer("back2",P.make("gf6-back2",234,416,(c,w,h)=>paintBack(c,w,h,1)));
-    V.lay={};for(const L of V.scene.layers){const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3];V.lay[L.key]=L}
+    V.lay={};for(const L of V.scene.layers){const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]+(L.key==="back2"&&P.tex("back2")?B2DY:0);V.lay[L.key]=L}
     V.grade=P.grade&&P.grade("l2");P.vignette&&P.vignette({strength:.4});V.bloomF=P.bloom&&P.bloom({strength:.4});
     V.key=P.light({x:70,y:120,r:260,color:0xFFD9A0,intensity:.25,flicker:.15});
     V.dust=P.particles&&P.particles("dust",{x:0,y:200,w:W,h:520,parent:P.over,rate:5});
@@ -213,20 +214,21 @@ P.game({id:"gadfly",who:"socrates",land:"l2",title:"The Gadfly",
 /* ---------- view helpers ---------- */
 const dawnOf=s=>{const h=s.hz;if(!h)return 0;if(h.up)return .6+.4*Math.min(1,h.upT/2.4);return [0,.18,.34][s.st]+.07*(h.lamps[0]+h.lamps[1]+h.lamps[2])};
 /* a texture for one cell: the painted sheet, or the code stand-in sheet (same layout at a quarter size) */
-function cell(V,key,sheet,rect,k,base){const n=sheet+key;if(V.T[n])return V.T[n];let T=P.tex(sheet)?P.frameTex(sheet,rect):null;
+function cell(V,key,sheet,rect,k,base,prect){const n=sheet+key;if(V.T[n])return V.T[n];let T=P.tex(sheet)?P.frameTex(sheet,prect||rect):null;
   if(!T){const b=base();T=new PIXI.Texture({source:b.source,frame:new PIXI.Rectangle(rect[0]*k,rect[1]*k,rect[2]*k,rect[3]*k)})}return V.T[n]=T}
-const ptex=(V,n)=>{const r=PR[n];return cell(V,n,"props",[r[0]*256,r[1]*256,256,256],.25,()=>P.make("gf6-props",320,256,paintProps))};
+const ptex=(V,n)=>{const r=PR[n];return cell(V,n,"props",[r[0]*256,r[1]*256,256,256],.25,()=>P.make("gf6-props",320,256,paintProps),PRA[n])};
 const htex=(V,n)=>cell(V,n,"horse",HR[n],.25,()=>P.make("gf6-horse",320,256,paintHorse));
-const ctex=(V,ty,st)=>{const col=st==="doze"?0:st==="wake"?1:2;return cell(V,"c"+ty+col,"people",[col*PE.cw,ty*PE.ch,PE.cw,PE.ch],.25,()=>P.make("gf6-people",384,687,paintPeople))};
+const ctex=(V,ty,st)=>{const col=st==="doze"?0:st==="wake"?1:2;return cell(V,"c"+ty+col,"people",[col*384,ty*458,384,458],.25,()=>P.make("gf6-people",384,687,paintPeople),[col*PE.cw,ty*PE.ch,PE.cw,PE.ch])};
 const qTex=()=>P.make("gf6-q",32,32,(c)=>{c.font="bold 26px Georgia,serif";c.textAlign="center";c.textBaseline="middle";c.lineWidth=4;c.strokeStyle="rgba(16,11,21,.9)";c.strokeText("?",16,17);c.fillStyle="#FFE9A8";c.fillText("?",16,17)});
 const capTex=b=>P.make("gf6-cap"+b,320,30,(c,w,h)=>{c.font="italic 19px Georgia,serif";c.textAlign="center";c.textBaseline="middle";c.lineWidth=5;c.strokeStyle="rgba(16,11,21,.85)";const t="“"+SAY[b]+"”";c.strokeText(t,w/2,h/2);c.fillStyle="#FFF4DC";c.fillText(t,w/2,h/2)});
 function buildHorse(V){const sp=(n,x,y,ay,w,h)=>P.sprite(htex(V,n),{x,y,ax:.5,ay,w,h,parent:V.hc});const A=(384-12)/384;
-  V.hs={body:sp("body",HB.body[0],GROUND,A,400,192),head:sp("head",HB.head[0],GROUND,A,160,192),tail:sp("tail",HB.tail[0],HB.tail[1],8/384,80,192),sa:sp("stand-a",HB.stand[0],HB.stand[1],(640-12)/640,320,320),sb:sp("stand-b",HB.stand[0],HB.stand[1],(640-12)/640,320,320)};
+  V.hs={body:sp("body",HB.body[0],GROUND,A,400,192),head:sp("head",HB.head[0],GROUND,A,160,192),tail:sp("tail",HB.tail[0],HB.tail[1],8/384,80,192),sa:sp("stand-a",HB.stand[0],HB.stand[1],(640-12)/640,320*SS,320*SS),sb:sp("stand-b",HB.stand[0],HB.stand[1],(640-12)/640,320*SS,320*SS)};
+  V.hsh=P.sprite(P.make("gf6-hsh",64,16,(c,w,h)=>{c.save();c.scale(1,h/w);const g=c.createRadialGradient(w/2,w/2,1,w/2,w/2,w/2);g.addColorStop(0,"rgba(12,18,20,.7)");g.addColorStop(.6,"rgba(12,18,20,.3)");g.addColorStop(1,"rgba(12,18,20,0)");c.fillStyle=g;c.fillRect(0,0,w,w);c.restore()}),{x:178,y:GROUND-2,w:330,h:30,parent:V.hc,z:0,alpha:.5}); /* soft ground shadow under the horse */
   V.hs.body.zIndex=1;V.hs.head.zIndex=2;V.hs.tail.zIndex=3;V.hs.sa.zIndex=4;V.hs.sb.zIndex=4;V.hs.sa.alpha=V.hs.sb.alpha=0;
   V.wedge=new PIXI.Graphics();V.wedge.zIndex=6;V.hc.addChild(V.wedge);V.tailL=P.light({x:TAILR[0]+20,y:TAILR[1]+70,r:70,color:0xFFC870,intensity:0});
   V.noseL=P.light({x:NOSE[0],y:NOSE[1],r:60,color:0xFFE3A0,intensity:0})}
 function mkSoc(V,s){const x=s.soc.x,y=s.soc.y;
-  if(P.tex("people")){const T=n=>cell(V,"s"+n,"people",[3*PE.cw,n*PE.ch,PE.cw,PE.ch],.25,()=>P.make("gf6-people",384,687,paintPeople)),idx={stand:0,ask:1,stride:2,finger:3};
+  if(P.tex("people")){const T=n=>cell(V,"s"+n,"people",[3*384,n*458,384,458],.25,()=>P.make("gf6-people",384,687,paintPeople),[3*PE.cw,n*PE.ch,PE.cw,PE.ch]),idx={stand:0,ask:1,stride:2,finger:3};
     const sp=P.sprite(T(0),{x,y,ax:.5,ay:PE.fy/PE.ch,w:PE.gw,h:PE.gh,parent:V.figs});let cur="stand";
     return{c:sp,pose(n){if(n!==cur){cur=n;sp.texture=T(idx[n])}},face(d){const a=Math.abs(sp.scale.x);sp.scale.x=d<0?-a:a},move(px,py){sp.position.set(px,py);sp.zIndex=py}}}
   const h=P.frames({tex:null,style:{kind:"thinker",height:100,palette:{cloak:"#7A6444",skin:"#E3C9A8",trim:"#4A3828"}}},{x,y,scale:1,parent:V.figs});h.play("idle");let cur="stand";
@@ -247,6 +249,7 @@ function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.b
     O.nr=P.sprite(ptex(V,"ring"),{x:NOSE[0],y:NOSE[1],w:56,h:56,parent:V.hc,z:9,alpha:0,blend:"add"});V.ext.push(O.nr)}}
 function viewHorse(s,V,t,rm){const h=s.hz,H_=V.hs,warn=h.ph==="warn",up=h.up?(rm?Math.min(1,h.upT/.8):eo(Math.min(1,h.upT/1.1))):0;
   H_.tail.rotation=(h.ang-90)*Math.PI/180;const wk=warn?(rm?.7:.5+.5*Math.sin(h.t*10)):h.ph==="swish"?.5:0;H_.tail.tint=wk>0?0xFFE6A8:0xFFFFFF;
+  V.hsh.width=lerp(330,250,up);V.hsh.x=lerp(178,180,up);
   const lying=1-up;H_.body.alpha=H_.head.alpha=lying;H_.tail.alpha=lying;
   if(h.up){const shake=h.upT>1.3&&h.upT<2.9&&!rm?Math.floor((h.upT-1.3)/.27)%2:0;H_.sa.alpha=shake?0:up;H_.sb.alpha=shake?up:0;
     const sy=rm?1:lerp(.5,1,eo(Math.min(1,h.upT/1.1)))*(1+.025*Math.sin(Math.PI*Math.min(1,(h.upT-.9)/.5)));H_.sa.scale.y=H_.sb.scale.y=Math.abs(H_.sa.scale.x)*sy;

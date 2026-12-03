@@ -55,10 +55,10 @@ async def run(kit, b, pg, G):
       o.afterKeep={ph:s.ph,kept:s.kept,mend:s.mendN,regrets:s.regrets,won:!!s.won};view(s);
       run(s,3);o.noHold={ph:s.ph,won:!!s.won};
       /* a hold of 1.0 s then release does not seal */
-      let i1=0;run(s,1.0,(s,x)=>{x.down={x:314,y:572}});run(s,.2);o.shortHold={ph:s.ph,t:+s.sealT.toFixed(2)};view(s);
+      let i1=0;run(s,1.0,(s,x)=>{x.down={x:324,y:573}});run(s,.2);o.shortHold={ph:s.ph,t:+s.sealT.toFixed(2)};view(s);
       /* a hold in the wrong place does nothing */
       run(s,2,(s,x)=>{x.down={x:60,y:300}});o.wrong={ph:s.ph};
-      let r2=null;for(let i=0;i<40&&r2!=='win';i++){const x=L.inp();x.down={x:314,y:572};r2=L.step(s,x,.05);if(i===10)view(s)}
+      let r2=null;for(let i=0;i<40&&r2!=='win';i++){const x=L.inp();x.down={x:324,y:573};r2=L.step(s,x,.05);if(i===10)view(s)}
       o.held={ph:s.ph,r:r2,out:s.out&&s.out.k};run(s,4);o.won=!!s.won;
       startMiniLoop();return o})()""")
     kit.add(G, "thieves_review", r["firstGold"] and r["missed"] >= 1 and r["requeued"] >= 1 and r["afterKeep"]["ph"] == "seal" and r["afterKeep"]["kept"] == r["G"] and r["afterKeep"]["mend"] == r["G"]
@@ -71,7 +71,7 @@ async def run(kit, b, pg, G):
       const a=T.add(s,'t',{n:6,ent:0});run(s,2.5);L.key(s,'aTap');o.empty={st:a.st,shoos:s.shoos};
       s.cur.x=a.x;s.cur.y=a.y-26;L.key(s,'aTap');o.hit={st:a.st,shoos:s.shoos};
       const s2=L.mk(0);quiet(s2);run(s2,.5,(s,x)=>{x.dx=1});o.moved=s2.cur.x>CURX0(s2);function CURX0(q){return 180}
-      const e=L.mk(2);e.ph='seal';e.cur.x=314;e.cur.y=572;let r2=null;for(let i=0;i<40&&r2!=='win';i++){const x=L.inp();x.a=true;r2=L.step(e,x,.05)}o.seal={ph:e.ph};view(e);
+      const e=L.mk(2);e.ph='seal';e.cur.x=324;e.cur.y=573;let r2=null;for(let i=0;i<40&&r2!=='win';i++){const x=L.inp();x.a=true;r2=L.step(e,x,.05)}o.seal={ph:e.ph};view(e);
       const f=L.mk(2);f.ph='seal';f.cur.x=100;f.cur.y=300;run(f,3,(s,x)=>{x.a=true});o.sealOff={ph:f.ph};
       const g=L.mk(0);quiet(g);g.cur.on=true;view(g);o.cursorDrawn=true;
       startMiniLoop();return o})()""")
@@ -101,7 +101,7 @@ async def run(kit, b, pg, G):
             if((a.k==='t'||a.k==='f')&&k>.9){seen[a.id]=1;cnt++;if(cnt%6!==0){PAINT.autoTap(x,a.x,a.y-26)}break}
             if(a.k==='v'&&!wrong[s.st]&&a.t>1.5&&s.stT>25){seen[a.id]=1;wrong[s.st]=1;PAINT.autoTap(x,a.x,a.y-26);break}}}
         else if(s.ph==='review'){for(const m of s.mom)if(m.st==='rise'&&m.t>1.2){if(m.g||(m.t>1.4&&!seen.gt&&(seen.gt=1))){PAINT.autoTap(x,m.x,m.y);break}}}
-        else if(s.ph==='seal'){resumeSeal++;if(resumeSeal>20)x.down={x:314,y:572}}
+        else if(s.ph==='seal'){resumeSeal++;if(resumeSeal>20)x.down={x:324,y:573}}
         L.step(s,x,.05);if(s.st!==was){marks.push(+s.t.toFixed(1))}}
       o.marks=marks;o.total=+s.t.toFixed(1);o.won=!!s.won;o.gold=s.gold;o.rate=G.rate(s);o.shooed=s.shooed;
       startMiniLoop();return o})()""")
@@ -117,7 +117,7 @@ async def run(kit, b, pg, G):
         s=L.mk(1);quiet(s);s.out={k:'dusk',t:.5};view(s,2);s.out={k:'dusk',t:1.8};view(s,2);
         s=L.mk(2);run(s,3);view(s,2);run(s,3.5);view(s,2);run(s,5);view(s,2);s.cur.on=true;view(s,2);
         for(let i=0;i<400&&s.ph==='review';i++){const x=L.inp();G.auto(s,x);L.step(s,x,.05);if(i%30===0)view(s,1)}
-        view(s,2);for(let i=0;i<10;i++){const x=L.inp();x.down={x:314,y:572};L.step(s,x,.05)}view(s,2);
+        view(s,2);for(let i=0;i<10;i++){const x=L.inp();x.down={x:324,y:573};L.step(s,x,.05)}view(s,2);
         for(let i=0;i<120&&!s.won;i++){const x=L.inp();G.auto(s,x);L.step(s,x,.05);if(i%20===0)view(s,1)}
         s._fl=3;for(const k of [0,.3,.7,.9,1]){G.bloom(s,k,1000)}
         o.plate=s.V.plate.alpha}catch(e){o.err=String(e)+' '+(e.stack||'').slice(0,200)}
@@ -138,3 +138,22 @@ async def run(kit, b, pg, G):
         (o.runs=o.runs||[]).push({st:s.st,t:+(n*.05).toFixed(1),dusk:s.goldDusk,shooed:s.shooed,rate:G.rate(s)})}
       startMiniLoop();return o})()""")
     kit.add(G, "thieves_mash_day", all(x["st"] == 2 and x["rate"] == 1 and x["shooed"] >= 2 for x in r["runs"]), f"seeded mash through Stages I and II: {r['runs']}")
+
+    # 13. fit shots (only with --mini-shots): a thief and a guest on screen in each day stage, a moment in the evening, the seal held
+    sd = getattr(kit.args, "mini_shots", None)
+    if sd:
+        import os
+        os.makedirs(sd, exist_ok=True)
+        PRE = "(()=>{" + HELP + "stopMiniLoop();const g=MS.g;"
+        POST = "PAINT.render()})()"
+        SET = "MS.s=s;miniPlay(false);miniPips();const fr=(n)=>{for(let i=0;i<n;i++){const x=L.inp();L.step(s,x,.05);g.view(s,performance.now());PAINT.frame(.05)}};"
+        shots = {
+            "fit1": "const s=L.mk(0);quiet(s);" + SET + "T.add(s,'t',{ent:0,t:1.4,sub:0,vi:0});T.add(s,'v',{ent:2,t:.8,sub:2,vi:6});T.add(s,'t',{ent:1,t:.4,sub:1,vi:1,bow:60});fr(16);",
+            "fit2": "const s=L.mk(1);quiet(s);s.stT=30;" + SET + "T.add(s,'f',{ent:0,t:1.6,vi:5});T.add(s,'v',{ent:2,t:1,sub:3,vi:7});T.add(s,'b',{ent:0,t:1.7});T.add(s,'t',{ent:1,t:.7,sub:3,vi:3,bow:-60});fr(16);",
+            "fit3": "const s=L.mk(2);s.log=[{g:1,sub:0,i:0},{g:0,sub:1,i:1},{g:1,sub:2,i:2},{g:1,sub:3,i:3},{g:1,sub:1,i:4}];T.setStage(s,2);s.stT=20;" + SET + "for(let i=0;i<80;i++){const x=L.inp();L.step(s,x,.05);g.view(s,performance.now());PAINT.frame(.05)}",
+            "fit4": "const s=L.mk(2);s.stT=20;" + SET + "for(let i=0;i<900&&s.ph!=='seal';i++){const x=L.inp();G.auto(s,x);L.step(s,x,.05);if(i%10===0){g.view(s,performance.now());PAINT.frame(.05)}}for(let i=0;i<14;i++){const x=L.inp();x.down={x:324,y:573};L.step(s,x,.05);g.view(s,performance.now());PAINT.frame(.05)}",
+        }
+        for k, js in shots.items():
+            await pg.evaluate(PRE + js + POST)
+            await pg.screenshot(path=os.path.join(sd, f"thieves_{k}.png"))
+        await pg.evaluate("(async()=>{closeMini();await __G.open()})()")

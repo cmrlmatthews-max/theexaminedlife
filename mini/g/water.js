@@ -12,12 +12,12 @@ const ART={}; /* later: back1, back2, back3 (9:16 paintings), sp (sprite sheet),
 /* ---- constants (design units 360 x 780) ---- */
 const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y of each back painting (FRAMES-l1.md) */
 const GX=26,GY=258,CS=44,GC=7,GR=9,N=63; /* grid: left x, top y, cell size, columns, rows, cells (play stays above y 654) */
-const TICK=.4,FASTK=2.5,CLAYT=4,FULLT=6,TILT=1,ROLL=2.4; /* water step s, time factor of the hold, clay wear s, full-pool wait s, boulder tilt s, boulder roll s */
+const WAKE=[2,.8],TICK=.4,FASTK=2.5,CLAYT=4,FULLT=6,TILT=1,ROLL=2.4; /* water step s, time factor of the hold, clay wear s, full-pool wait s, boulder tilt s, boulder roll s */
 const FEW=[1,2,0]; /* fewest lifts in each stage */
 const LZP=[64,214],LZW=[96,646],LZE=[330,646],LZ_SC=.40; /* Laozi's feet on the knoll, where he wades in, where he walks off; draw scale of the 320 x 256 px pose cells */
 const SHP=[318,206],SHH=[290,158,58,56]; /* shell feet; its tap rectangle x,y,w,h */
 const SPH=34; /* the spring's hold zone: half side around its cell centre */
-const ARTP=[[180,628],[GX+6*CS+22,GY+6*CS+30],[GX+5*CS+22,GY+8*CS+8]]; /* where each stage's artifact shows (slips, river stone, bell) */
+const ARTP=[[180,628],[GX+6*CS+22,GY+5*CS+28],[GX+5*CS+22,GY+8*CS+8]]; /* where each stage's artifact shows (slips, river stone, bell) */
 const STOUT=[2.2,2.2,3]; /* outro length by stage, s */
 /* tight rects [x,y,w,h] px of each object INSIDE its own 256 px cell of the sprite sheet "sp" (4 x 3 cells, one object per cell, order SPN); game size = GS */
 const R={stone:[48,60,160,152],bedrock:[40,40,176,176],clay:[44,44,168,168],seed:[96,72,64,112],boulder:[20,20,216,216],shell:[40,56,176,148],spring:[28,44,200,168],slips:[20,52,216,148],riverstone:[28,76,200,112],bell:[64,40,128,180]};
@@ -30,10 +30,10 @@ const SO=0,OP=1,FD=2,ST=3,BD=4,CL=5,BO=6,SP=7,SF=8; /* soil, open channel, dry t
 const CHT={"#":SO,".":OP,T:FD,S:ST,B:BD,C:CL,X:BO,W:SP,F:SF,p:OP};
 /* the three stage maps, row by row (# soil . channel T terrace S stone B bedrock C clay X boulder W spring F bare field p pool cell) */
 const MAPS=[
- ["###W###","###.###","TTTTTTT","#B#B##S","TTTTTTT","C##B#B#","TTTTTTT","#B##S#B","####.##"],
- ["###W###","###.###",".......","S##B##S","TTTTT#.","#S#B#B.","..F....","#B###B#","#######"],
- ["#W#####","#ppppp#","#ppppp#","#ppppp#","#ppppp#","#ppppp#","#SBXB##","#S#.##B","#TTTTT#"]];
-const GATES=[[[6,3]],[[0,3],[6,3]],[]],SIDE=[[1,6],[1,7]]; /* stones that auto lifts; the side channel of Stage III (auto hook s.autoSide) */
+ ["W######",".......","#B####.","TTTTTTT","SB##B##","TTTTTTT","#B##B#C","TTTTTTT","##S#B##"],
+ ["W######",".......","SB##B#S","TTTTT#.","#S#B#B.",".......",".B#B#B#","......F","B#B#B#B"],
+ ["Wpppppp","ppppppp","ppppppp","ppppppp","ppppppp","ppppppp","SBBXBB#","S##.###","TTTTTTT"]];
+const GATES=[[[0,4]],[[0,2],[6,2]],[]],SIDE=[[0,6],[0,7]]; /* stones that auto lifts; the side channel of Stage III (auto hook s.autoSide) */
 const cxo=c=>GX+c*CS+CS/2,cyo=r=>GY+r*CS+CS/2,ci=(c,r)=>r*GC+c;
 const solid=t=>t===SO||t===ST||t===BD||t===CL||t===BO;
 const snd=n=>{if(typeof sfx==="function")try{sfx("wa_"+n)}catch(e){}};
@@ -60,7 +60,7 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.wa_lift){Object.ass
 function loadMap(s,n){const M=MAPS[n],t=new Uint8Array(N);s.pool=[];s.sp=0;s.bi=-1;
   for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const ch=M[r].charAt(c),i=ci(c,r);t[i]=CHT[ch];if(ch==="p")s.pool.push(i);if(ch==="W")s.sp=i;if(ch==="X")s.bi=i}
   s.m=t;s.wet=new Uint8Array(N);s.wt=new Float32Array(N);s.cl=new Float32Array(N);s.rest=new Uint8Array(N);s.wet[s.sp]=1;s.acc=0;s.simT=0;s.fullT=0;s.bo=null;s.fast=false;s.fastT=0;s.flowT=0;s.chT=0;
-  s.sd={i:s.sp,h:1,vis:new Uint8Array(N),root:-1,t:0};s.sd.vis[s.sp]=1;s.mv=(s.mv||0)+1;s.ver=(s.ver||0)+1;s.out=null;s.cur={c:s.sp%GC,r:0}}
+  s.sd={i:s.sp,h:1,w:0,vis:new Uint8Array(N),root:-1,t:0};s.sd.vis[s.sp]=1;s.mv=(s.mv||0)+1;s.ver=(s.ver||0)+1;s.out=null;s.cur={c:s.sp%GC,r:0};s.wk=s.rs?WAKE[1]:WAKE[0];s.rs=0}
 function setStage(s,n){s.st=n;s.stT=0;s.stBed=0;loadMap(s,n)}
 function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)} /* stageUp (page) gives the cleared stage's artifact and shows the banner */
 const tryOnce=()=>{if(typeof miniTry==="function")miniTry()};
@@ -73,7 +73,9 @@ function actCell(s,i){const t=s.m[i];if(t===ST)liftStone(s,i);else if(t===BD||t=
 function tapAt(s,x,y){if(x>=SHH[0]&&x<SHH[0]+SHH[2]&&y>=SHH[1]&&y<SHH[1]+SHH[3]){resetStage(s);return}
   if(x<GX||x>=GX+GC*CS||y<GY||y>=GY+GR*CS)return;actCell(s,ci(((x-GX)/CS)|0,((y-GY)/CS)|0))}
 /* the reset shell: the stage layout starts again; lifts, lf and bedrock stay (a reset never clears the counts) */
-function resetStage(s){loadMap(s,s.st);s.resets++;s.fx.push(["reset",0]);snd("reset");tryOnce()}
+function resetStage(s){s.rs=1;loadMap(s,s.st);s.resets++;s.fx.push(["reset",0]);snd("reset");tryOnce()}
+/* true when the grid cell under p is a stone, bedrock, clay or the boulder (a press there is a tap, not a wait) */
+function cellObstacle(s,p){if(p.x<GX||p.x>=GX+GC*CS||p.y<GY||p.y>=GY+GR*CS)return false;const t=s.m[ci(((p.x-GX)/CS)|0,((p.y-GY)/CS)|0)];return t===ST||t===BD||t===CL||t===BO}
 const inSpring=(s,p)=>p&&Math.abs(p.x-cxo(s.sp%GC))<=SPH&&Math.abs(p.y-cyo((s.sp/GC)|0))<=SPH+4;
 function moveCur(s,dc,dr){s.pad=true;s.cur.c=cl(s.cur.c+dc,0,GC-1);s.cur.r=cl(s.cur.r+dr,0,GR-1)}
 /* one water step: compute full runs and resting cells, then every wet cell spreads down first, else sideways when held up */
@@ -86,14 +88,15 @@ function simTick(s){const m=s.m,w=s.wet,nw=s.nw||(s.nw=new Uint8Array(N)),full=s
     for(let d=-1;d<=1;d+=2){const cc=c+d;if(cc<0||cc>=GC)continue;const n=i+d;if(solid(m[n])||w[n])continue;
       if(!grounded){const nb=r===GR-1?-1:n+GC;if(nb>=0&&!solid(m[nb])&&!w[nb])continue}nw[n]=1}}
   for(let i=0;i<N;i++)if(nw[i]&&!w[i]){w[i]=1;s.wt[i]=0;const t=m[i];if(t===FD&&s.chT<=0){s.chT=.45;snd("field")}if(t===FD||t===SF)s.fx.push(["field",i])}}
-/* Stage II: the seed floats on the water. It moves each step into a wet, unvisited cell: down, then on in its heading, then back the other way, then up. On the bare field it roots. */
+/* Stage II: the seed floats on the water. It moves each step into a wet, unvisited cell: on in its heading, else down, else back the other way, else up; it waits while its heading is open and the water is still coming (so a branch it floats past does not catch it). On the bare field it roots. */
 function seedMove(s){const sd=s.sd;if(sd.root>=0)return;const i=sd.i,r=(i/GC)|0,c=i%GC,h=sd.h,cand=[];
-  if(r<GR-1)cand.push(i+GC,0);if(c+h>=0&&c+h<GC)cand.push(i+h,h);if(c-h>=0&&c-h<GC)cand.push(i-h,-h);if(r>0)cand.push(i-GC,0);
-  for(let k=0;k<cand.length;k+=2){const n=cand[k];if(s.wet[n]&&!sd.vis[n]&&!solid(s.m[n])){sd.i=n;sd.vis[n]=1;if(cand[k+1])sd.h=cand[k+1];if(s.m[n]===SF){sd.root=n;sd.t=0;s.fx.push(["root",n]);snd("root")}return}}}
+  if(c+h>=0&&c+h<GC)cand.push(i+h,h);if(r<GR-1)cand.push(i+GC,0);if(c-h>=0&&c-h<GC)cand.push(i-h,-h);if(r>0)cand.push(i-GC,0);
+  for(let k=0;k<cand.length;k+=2){const n=cand[k];if(k===0&&sd.w<3&&!s.wet[n]&&!sd.vis[n]&&!solid(s.m[n])){sd.w++;return} /* its heading is open: it waits up to 3 steps for the water to come on */
+    if(s.wet[n]&&!sd.vis[n]&&!solid(s.m[n])){sd.i=n;sd.w=0;sd.vis[n]=1;if(cand[k+1])sd.h=cand[k+1];if(s.m[n]===SF){sd.root=n;sd.t=0;s.fx.push(["root",n]);snd("root")}return}}}
 function allWet(s){for(let i=0;i<N;i++)if(s.m[i]===FD&&!s.wet[i])return false;return s.st!==1||s.sd.root>=0}
 function neighbourWet(s,i){const r=(i/GC)|0,c=i%GC;return(c>0&&s.wet[i-1])||(c<GC-1&&s.wet[i+1])||(r>0&&s.wet[i-GC])||(r<GR-1&&s.wet[i+GC])}
-/* the world for one step: time runs x2.5 while the spring is held; water steps every .4 s; clay wears; the pool, the boulder, the seed */
-function stepWorld(s,dt){const sd=dt*(s.fast?FASTK:1);s.simT+=sd;s.acc+=sd;s.chT=Math.max(0,s.chT-sd);
+/* the world for one step: time runs x2.5 while the spring is held; the spring wakes (WAKE: 2 s at a stage start, .8 s after a reset: no water moves before that); water steps every .4 s; clay wears; the pool, the boulder, the seed */
+function stepWorld(s,dt){const sd=dt*(s.fast?FASTK:1);if(s.wk>0){s.wk-=sd;if(s.wk>0)return}s.simT+=sd;s.acc+=sd;s.chT=Math.max(0,s.chT-sd);
   while(s.acc>=TICK){s.acc-=TICK;simTick(s);if(s.st===1&&!s.out)seedMove(s)}
   for(let i=0;i<N;i++){if(s.wet[i])s.wt[i]+=sd;if(s.m[i]===CL&&neighbourWet(s,i)){s.cl[i]+=sd;if(s.cl[i]>=CLAYT){s.m[i]=OP;s.mv++;s.fx.push(["clay",i]);snd("clay")}}}
   if(s.st===1&&s.sd.root>=0)s.sd.t+=dt;
@@ -102,7 +105,7 @@ function stepWorld(s,dt){const sd=dt*(s.fast?FASTK:1);s.simT+=sd;s.acc+=sd;s.chT
   s.flowT+=dt;if(s.flowT>=.95){s.flowT=0;let n=0;for(let i=0;i<N;i++)n+=s.wet[i];if(n>1)snd(n>16?"flow2":"flow")}}
 function extraOf(s){if(!s.lf)return Math.max(0,(s.lifts||0)-3);let e=0;for(let i=0;i<3;i++)e+=Math.max(0,(s.lf[i]||0)-FEW[i]);return e}
 /* outro: the stage's artifact shows; the last one returns "win" */
-function stepOut(s,dt){const o=s.out;o.t+=dt;if(o.t>=STOUT[s.st]){if(s.st<2){goStage(s,s.st+1);return}return"win"}}
+function stepOut(s,dt){const o=s.out;o.t+=dt;if(s.st===2&&!o.b&&o.t>=.4){o.b=1;snd("bell")}if(o.t>=STOUT[s.st]){if(s.st<2){goStage(s,s.st+1);return}return"win"}}
 
 PAINT.game({id:"water",who:"laozi",land:"l3",title:"Be Water",
   setup:["Water never argues with a rock. It goes around, or it waits, and it wins anyway.","Help it along. Don’t push."],
@@ -113,17 +116,19 @@ PAINT.game({id:"water",who:"laozi",land:"l3",title:"Be Water",
   lines:[null,"The water can carry what you can’t. Just open the way.","Even that boulder. Give the water somewhere to go, and wait."],
   win:"You hardly did anything. That’s the best praise I know.",
   walk:["Take the slips. Five thousand words, and most of them say: do less.","Take the stone. The river spent a hundred years on it.","Take the bell. The story goes that I rode west on a buffalo and never came back."],
-  fl:["The water found its way.","You lifted only what you had to.","You hardly touched a thing, and every field is green."],
-  flNext:["Lift a few less. Let the water work.","Leave the bedrock alone."],
+  fl:["The water found its way.","You let the water do most of the work.","You hardly touched a thing, and every field is green."],
+  flNext:["Lift fewer stones. Let the water work.","Leave the bedrock alone."],
   art:ART,
   init(s){Object.assign(s,{lifts:0,lf:[0,0,0],bedrock:0,resets:0,seed:7919,fx:[],pad:false,aT:-9,ver:0,mv:0});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;
     /* input first: taps, A, arrows, then the hold (spring or B) */
+    const dn=inp.down;if(!dn){s.hd=0;s.hdOk=null}else if(s.hdOk===null||s.hdOk===undefined){s.hdOk=!cellObstacle(s,dn)} /* a press that starts on a stone, bedrock, clay or the boulder never waits */
     if(!s.out){for(const tp of inp.taps||[])tapAt(s,tp.x,tp.y);
       if(inp.lTap)moveCur(s,-1,0);if(inp.rTap)moveCur(s,1,0);if(inp.uTap)moveCur(s,0,-1);if(inp.dTap)moveCur(s,0,1);
       if(inp.aTap){s.pad=true;actCell(s,ci(s.cur.c,s.cur.r))}}
-    const hold=!s.out&&!!(inp.b||inSpring(s,inp.down));if(hold&&!s.fast)snd("hold");s.fast=hold;if(hold)s.fastT+=dt;
+    if(dn&&s.hdOk&&dn.x>=GX&&dn.x<GX+GC*CS&&dn.y>=GY&&dn.y<GY+GR*CS)s.hd=(s.hd||0)+dt;
+    const hold=!s.out&&!!(inp.b||inSpring(s,inp.down)||(s.hd||0)>=.25); /* wait: B, the spring, or a press of .25 s on any other cell of the hill */if(hold&&!s.fast)snd("hold");s.fast=hold;if(hold)s.fastT+=dt;
     stepWorld(s,dt);
     if(s.out){const r=stepOut(s,dt);if(r==="win"){s.won=true;return"win"}}
     else if(allWet(s)){s.out={k:"out",t:0};s.fast=false;snd("done");s.fx.push(["done",0])}},
@@ -221,13 +226,13 @@ const SOILC=[0x8C6C4C,0x836446,0x937352,0x7B5F43,0x8A6A4A],BED_C=0x4F3B2A,FDC=0x
 function drawBed(s,V){V.mv=s.mv;const g=V.bedg;g.clear();
   for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const i=ci(c,r),t=s.m[i],x=GX+c*CS,y=GY+r*CS,h=(c*7+r*13+(c^r))%5;
     if(solid(t)&&t!==ST&&t!==BD&&t!==CL&&t!==BO){ /* soil */
-      g.rect(x,y,CS,CS).fill({color:SOILC[h]});g.rect(x,y+CS*.55,CS,CS*.45).fill({color:0x000000,alpha:.1});
+      g.rect(x,y,CS,CS).fill({color:SOILC[h],alpha:.8});g.rect(x,y+CS*.55,CS,CS*.45).fill({color:0x000000,alpha:.1});
       g.rect(x+6+h*3,y+10+((c+r)%3)*8,10,2).fill({color:0xFFF0D0,alpha:.12});g.rect(x+20-h*2,y+30-((c*r)%3)*5,8,2).fill({color:0x000000,alpha:.12});
       if(r>0&&!solid(s.m[i-GC]))g.rect(x,y,CS,4).fill({color:0xC4A878,alpha:.85});if(r<GR-1&&!solid(s.m[i+GC])){} }
-    else if(t===FD||t===SF){g.rect(x,y,CS,CS).fill({color:t===SF?0xD2BC92:FDC});g.rect(x,y+CS*.6,CS,CS*.4).fill({color:0x6A4E2E,alpha:.18});
+    else if(t===FD||t===SF){g.rect(x,y,CS,CS).fill({color:t===SF?0xD2BC92:FDC,alpha:.88});g.rect(x,y+CS*.6,CS,CS*.4).fill({color:0x6A4E2E,alpha:.18});
       g.moveTo(x+8,y+14).lineTo(x+16,y+20).lineTo(x+13,y+30).stroke({width:1.5,color:0x7A5C36,alpha:.35});g.moveTo(x+28,y+22).lineTo(x+34,y+30).stroke({width:1.5,color:0x7A5C36,alpha:.3});
       if(t===SF)g.ellipse(x+CS/2,y+CS-12,10,4).fill({color:0x6A4E2E,alpha:.3})}
-    else{g.rect(x,y,CS,CS).fill({color:BED_C});g.rect(x,y,CS,CS*.45).fill({color:0x000000,alpha:.18});g.rect(x+2,y+CS-6,CS-4,3).fill({color:0xB89C70,alpha:.22});
+    else{g.rect(x,y,CS,CS).fill({color:BED_C,alpha:.92});g.rect(x,y,CS,CS*.45).fill({color:0x000000,alpha:.18});g.rect(x+2,y+CS-6,CS-4,3).fill({color:0xB89C70,alpha:.22});
       if(c>0&&solid(s.m[i-1])||c===0)g.rect(x,y,3,CS).fill({color:0x000000,alpha:.2});if(c<GC-1&&solid(s.m[i+1])||c===GC-1)g.rect(x+CS-3,y,3,CS).fill({color:0x000000,alpha:.2})}}
   g.rect(GX-3,GY-3,GC*CS+6,3).fill({color:LEAD,alpha:.5});g.rect(GX-3,GY+GR*CS,GC*CS+6,3).fill({color:LEAD,alpha:.5});g.rect(GX-3,GY-3,3,GR*CS+6).fill({color:LEAD,alpha:.5});g.rect(GX+GC*CS,GY-3,3,GR*CS+6).fill({color:LEAD,alpha:.5})}
 const WC=[0x7CC4C4,0x6AB6BC,0x5AA6B2,0x4C98A6,0x3F8A9C];

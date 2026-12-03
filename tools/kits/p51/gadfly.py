@@ -144,3 +144,19 @@ async def run(kit, b, pg, G):
     # 12. the lantern rate table: 3 = tail 0, useless 0 and a chain of 4+; 2 = tail <= 2 and useless <= 2; else 1
     rt = await pg.evaluate("(()=>{const g=__G.g,f=o=>g.rate(Object.assign({tail:0,useless:0,chain:0},o));return [f({}),f({chain:4}),f({chain:3}),f({chain:5,tail:2,useless:2}),f({chain:5,tail:3}),f({chain:5,useless:3}),f({chain:4,tail:1}),f({chain:4,useless:1}),f({chain:9,tail:3,useless:3})]})()")
     kit.add(G, "gadfly_lanterns", rt == [2, 3, 2, 2, 1, 1, 2, 2, 1], f"rate for clean no chain / clean chain 4 / chain 3 / 2+2 / tail 3 / useless 3 / 1 tail / 1 swat / 3+3 = {rt} (want 2,3,2,2,1,1,2,2,1)")
+    # 13. review shots (only with --mini-shots): each stage with bubbles open, Stage III pulled back to the whole city
+    shotdir = getattr(kit.args, "mini_shots", None)
+    if shotdir:
+        import os
+        os.makedirs(shotdir, exist_ok=True)
+        setup = {
+            0: "speak(s,1);speak(s,4);",
+            1: "speak(s,2);speak(s,8);put(s,300,455);s.hz.nx=.01;",
+            2: "speak(s,1);speak(s,10);speak(s,18);put(s,300,455);s.stT=3;s.cit.filter(q=>q.d===0&&q.i%3===0).forEach(q=>{q.st='argue'});s.hz.lamps[0]=1;s.hz.lampT[0]=1;",
+        }
+        for st in range(3):
+            n = 40 if st < 2 else 30
+            await pg.evaluate("(()=>{" + HELP + f"stopMiniLoop();const s=L.mk({st});MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;" + setup[st]
+                              + f"for(let i=0;i<{n};i++){{L.step(s,L.inp());G.view(s,performance.now());PAINT.frame(.05)}}PAINT.render()}})()")
+            await pg.screenshot(path=os.path.join(shotdir, f"gadfly_fit{st + 1}.png"))
+        await pg.evaluate("(async()=>{closeMini();await __G.open()})()")

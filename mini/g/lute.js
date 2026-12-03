@@ -12,8 +12,8 @@ const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp"}; /* the shared Wanderer
 const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y of each layer */
 const GROUND=376,BUD=[112,376],WAN=[228,380],TREE=[270,376],BIRD=[232,182]; /* bank line y, Buddha's seat, the Wanderer's feet, trunk base, the bird on the bough */
 const LUTE=[10,415,340,150],ROWS=[446,490,534],PEG_X=48,NUT_X=74,BRIDGE_X=270; /* lute sprite x, y, w, h; the three string rows (y); peg x; nut x; bridge x */
-const RIVER=[572,656],LAMPS=[54,117,180,243,306],LAMP_Y=628,RINGS=[[90,606],[180,606],[270,606]],DROP_Y=566; /* water top and bottom, lamp slots, ring centres per string, where the drop leaves the lute */
-const HAND=[154,336],WHEEL_SRC=[150,628],LEAF_FROM=[196,64],LEAF_ON=[150,468],LEAF_REST=[322,402]; /* the Buddha's open hand, where the wheel rises, the leaf's start, where it lands on the lute, where it rests */
+const RIVER=[572,656],LAMPS=[90,135,180,225,270],LAMP_Y=628,RINGS=[[90,606],[180,606],[270,606]],DROP_Y=566; /* water top and bottom, lamp slots, ring centres per string, where the drop leaves the lute */
+const HAND=[154,336],WHEEL_SRC=[150,628],LEAF_FROM=[196,64],LEAF_ON=[150,468],LEAF_REST=[326,392]; /* the Buddha's open hand, where the wheel rises, the leaf's start, where it lands on the lute, where it rests */
 const MONK_IN=[396,396],MONK_AT=[268,396],BOWL_AT=[214,338]; /* the monk's start and stop (feet), the Wanderer's bowl (held at his hands) */
 const BU_SC=.5,BU_AY=.97; /* Buddha pose sheet: draw scale (cell 256 px = 128 units), anchor y (base 8 px above the cell bottom) */
 const PEG_R=26,STR_X0=78,STR_X1=348,STR_H=22,THUMB=660; /* peg hit radius; string tap zone x range and half height; taps below y 660 are the thumb zone */
@@ -85,7 +85,7 @@ function readInput(s,inp,dt){const taps=inp.taps||[];
   if(Math.abs(s.v)<.05)s.v=0;
   if(s.v){turn(s,s.v*dt);if(s.v&&Math.abs(s.v)<.4)endSeg(s,s.sel)}else if(s.seg[s.sel].dir)endSeg(s,s.sel)}
 /* Stage III: the season turns and one or two strings drift */
-function turnSeason(s){s.sea0=s.sea<0?-1:s.sea;s.sea=(s.sea+1)%4;s.seaP=0;const c=SEAS[s.sea],two=rnd(s)<.5,a=Math.floor(rnd(s)*3);const pickd=two?[a,(a+1+(rnd(s)<.5?0:1))%3]:[a];
+function turnSeason(s){s.sea0=s.sea<0?-1:s.sea;s.sea=(s.sea+1)%4;s.seaP=0;const c=SEAS[s.sea],two=rnd(s)<.25,a=Math.floor(rnd(s)*3);const pickd=two?[a,(a+1+(rnd(s)<.5?0:1))%3]:[a];
   for(const i of pickd){const amt=c.sg*(DRIFT[0]+rnd(s)*(DRIFT[1]-DRIFT[0]));s.dr.push({i,amt,t:0,ap:0});s.fx.push(["drift",i,c.sg]);snd(c.sg<0?"drift":"drifu")}
   s.fx.push(["season",s.sea]);snd("season");s.seaT=SEAT[0]+rnd(s)*(SEAT[1]-SEAT[0])}
 function stepDrift(s,dt){let w=0;for(let k=0;k<s.dr.length;k++){const d=s.dr[k];d.t+=dt;const e=eio(Math.min(1,d.t/DRT)),dd=d.amt*(e-d.ap);d.ap=e;s.p[d.i]=s.n[d.i]+cl(err(s,d.i)+dd,-EMAX,EMAX);if(d.t<DRT)s.dr[w++]=d}s.dr.length=w}
@@ -157,11 +157,11 @@ P.game({id:"lute",who:"buddha",land:"l3",title:"Tune the Lute",
     V.rg=new PIXI.Graphics();V.rg.zIndex=12;P.world.addChild(V.rg);
     V.lamp=LAMPS.map(x=>P.sprite(tex(V,"lamp"),{x,y:LAMP_Y,ax:.5,ay:.7,w:GS.lamp[0],h:GS.lamp[1],parent:P.world,z:15,alpha:.2}));V.lampL=LAMPS.map(x=>{const l=P.light({x,y:LAMP_Y-6,r:40,color:0xFFC870,intensity:0,flicker:.3});V.ext.push(l);return l});
     V.lute=P.sprite(tex(V,"lute"),{x:LUTE[0],y:LUTE[1],ax:0,ay:0,w:LUTE[2],h:LUTE[3],parent:P.world,z:20});
-    V.lt=new PIXI.Graphics();V.lt.zIndex=22;P.world.addChild(V.lt);
+    V.lt=new PIXI.Graphics();V.lt.zIndex=22;P.world.addChild(V.lt);V.lt2=new PIXI.Graphics();V.lt2.zIndex=24;P.world.addChild(V.lt2);
     V.peg=ROWS.map(y=>P.sprite(tex(V,"peg"),{x:PEG_X,y,w:GS.peg[0],h:GS.peg[1],parent:P.world,z:23}));
-    V.bud=makeBud(V);V.bud.c.zIndex=25;V.budShadow=P.shadow&&P.shadow(V.bud.c,{w:84,h:14,alpha:.35});V.budPose="idle";
+    V.bud=makeBud(V);V.bud.c.zIndex=25;V.budShadow=P.shadow&&P.shadow(V.bud.c,{w:84,h:14,alpha:.35});if(V.budShadow)V.budShadow.c.zIndex=24;V.budPose="idle";
     const art=!!P.tex("walk");V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:12,anchor:[.5,1],clips:{idle:[0,0],walk:[8,23]},style:{kind:"wanderer",height:90}},{x:WAN[0],y:WAN[1],scale:art?.45:1,parent:P.world});
-    V.hero.c.zIndex=30;V.hero.face(-1);V.shadow=P.shadow&&P.shadow(V.hero.c,{w:44,h:9,alpha:.4});
+    V.hero.c.zIndex=30;V.hero.face(-1);V.shadow=P.shadow&&P.shadow(V.hero.c,{w:44,h:9,alpha:.4});if(V.shadow)V.shadow.c.zIndex=29;
     V.bird=P.sprite(tex(V,"birdA"),{x:BIRD[0],y:BIRD[1],ax:.5,ay:1,w:GS.birdA[0],h:GS.birdA[1],parent:P.world,z:33});V.birdL=P.light({x:BIRD[0],y:BIRD[1]-12,r:30,color:GOLD,intensity:0});V.ext.push(V.birdL);
     V.monk=P.sprite(tex(V,"monk"),{x:MONK_IN[0],y:MONK_IN[1],ax:.5,ay:1,w:GS.monk[0],h:GS.monk[1],parent:P.world,z:31,alpha:0});
     V.bowl=P.sprite(tex(V,"bowl"),{x:BOWL_AT[0],y:BOWL_AT[1],ax:.5,ay:.5,w:GS.bowl[0],h:GS.bowl[1],parent:P.world,z:34,alpha:0});V.rice=new PIXI.Graphics();V.rice.zIndex=35;P.world.addChild(V.rice);
@@ -186,7 +186,7 @@ P.game({id:"lute",who:"buddha",land:"l3",title:"Tune the Lute",
 function strY(s,i,u,rm){const e=err(s,i),live=s.live[i],q=s.pl[i];let sag=live?(e<-TOL?Math.min(4,(-e-TOL)*.15):0):5,vib=0;
   if(live&&q.t<1.8)vib=(rm?1.2:3.4)*Math.exp(-q.t*2.4)*Math.sin(q.t*46);
   return ROWS[i]+(sag+vib)*4*u*(1-u)}
-function stringsView(s,V,rm){const g=V.lt;g.clear();const N=12,out=s.out;
+function stringsView(s,V,rm){const g=V.lt;g.clear();V.lt2.clear();const N=12,out=s.out;
   for(let i=0;i<3;i++){const live=s.live[i],y=ROWS[i];
     if(s.sel===i&&live&&!out){g.moveTo(PEG_X,y);for(let k=0;k<=N;k++)g.lineTo(lerp(NUT_X,BRIDGE_X,k/N),strY(s,i,k/N,rm));g.stroke({width:10,color:GOLD,alpha:.13})}
     g.moveTo(PEG_X,y);for(let k=0;k<=N;k++)g.lineTo(lerp(NUT_X,BRIDGE_X,k/N),strY(s,i,k/N,rm)+1.5);g.stroke({width:3.6,color:LEAD,alpha:live?.4:.2});
@@ -194,14 +194,15 @@ function stringsView(s,V,rm){const g=V.lt;g.clear();const N=12,out=s.out;
     const th=s.thr[i];if(th>.01){const n=Math.max(1,Math.ceil(N*th));g.moveTo(NUT_X,strY(s,i,0,rm));for(let k=1;k<=n;k++){const u=Math.min(th,k/N);g.lineTo(lerp(NUT_X,BRIDGE_X,u),strY(s,i,u,rm))}
       g.stroke({width:4.4,color:0xFFE9B0,alpha:.35});g.moveTo(NUT_X,strY(s,i,0,rm));for(let k=1;k<=n;k++){const u=Math.min(th,k/N);g.lineTo(lerp(NUT_X,BRIDGE_X,u),strY(s,i,u,rm))}g.stroke({width:2.4,color:GOLD,alpha:.98})}
     /* around the peg: the picked peg glows; a gold arc fills while the string holds within the set band; a full ring when set */
-    if(live){const e=Math.abs(err(s,i));
-      if(s.sel===i&&!out)g.circle(PEG_X,y,20).stroke({width:2.5,color:GOLD,alpha:.7+(rm?0:.2*Math.sin(s.t*3))});
-      if(s.set[i])g.circle(PEG_X,y,23.5).stroke({width:3,color:GOLD,alpha:.9});
-      else if(e<=TOL&&s.setT[i]>0)g.arc(PEG_X,y,23.5,-Math.PI/2,-Math.PI/2+Math.PI*2*s.setT[i]/SETT).stroke({width:3,color:0xFFF0C0,alpha:.95})}}}
+    if(live){const e=Math.abs(err(s,i)),h=V.lt2;
+      if(s.sel===i&&!out){h.moveTo(PEG_X+20,y);h.circle(PEG_X,y,20).stroke({width:2.5,color:GOLD,alpha:.7+(rm?0:.2*Math.sin(s.t*3))})}
+      if(s.set[i]){h.moveTo(PEG_X+23.5,y);h.circle(PEG_X,y,23.5).stroke({width:3,color:GOLD,alpha:.9})}
+      else if(e<=TOL&&s.setT[i]>0){const a0=-Math.PI/2;h.moveTo(PEG_X,y-23.5);h.arc(PEG_X,y,23.5,a0,a0+Math.PI*2*s.setT[i]/SETT).stroke({width:3,color:0xFFF0C0,alpha:.95})}}}}
 function pegsView(s,V,rm){for(let i=0;i<3;i++){const p=V.peg[i],live=s.live[i];p.rotation=s.p[i]*.05;p.alpha=live?1:.55;p.tint=live&&s.sel===i?0xFFF2CC:0xFFFFFF}
   const i=s.sel,fast=Math.min(1,Math.abs(s.v)/40);V.sel.set({x:PEG_X,y:ROWS[i],intensity:s.out?0:.16+.5*fast+(s.set[i]?.2:0),r:34})}
 /* rings on the water: a drop falls from the lute, then the rings show the pitch of that pluck (tight and jittering, slow wide and sagging, or one clear ring) */
 function ringsView(s,V,rm){const g=V.rg;g.clear();
+  for(let i=0;i<3;i++)if(s.live[i])g.ellipse(RINGS[i][0],RINGS[i][1],16,5).stroke({width:1.2,color:0xDDEBEA,alpha:.18}); /* a faint place on the water for each live string */
   for(let i=0;i<3;i++){const q=s.pl[i];if(q.t>3.4)continue;const cx=RINGS[i][0],cy=RINGS[i][1],d0=.22;
     if(q.t<d0){g.circle(cx,lerp(DROP_Y,cy,q.t/d0),2.4).fill({color:0xEAF5F2,alpha:.85});continue}
     const t=q.t-d0,e=q.e,ae=Math.abs(e);
@@ -316,9 +317,9 @@ function drawBud(c,x,y,k,pose){c.save();c.translate(x,y);c.scale(k,k);
   ell(c,0,-22,13,6,"#e3cdb4");
   if(pose===2){c.strokeStyle="#e3cdb4";c.lineWidth=7;c.lineCap="round";c.beginPath();c.moveTo(18,-62);c.lineTo(40,-38);c.lineTo(52,-34);c.stroke();ell(c,54,-34,6,3.4,"#ecd8c0")}
   c.save();c.translate(0,pose===1?4:0);c.rotate(pose===1?.1:0);
-  ell(c,0,-86,13.5,15.5,"#e3cdb4");ell(c,0,-103,6.5,5,"#2a1f14");ell(c,-1,-96,12.5,8,"#2a1f14");
-  c.strokeStyle="#4a3020";c.lineWidth=1.3;c.beginPath();c.arc(-5,-86,2.6,.15*Math.PI,.85*Math.PI);c.stroke();c.beginPath();c.arc(5,-86,2.6,.15*Math.PI,.85*Math.PI);c.stroke();
-  c.beginPath();c.arc(0,-78,2.4,.2*Math.PI,.8*Math.PI);c.stroke();c.restore();c.restore()}
+  ell(c,0,-80,13.5,15.5,"#e3cdb4");ell(c,0,-97,6.5,5,"#2a1f14");ell(c,-1,-90,12.5,8,"#2a1f14");
+  c.strokeStyle="#4a3020";c.lineWidth=1.3;c.beginPath();c.arc(-5,-80,2.6,.15*Math.PI,.85*Math.PI);c.stroke();c.beginPath();c.arc(5,-80,2.6,.15*Math.PI,.85*Math.PI);c.stroke();
+  c.beginPath();c.arc(0,-72,2.4,.2*Math.PI,.8*Math.PI);c.stroke();c.restore();c.restore()}
 /* the stand-in sprites, one painted texture each (game size x 2 px) */
 function fbTex(n){const g=GS[n]||[40,40],w=g[0]*2,h=g[1]*2;return P.make("lu-fb-"+n,w,h,c=>{c.scale(2,2);const gw=g[0],gh=g[1];
   if(n==="lute"){ell(c,272,gh/2,68,75,lgr(c,204,0,340,0,[[0,"#8d5a2e"],[.55,"#a8703a"],[1,"#7a4a26"]]));ell(c,262,gh/2-14,40,30,"rgba(255,224,170,.14)");
