@@ -18,14 +18,14 @@ const FROM=[1.45,1.9,1.35]; /* zoom of back 1 at its start (level 0), of back 2 
 const GLOW=[[140,455],[262,478],[190,430],[250,540],[262,210]]; /* base coords of the five glows: lamp in the tent flap, sentry fire, river, crossroads, star */
 const GK=["glow-lamp","glow-fire","glow-river","glow-road","glow-star"];
 const HIT=36,ZONE=500,THUMB=660; /* glow tap radius; presses below ZONE (Stage I) are the rise hold; taps below THUMB are ignored in Stage III */
-const RISE=.1,RAMP=2.5; /* levels per second while holding (10 s a level, so Stage I takes about a minute at a human pace); ramp rate */
+const RISE=.09,RAMP=2.5; /* levels per second while holding (11 s a level, so Stage I takes about a minute at a human pace); ramp rate */
 const MAR_G=[52,388],MAR_C=[150,548],TABLE=[150,546]; /* Marcus: guide feet (Stage I, II), camp feet (Stage III), table top centre */
 const NB=[120,360],NBW=84,NBH=58; /* notebook centre and size */
 const ORD="wfwwfwfwfw",FK=["laurel","statue","banner","laurel"],SX=[260,200,300,230,185,285,215,310,245,195],HY=[250,300,210,300,300,170,300,250,300,200]; /* Stage II: things in order (w worry, f fame), fame kinds, x, worry hover y */
 const BREATH=4,FIRST=1,GAP2=4,SY0=600,VH=40,VL=12,TAPR=38; /* breath s, first spawn (hover s), seconds between things, spawn y, rise speed held and lifted, tap radius */
 const DESC=3.5; /* seconds for one descent (a slow, calm fall) */
-const GUARD=[328,462],MESS=[296,560],MSPOT=[296,520,48],SOLD=[46,548],HORSE=[240,618],HSPOT=[240,604,40],PEG=[190,552],PSPOT=[190,552,32],TA=[236,498]; /* Stage III spots: guard feet, messenger feet and hand-over, soldier feet, horse centre and feeding spot, peg and spot, tent rope anchor */
-const LET=[52,600],OAT=[116,640],ROP=[150,596]; /* start of the letter, oats, rope end */
+const GUARD=[328,462],MESS=[296,560],MSPOT=[296,520,48],SOLD=[46,548],HORSE=[240,600],HSPOT=[240,596,40],PEG=[190,552],PSPOT=[190,552,32],TA=[236,498]; /* Stage III spots: guard feet, messenger feet and hand-over, soldier feet, horse centre and feeding spot, peg and spot, tent rope anchor */
+const LET=[52,600],OAT=[120,596],ROP=[170,616]; /* start of the letter, oats, rope end */
 const GB=[328,416,30,52],SB=[46,502,30,52],YES=[96,412,42,22]; /* tap boxes: centre x, y, half w, half h (guard, soldier, yes button) */
 const GOLD=0xF5C66A,LEAD=0x100B15,TEAL=0x2F7470,DAWN=0xFFC98A;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,sm=(x,a,b)=>{const k=cl((x-a)/(b-a),0,1);return k*k*(3-2*k)};
@@ -50,7 +50,7 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.va_rise){Object.ass
 const rnd=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647};
 const dist=(a,b,c,d)=>Math.hypot(a-c,b-d),inR=(x,y,b)=>Math.abs(x-b[0])<=b[2]&&Math.abs(y-b[1])<=b[3];
 function setStage(s,n){s.st=n;s.stT=0;s.out=null;s.hold=false;s.th=false;s.rz=0;s.pose="stand";s.poseT=0;s.pill="";s.pillT=0;s.hd=0;s.desc=null;s.rsT=0;s.idle=0;s.cur={x:180,y:300};s.kb=false;s.drift=0;
-  s.alt=n===0?0:4;s.tk=[0,0,0,0,0];s.nT=0;s.nw=[0,0,0,0,0];s.nbShut=0;
+  s.alt=n===0?0:4;s.tk=[0,0,0,0,0];s.nT=0;s.nw=[0,0,0,0,0];s.nbShut=0;s.hp=null;
   s.hv=0;s.bt=0;s.br=0;s.sp=0;s.worries=0;s.it=[];for(let i=0;i<10;i++)s.it.push({k:ORD[i],st:0,x:SX[i],y:SY0,t:0,hy:HY[i],fk:0});
   s.dn=[0,0,0,0,0];s.dC=0;s.req=0;s.reqT=0;s.D=null;s.au=null;
   if(n===2)s.D=P.drag({pieces:[{id:0,x:LET[0],y:LET[1],w:44,h:44},{id:1,x:OAT[0],y:OAT[1],w:44,h:44},{id:2,x:ROP[0],y:ROP[1],w:44,h:44}],
@@ -61,11 +61,15 @@ const say=(s,t,d)=>{s.pill=t;s.pillT=d};
 const tryN=(s,k)=>{if(++s[k]%3===0&&typeof miniTry==="function")miniTry()};
 /* Stage I: a tap (touch at x,y, or the A key at the cursor) */
 function tap1(s,x,y,touch){if(s.out)return;const k=s.nT;
-  if(k<5&&s.alt>=k-.03&&dist(x,y,GS[k][0],GS[k][1])<=HIT){s.tk[k]=1;s.nT++;s.nw[k]=0;s.pose="raise";s.poseT=1.5;s.fx.push(["take",GS[k][0],GS[k][1]]);snd("take");s.idle=0;say(s,"",0);
+  if(k<5&&s.alt>=k-.55&&dist(x,y,GS[k][0],GS[k][1])<=HIT){s.tk[k]=1;s.nT++;s.nw[k]=0;s.pose="raise";s.poseT=1.5;s.fx.push(["take",GS[k][0],GS[k][1]]);snd("take");s.idle=0;say(s,"",0);
     if(s.nT>=5){s.out={k:"book",t:0}}return}
   if(touch&&y>=ZONE){s.th=true;return}
-  s.wasted++;tryN(s,"wn");s.fx.push(["miss",x,y]);snd("miss")}
+  if(touch){s.hp={t:0,x,y,m:0,h:0};return} /* a press above the rise zone that misses the glow: decided when it ends (quick tap = wasted; held = free, with a hint) */
+  wasted1(s,x,y)}
+function wasted1(s,x,y){s.wasted++;tryN(s,"wn");s.fx.push(["miss",x,y]);snd("miss")}
 function step1(s,dt,inp){for(const tp of inp.taps||[])tap1(s,tp.x,tp.y,true);if(inp.aTap)tap1(s,s.cur.x,s.cur.y,false);
+  const hp=s.hp;if(hp){if(!inp.down){s.hp=null;if(hp.t<.35&&hp.m<12)wasted1(s,hp.x,hp.y)}
+    else{hp.m=Math.max(hp.m,dist(inp.down.x,inp.down.y,hp.x,hp.y));hp.t+=dt;if(hp.t>=.35&&!hp.h){hp.h=1;say(s,"Hold low on the screen to rise.",4)}}}
   if(!inp.down)s.th=false;const key=inp.dy<0;s.hold=!s.out&&((s.th&&!!inp.down)||key);
   s.cur.x=cl(s.cur.x+(inp.dx||0)*150*dt,20,340);s.cur.y=s.nT<5?GS[s.nT][1]:300;
   const ceil=Math.min(4,s.nT),rising=s.hold&&s.alt<ceil-1e-4;
@@ -114,7 +118,7 @@ function step3(s,dt,inp){const d=s.desc;
   else if(!s.out){for(const tp of inp.taps||[])tap3(s,tp.x,tp.y,true);
     const D=s.D;if(inp.aTap&&!D.held&&!D.touch&&!D.pieces.some(p=>!p.fixed&&Math.abs(D.cur.x-p.x)<=24&&Math.abs(D.cur.y-p.y)<=24))tap3(s,D.cur.x,D.cur.y,false);
     const ev=D.step(dt,inp);
-    if(ev){const p=ev.piece,sp=ev.spot;if(sp&&sp.id===p.id){p.fixed=true;if(p.id===2){p.x=PSPOT[0];p.y=PSPOT[1]}duty(s,p.id,sp.x,sp.y)}else{p.x=p.x0;p.y=p.y0;miss3(s,p.x,p.y)}}
+    if(ev){const p=ev.piece,sp=ev.spot;if(sp&&sp.id===p.id){p.fixed=true;if(p.id===2){p.x=PSPOT[0];p.y=PSPOT[1]}duty(s,p.id,sp.x,sp.y)}else{p.x=p.x0;p.y=p.y0;if(sp)s.fx.push(["miss",p.x,p.y]);else miss3(s,p.x,p.y)}}
     if(s.dC>=5){s.out={k:"dawn",t:0};s.fx.push(["dawn",0,0]);snd("dawn")}}
   if(s.req)s.reqT+=dt;
   if(s.out){const o=s.out;o.t+=dt;s.drift=0;if(o.t>=1&&s.pose!=="write"){s.pose="write"}if(o.t>=3.8){s.won=true;return"win"}}}
@@ -129,7 +133,7 @@ PAINT.game({id:"above",who:"marcus",land:"l2",title:"The View from Above",
   win:"Same trouble. Smaller than a grain of sand from up there. Now, the letters won’t answer themselves.",
   walk:["Take the notebook. I wrote these notes only to myself.","Take the laurel. Wear it lightly.","Take the stone. I wrote some of those notes by this river."],
   fl:["You went up, looked, and came back to the work.","You took in what glowed and let fame drift by.","Not one wasted reach, from the tent to the stars and back."],
-  flNext:["Tap only what glows.","Tap the worries, never the fame, and do each duty cleanly."],
+  flNext:["Tap only what glows, and let fame drift by.","Tap only what glows and the worries, never the fame, and do each duty cleanly."],
   art:ART,
   init(s){Object.assign(s,{wasted:0,grasp:0,miss:0,wn:0,gn:0,mn:0,seed:7919,fx:[]});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
@@ -201,8 +205,13 @@ function fxEvent(V,e){if(!P.burst)return;const x=e[1],y=e[2];
   else if(e[0]==="dawn"){P.pulse(180,350,{color:DAWN,r:200,dur:1.6})}}
 /* the three paintings: zoom about a focus (base coords), crossfade by altitude (Reduce Motion: fixed zoom per level, slow crossfade) */
 function layerView(s,V,rm,dt){const a=s.alt,lv=Math.round(a);let z0,z1,z2;
-  if(rm){z0=lv===0?FROM[0]:1;z1=lv===2?1.5:1;z2=1;V.al1+=((lv>=2?1:0)-V.al1)*Math.min(1,dt*1.6);V.al2+=((lv>=4?1:0)-V.al2)*Math.min(1,dt*1.6)}
-  else{z0=a<1?lerp(FROM[0],1,sm(a,0,1)):1;z1=a<2?lerp(FROM[1],1.5,sm(a,1,2)):a<3?lerp(1.5,1,sm(a,2,3)):1;z2=(a<4?lerp(FROM[2],1,sm(a,3,4)):1)+.04*s.drift;V.al1=sm(a,1.2,1.85);V.al2=sm(a,3.2,3.85)}
+  if(rm){ /* Reduce Motion: five fixed copies (painting x zoom), alpha only; the zoom never changes on a visible node */
+    if(!V.rmN){V.rmN=[];V.rmA=null;for(let i=0;i<5;i++){const L=V.lay[LV[i].b],n=new PIXI.Sprite(L.node.texture),f=LV[i].f,z=LV[i].z;n.width=COVER[0]*z;n.height=COVER[1]*z;n.x=f[0]+(COVER[2]-f[0])*z;n.y=f[1]+(COVER[3]-f[1])*z;n.alpha=0;L.c.addChild(n);V.rmN.push(n)}}
+    const tg=[0,1,2,3,4].map(i=>i<=lv?1:0);if(!V.rmA)V.rmA=tg.slice();
+    for(let i=0;i<5;i++){V.rmA[i]=V.rmA[i]<tg[i]?Math.min(tg[i],V.rmA[i]+dt/.8):Math.max(tg[i],V.rmA[i]-dt/.8);V.rmN[i].alpha=V.rmA[i]}
+    for(let i=0;i<3;i++)V.lay[i].node.alpha=0;return}
+  if(V.rmN)for(const n of V.rmN)n.alpha=0;
+  {z0=a<1?lerp(FROM[0],1,sm(a,0,1)):1;z1=a<2?lerp(FROM[1],1.5,sm(a,1,2)):a<3?lerp(1.5,1,sm(a,2,3)):1;z2=(a<4?lerp(FROM[2],1,sm(a,3,4)):1)+.04*s.drift;V.al1=sm(a,1.2,1.85);V.al2=sm(a,3.2,3.85)}
   const Z=[z0,z1,z2],AL=[1,V.al1,V.al2];
   for(let i=0;i<3;i++){const n=V.lay[i].node,f=LV[[0,2,4][i]].f,z=Z[i];n.width=COVER[0]*z;n.height=COVER[1]*z;n.x=f[0]+(COVER[2]-f[0])*z;n.y=f[1]+(COVER[3]-f[1])*z;n.alpha=AL[i]}}
 /* pen strokes in the notebook: one wavy line for each glow taken in */
@@ -247,7 +256,7 @@ function viewAll(s,V,t,rm,dt){const st=s.st,a=s.alt,out=s.out;layerView(s,V,rm,d
   /* Stage III: the camp */
   const cA=st===2?1-sm(a,1,1.5):0;
   V.guard.alpha=cA;V.mess.alpha=cA;V.sold.alpha=cA;V.horse.alpha=cA;V.peg.alpha=cA;
-  sset(V.guard,GUARD[0],GUARD[1]-(s.dn[3]&&!rm?3:0),1);sset(V.sold,SOLD[0],SOLD[1]-(s.dn[4]&&!rm?3:0),1);sset(V.horse,HORSE[0],HORSE[1]+(s.dn[1]&&!rm?4:0),1);sset(V.mess,MESS[0]+(s.dn[0]&&!rm?6:0),MESS[1],1);sset(V.peg,PEG[0],PEG[1],1);
+  sset(V.guard,GUARD[0],GUARD[1]-(s.dn[3]&&!rm?3:0),1);sset(V.sold,SOLD[0],SOLD[1]-(s.dn[4]&&!rm?3:0),1);sset(V.horse,HORSE[0],HORSE[1]-(s.dn[1]&&!rm?4:0),1);sset(V.mess,MESS[0]+(s.dn[0]&&!rm?6:0),MESS[1],1);sset(V.peg,PEG[0],PEG[1],1);
   const rg=V.rope;rg.clear();
   if(st===2&&cA>.01){const p=s.D.pieces[2],ex=s.dn[2]?PEG[0]:p.x,ey=s.dn[2]?PEG[1]-6:p.y;
     rg.moveTo(TA[0],TA[1]).quadraticCurveTo((TA[0]+ex)/2+8,Math.max(TA[1],ey)+(s.dn[2]?-6:16),ex,ey).stroke({width:3.2,color:0x7a5a3a,alpha:.9*cA});rg.circle(TA[0],TA[1],2.5).fill({color:0x4a3220,alpha:cA})}
@@ -328,7 +337,7 @@ function fbTex(n){const r=R[n]||[0,0,80,80],w=r[2],h=r[3];return P.make("va-fb-"
   else if(n==="banner"){c.fillStyle="#6a4a30";c.fillRect(hw-2,6,4,h-10);c.fillStyle="#8a4a6a";c.fillRect(16,14,w-32,h*.6);c.strokeStyle="#d9a93a";c.lineWidth=4;c.strokeRect(16,14,w-32,h*.6)}
   else if(n==="leaf"){c.fillStyle="#f0c050";c.beginPath();c.ellipse(hw,hh,w*.14,h*.36,.5,0,7);c.fill();blobC(c,hw,hh,w*.5,w*.5,"255,220,120",.4)}
   else if(n==="stone"){c.fillStyle=lg("#b4b4b8","#6a6a72");c.beginPath();c.ellipse(hw,hh,w*.44,h*.4,0,0,7);c.fill()}
-  else if(n==="notebook-open"){blobC(c,hw,hh,w*.5,h*.5,"255,226,160",.3);c.fillStyle="#ece0c0";c.fillRect(10,12,hw-12,h-24);c.fillRect(hw+2,12,hw-12,h-24);c.fillStyle="#6a4a30";c.fillRect(hw-2,10,4,h-20)}
+  else if(n==="notebook-open"){blobC(c,hw,hh,w*.5,h*.5,"255,226,160",.12);c.fillStyle="#b9ab86";c.fillRect(10,12,hw-12,h-24);c.fillRect(hw+2,12,hw-12,h-24);c.fillStyle="#6a4a30";c.fillRect(hw-2,10,4,h-20)}
   else if(n==="notebook-shut"){c.fillStyle=lg("#7a5a3a","#4a3220");c.fillRect(12,8,w-24,h-16);c.strokeStyle="#d9c9a0";c.lineWidth=3;c.beginPath();c.moveTo(w*.7,8);c.lineTo(w*.7,h-8);c.stroke()}
   else if(n==="guard"||n==="messenger"||n==="soldier"){const col=n==="guard"?"#6a3a3a":n==="messenger"?"#3a5a6a":"#7a6a4a";c.fillStyle="rgba(0,0,0,.25)";c.beginPath();c.ellipse(hw,h-6,w*.34,6,0,0,7);c.fill();
     c.fillStyle=col;c.beginPath();c.moveTo(w*.24,h-8);c.lineTo(w*.32,h*.34);c.lineTo(w*.68,h*.34);c.lineTo(w*.76,h-8);c.fill();c.fillStyle="#e0c8ae";c.beginPath();c.arc(hw,h*.24,w*.13,0,7);c.fill();

@@ -69,5 +69,5 @@ Row C ends at x 1148; the rest of the sheet is empty green. No people are painte
 ## 6. Layout keys (design units, base view)
 Levels: L0 back 1 x1.45 about (170,470); L1 back 1 x1.0; L2 back 2 x1.5 about (180,430); L3 back 2 x1.0; L4 back 3 x1.0.
 Glows (base coords): lamp (140,455) inside the tent flap; sentry fire (262,478); river (190,430); crossroads (250,540); star (262,210).
-Stage III camp (back 1, x1.0): Marcus stands at feet (150,548); table at (150,566); soldier feet (46,548); guard feet (328,462); messenger feet (296,560), hand-over spot (296,520); horse centre (240,618), feeding spot (240,604); letter starts (52,600); oats start (116,640); rope end starts (150,596); peg (190,552).
+Stage III camp (back 1, x1.0): Marcus stands at feet (150,548); table at (150,566); soldier feet (46,548); guard feet (328,462); messenger feet (296,560), hand-over spot (296,520); horse centre (240,600), feeding spot (240,596); letter starts (52,600); oats start (120,596); rope end starts (170,616); peg (190,552).
 Stage I and II guide: Marcus feet (52,388), notebook centre (120,360) 84 x 58 u. Earth limb top at about y 520 where things drift up from.

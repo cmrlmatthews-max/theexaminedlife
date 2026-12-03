@@ -19,7 +19,13 @@ const DEV={
   thieves:{who:"seneca",land:"l2",title:"Time Thieves",stages:["Morning","Afternoon","Evening"],pad:true,ab:true,bloomT:3.8},
   yours:{who:"epictetus",land:"l2",title:"Only What’s Yours",stages:["Up to Us","Test the Impression","Use What Falls"],pad:true,ab:true,bloomT:3.6},
   above:{who:"marcus",land:"l2",title:"The View from Above",stages:["Rising","The Quiet","The Return"],pad:true,ab:true,bloomT:3.4},
-  boss_b2:{who:"b2",land:"l2",boss:"b2",nofl:true,title:"The Still Center",stages:["The Turning","Her Gifts","The Storm"],pad:true,ab:true,bloomT:3}
+  boss_b2:{who:"b2",land:"l2",boss:"b2",nofl:true,title:"The Still Center",stages:["The Turning","Her Gifts","The Storm"],pad:true,ab:true,bloomT:3},
+  /* Level III (group p52) */
+  lute:{who:"buddha",land:"l3",title:"Tune the Lute",stages:["One String","Three Strings","The Turning Seasons"],pad:true,ab:true,bloomT:3.4},
+  water:{who:"laozi",land:"l3",title:"Be Water",stages:["The Terraces","Carried","The Gorge"],pad:true,ab:true,bloomT:3.4},
+  butterfly:{who:"zhuangzi",land:"l3",title:"Butterfly Dream",stages:["Two Worlds","Following the Gaps","The River Hao"],pad:true,ab:true,bloomT:3.4},
+  shared:{who:"confucius",land:"l3",title:"The Shared Table",stages:["The Family Meal","A Guest Arrives","The New Year"],pad:true,ab:true,bloomT:3.2},
+  kitchen:{who:"dogen",land:"l3",nofl:true,title:"The Tenzo’s Kitchen",stages:["Dawn: Sitting, then Rice","Noon: The Mushrooms","Evening: The Meal"],pad:true,ab:true,bloomT:3.2}
 };if(/[?&]dev\b/.test(location.search)||window.__KIT_DEV)Object.assign(LIST,DEV);
 for(const id in LIST)paintStub(id,LIST[id])})();
 /* Test link (Phase 47): add ?paintdemo to the game's address to open the Paint Demo from the title screen. It returns to the title. */
