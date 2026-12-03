@@ -7,10 +7,10 @@
    Wave III The Storm (20-30): faster spin, rain, more gifts; a golden citadel rises round the hub in 3 parts (hub time 25.5, 26.8, 28.1): inside it the push is zero and gifts bounce off its walls.
    Fixed camera, tight cover (art/FRAMES-l1.md). Art handoff: tools/kits/p54/boss_b2.art.md */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={wup:"1977c8c3eee30ebb3b5a0b53209c24c4.png"}; /* only the existing Wanderer back-view sheet; back, fort, gifts, cit arrive later (rects FP, GP, CP below) */
+const ART={wup:"1977c8c3eee30ebb3b5a0b53209c24c4.png",back:"a6a657080808fa59ed48ca992474b76b.webp",fort:"7c7d36b761461f6e74f77ccc28767ff9.webp",gifts:"3d7eb420e156fa204c8da7d11d845a67.webp",cit:"fec53303cda290cc1c2057493ef73b99.webp"}; /* back: tight-cover painting; fort, gifts, cit: atlases drawn at 0.5 px per unit (rects FP, GP, CP below); the code stand-ins stay as the fallback */
 /* ---------- constants (design units 360 x 780) ---------- */
 const COVER=[-54,-26,468,832]; /* tight cover: x, y, w, h of the back painting */
-const HOR=300; /* sea horizon y */
+const HOR=338; /* sea horizon y (painted: fy .437) */
 const HUB=[180,520],K=2,KY=.5; /* hub centre on screen; screen units per ground unit across (K) and down (K x KY): the wheel is a 340 x 170 ellipse */
 const WR=80,HR=14,CR=26; /* wheel radius, hub radius, citadel radius (ground units) */
 const WALK=34,DRIFT=3,SIDE=11,HOLDT=.2,TAP_MAX=.22,HALF=390,THUMB=660; /* walk speed g/s, outward drift g/s, hub edge a hold walks to, hold ramp s (mean.js), longest tap s (yours.js), lower-half y, corner limit */
@@ -24,16 +24,18 @@ const CT=[25.5,26.8,28.1],CRISE=1.5,CHT=[104,40,40]; /* citadel parts: hub secon
 const FORT_X=180,HEAD=[180,128],HEADS=[64,84],ROBE=[180,176,270,250],SHO=[[112,210],[248,210]],HANDR=[[80,262],[280,262]],HANDW=[[62,214],[298,214]]; /* Fortune: centre x, head centre and size, robe (x, top y, w, h), shoulders, hands at rest and at the top of a windup */
 const FPS=[5,5]; /* gift spin: coin flips per second */
 const TRK=[344,150,420]; /* progress track: x, top y, bottom y (clear of the wheel and the pad) */
-const GOLD=0xF5C66A,LEAD=0x100B15,TEAL=0x2F7470,PALE=0xCFE0FF,CITC=0xD9A93A,CITL=0xFFE9A8;
+const GOLD=0xF5C66A,LEAD=0x100B15,TEAL=0x2F7470,PALE=0xFFE3D8,CITC=0xD9A93A,CITL=0xFFE9A8;
 const GN=["coin","laurel","mask","crown"],GSZ={coin:[40,40],laurel:[46,38],mask:[38,46],crown:[46,36]}; /* the four gifts and their game sizes */
 /* painted sheets (when they arrive): [x,y,w,h] in px, drawn at game size; the lead fits these */
-const FP={wheel:[8,8,1000,1000],robe:[1020,8,600,700],head:[1020,720,200,260],hand_open:[1240,720,150,180],hand_throw:[1400,720,160,190],sleeve:[1640,8,180,420]};
-const GP={coin:[0,0,256,256],coin_edge:[256,0,256,256],laurel:[512,0,256,256],mask:[768,0,256,256],crown:[0,256,256,256],drop:[256,256,256,256],streak:[512,256,256,256],glint:[768,256,256,256]};
-const CP={far:[8,8,700,470],left:[720,8,430,420],right:[1160,8,430,420]};
+const FP={wheel:[458,2,640,640],robe:[2,2,454,660],head:[1100,2,260,294],hand_open:[1670,2,124,78],hand_throw:[1540,2,128,90],sleeve:[1362,2,176,166]}; /* fort atlas, px */
+const PF={robe:[180,176,227,330],head:[180,140,130,147],glow:[180,205,330,430],hand:[62,39],handT:[64,45],sleeve:[88,83],sleeveP:[40/516,110/488],sleeveC:[74,21],sleeveA:16*Math.PI/180,handP:[.05,.72]}; /* painted Fortune: robe (x, top y, w, h), head (centre x, y, w, h), soft glow behind the figure, hand sizes, sleeve size, its shoulder pivot and cuff vector (units at size 88), the cuff direction, hand wrist pivot */
+const GP={coin:[170,2,80,80],coin_edge:[252,2,18,80],laurel:[76,2,92,84],mask:[2,2,72,92],crown:[272,2,92,58],glint:[366,2,44,48]}; /* gifts atlas, px */
+const GSZP={coin:[40,40],laurel:[46,42],mask:[36,46],crown:[46,29]},EDGEP=[9,40]; /* painted gift sizes in units (own aspect) */
+const CP={far:[2,2,196,290],rb:[200,2,105,95],lb:[307,2,103,95],rf:[412,2,105,43],lf:[519,2,103,43]}; /* cit atlas, px: far wall, right and left ring halves (back part behind the Wanderer, front part before him) */
+const CPU={far:[98,145,0,4],rb:[52.5,47.5,2,0],lb:[51.5,47.5,-2,0],rf:[52.5,21.5,2,21.5],lf:[51.5,21.5,-2,21.5]}; /* units: w, h, x offset of the near edge from the hub, base y offset from the hub */
 const WUP=[4,1,4,7]; /* Wanderer back-view sheet: cols, rows, count, fps; cell 100 x 200 px drawn at .47 (about 92 units) */
 const LANT_S=[14,-44],LANT_A=[-10,-26]; /* lantern offset from the feet: stand-in figure, painted figure */
 let LANT=LANT_S;
-const HALOR=62; /* radius of the pale ring behind Fortune's head */
 const _pl=new Array(52);
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-cl(k,0,1),3);
 const snd=n=>{if(typeof sfx==="function")try{sfx("b2_"+n)}catch(e){}};
@@ -149,6 +151,7 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
   build(s){const V={T:{},gs:[],gg:[]};s.V=V;P.world.sortableChildren=true;const ART_ON=!!P.tex("back");V.art=ART_ON;
     V.scene=P.scene({land:"l2",layers:[{key:"back",depth:.15}],fallback:{sky:["#cfdcd8","#f3dcb4"]}});
     for(const L of V.scene.layers){const n=L.node;if(!n)continue;n.width=COVER[2];n.height=COVER[3];n.x=COVER[0];n.y=COVER[1];if(!ART_ON&&L.c)L.c.visible=false}
+    V.bk=ART_ON&&V.scene.layers[0]&&V.scene.layers[0].node||null;
     V.grade=P.grade&&P.grade("l2");P.vignette&&P.vignette({strength:.3});V.bloom=P.bloom&&P.bloom({strength:.4});
     const pr=P.tex("fort");V.fort=!!pr;V.gif=!!P.tex("gifts");
     /* stand-in sea and sky (painted when the back painting arrives) */
@@ -160,12 +163,15 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
     V.rain=P.particles&&P.particles("rain",{x:-20,y:0,w:W+40,h:H,parent:P.over,rate:0});
     /* Fortune: a puppet of rigid parts (halo, robe, head, two sleeves, two hands) standing in the sea behind the wheel */
     const fc=V.fc=new PIXI.Container();fc.zIndex=-600;P.world.addChild(fc);
-    V.halo=P.sprite(T(V,"halo"),{x:HEAD[0],y:HEAD[1],w:HALOR*2.3,h:HALOR*2.3,parent:fc,alpha:.3});V.halo.blendMode="add";
-    V.robe=P.sprite(fpart(V,"robe"),{x:ROBE[0],y:ROBE[1],ay:0,w:ROBE[2],h:ROBE[3],parent:fc});
+    V.halo=P.sprite(T(V,"halo"),{x:PF.glow[0],y:PF.glow[1],w:PF.glow[2],h:PF.glow[3],parent:fc,alpha:.3}); /* a soft storm-sky glow behind the whole figure, no ring */V.halo.blendMode="add";
+    const RB=V.fort?PF.robe:ROBE;V.robe=P.sprite(fpart(V,"robe"),{x:RB[0],y:RB[1],ay:0,w:RB[2],h:RB[3],parent:fc});
     V.arms=new PIXI.Graphics();fc.addChild(V.arms);
-    V.hands=[0,1].map(i=>{const h=P.sprite(fpart(V,"hand_open"),{x:HANDR[i][0],y:HANDR[i][1],w:46,h:56,parent:fc});if(i===1)h.scale.x*=-1;return h});
-    V.head=P.sprite(fpart(V,"head"),{x:HEAD[0],y:HEAD[1],w:HEADS[0],h:HEADS[1],parent:fc});
-    V.fl=P.light({x:HEAD[0],y:HEAD[1]+30,r:150,color:PALE,intensity:.05});
+    if(V.fort){V.arm=[0,1].map(i=>{const c=new PIXI.Container();c.position.set(SHO[i][0],SHO[i][1]);c.scale.x=i?1:-1;fc.addChild(c);
+      const sl=P.sprite(fpart(V,"sleeve"),{x:0,y:0,ax:PF.sleeveP[0],ay:PF.sleeveP[1],w:PF.sleeve[0],h:PF.sleeve[1],parent:c});
+      const hd=P.sprite(fpart(V,"hand_open"),{x:0,y:0,ax:PF.handP[0],ay:PF.handP[1],w:PF.hand[0],h:PF.hand[1],parent:c});return{c,sl,hd,thr:false}});V.hands=V.arm.map(a=>a.hd)}
+    else V.hands=[0,1].map(i=>{const h=P.sprite(fpart(V,"hand_open"),{x:HANDR[i][0],y:HANDR[i][1],w:46,h:56,parent:fc});if(i===1)h.scale.x*=-1;return h});
+    const HD=V.fort?PF.head:[HEAD[0],HEAD[1],HEADS[0],HEADS[1]];V.head=P.sprite(fpart(V,"head"),{x:HD[0],y:HD[1],w:HD[2],h:HD[3],parent:fc});
+    V.fl=P.light({x:HEAD[0],y:HEAD[1]+30,r:150,color:0xFFEBDD,intensity:.05});
     V.mist=P.sprite(T(V,"mist"),{x:W/2,y:HOR+10,w:COVER[2],h:150,parent:P.world,alpha:.6});V.mist.zIndex=-570;
     /* the wheel: one disc, squashed to an ellipse and turned in code; its edge and a soft shadow on the sea */
     const wc=V.wc=new PIXI.Container();wc.position.set(HUB[0],HUB[1]);wc.scale.set(1,KY);wc.zIndex=-400;P.world.addChild(wc);
@@ -176,6 +182,9 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
     V.hubg=new PIXI.Graphics();V.hubg.zIndex=-390;P.world.addChild(V.hubg);
     V.push=new PIXI.Graphics();V.push.zIndex=-380;P.world.addChild(V.push);
     V.cb=new PIXI.Graphics();V.cb.zIndex=40;P.world.addChild(V.cb);V.cf=new PIXI.Graphics();V.cf.zIndex=60;P.world.addChild(V.cf);
+    /* the painted citadel: the far wall and the back parts of the two ring halves stand behind the Wanderer, the low front parts before him */
+    if(P.tex("cit")){V.cs={};const zs={far:40.3,rb:40.1,lb:40.1,rf:60,lf:60};for(const n of["far","rb","lb","rf","lf"]){const u=CPU[n],t=P.frameTex("cit",CP[n]);
+      if(!t)continue;const sp=P.sprite(t,{x:HUB[0]+u[2],y:HUB[1]+u[3],ax:n==="lb"||n==="lf"?1:n==="far"?.5:0,ay:1,w:u[0],h:u[1],parent:P.world,alpha:0});sp.zIndex=zs[n];sp.visible=false;V.cs[n]=sp}if(!V.cs.far)V.cs=null}
     V.cl=P.light({x:HUB[0],y:HUB[1]-20,r:10,color:GOLD,intensity:0});
     /* the Wanderer: back view when the sheet loads (it does), shadow, lantern, brace shell */
     V.figs=new PIXI.Container();V.figs.zIndex=50;V.figs.sortableChildren=true;P.world.addChild(V.figs);
@@ -186,6 +195,7 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
     V.shell=new PIXI.Graphics();V.shell.zIndex=70;P.world.addChild(V.shell);
     /* gifts (pooled, each with a soft glow) */
     for(let i=0;i<10;i++){const g=P.sprite(gtex(V,"coin"),{w:40,h:40,parent:P.world,alpha:0});g.zIndex=65;g.visible=false;V.gs.push(g);const q=P.sprite(T(V,"glint"),{w:62,h:62,parent:P.world,alpha:0});q.zIndex=64;q.blendMode="add";q.visible=false;q.tint=0xFFD98A;V.gg.push(q)}
+    if(V.gif){V.spk=[0,1,2,3].map(()=>{const q=P.sprite(gtex(V,"glint"),{w:26,h:28,parent:P.world,alpha:0});q.zIndex=67;q.blendMode="add";q.visible=false;return{q,t:-9,x:0,y:0}})} /* the painted four-point sparkle: a glint where a gift tugs or bounces */
     V.aim=new PIXI.Graphics();V.aim.zIndex=63;P.world.addChild(V.aim);
     V.pg=new PIXI.Graphics();V.pg.zIndex=66;P.world.addChild(V.pg);
     V.bg=new PIXI.Graphics();V.bg.zIndex=72;V.bg.blendMode="add";P.world.addChild(V.bg);
@@ -205,21 +215,28 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
       for(let i=0;i<3;i++){const o=(i+ph)/3*34+8,x0=bx+nx*K*o,y0=by+ny*K*KY*o,x1=x0+nx*K*7,y1=y0+ny*K*KY*7;pm.moveTo(x0,y0).lineTo(x1,y1).stroke({width:3,color:0xFFF1C8,alpha:al*(1-i*.2)})}}
     /* Fortune: she sways a little; her hands rise to throw; the sleeves follow */
     const sway=rm?0:Math.sin(tt*.6)*1.5,fy=win?cl((s.winT||0)/2,0,1):0;V.fc.position.set(sway,0);
-    V.head.rotation=win?.28*eo(fy):(rm?0:Math.sin(tt*.5)*.03);V.head.x=HEAD[0]+(win?12*eo(fy):0);V.halo.alpha=(.3+(rm?0:.05*Math.sin(tt*.8)))*(1-.6*eo(fy));
+    V.head.rotation=win?.28*eo(fy):(rm?0:Math.sin(tt*.5)*.03);V.head.x=(V.fort?PF.head[0]:HEAD[0])+(win?12*eo(fy):0);V.halo.alpha=(.3+(rm?0:.05*Math.sin(tt*.8)))*(1-.6*eo(fy));
     const ar=V.arms;ar.clear();
     for(let i=0;i<2;i++){const w=s.th&&s.th.i===i?cl(s.th.t/WIND[Math.max(0,s.st-1)],0,1):0,fl=s.hf[i]>0?s.hf[i]/.25:0,hx=lerp(HANDR[i][0],HANDW[i][0],eo(w))+(i?-1:1)*18*fl,hy=lerp(HANDR[i][1],HANDW[i][1],eo(w))+30*fl+(rm?0:Math.sin(tt*.9+i*2)*2);
-      const h=V.hands[i];h.position.set(hx,hy);h.rotation=(i?-1:1)*(-.4*eo(w)+.5*fl);
-      const sh=SHO[i];ar.moveTo(sh[0],sh[1]).quadraticCurveTo((sh[0]+hx)/2+(i?18:-18),(sh[1]+hy)/2+16,hx,hy-8).stroke({width:30,color:PALE,alpha:.5,cap:"round"});
-      ar.moveTo(sh[0],sh[1]).quadraticCurveTo((sh[0]+hx)/2+(i?18:-18),(sh[1]+hy)/2+16,hx,hy-8).stroke({width:25,color:0x1E2452,alpha:1,cap:"round"})}
+      const h=V.hands[i];
+      if(V.arm){const A=V.arm[i],sg=i?1:-1,sh=SHO[i],tx=(hx-sh[0])*sg,ty=hy-sh[1],dd=Math.hypot(tx,ty),sc=cl(dd/77,.72,1.15),th=Math.atan2(ty,tx)-PF.sleeveA;
+        A.sl.width=PF.sleeve[0]*sc;A.sl.height=PF.sleeve[1]*sc;A.sl.rotation=th;
+        const cx=(PF.sleeveC[0]*Math.cos(th)-PF.sleeveC[1]*Math.sin(th))*sc,cy=(PF.sleeveC[0]*Math.sin(th)+PF.sleeveC[1]*Math.cos(th))*sc;
+        const thr=w>.6||fl>0;if(thr!==A.thr){A.thr=thr;h.texture=fpart(V,thr?"hand_throw":"hand_open");const z=thr?PF.handT:PF.hand;h.width=z[0];h.height=z[1]}
+        h.position.set(cx,cy);h.rotation=th+PF.sleeveA-.3-.3*eo(w)+.45*fl;continue}
+      h.position.set(hx,hy);h.rotation=(i?-1:1)*(-.4*eo(w)+.5*fl);
+      const sh=SHO[i];ar.moveTo(sh[0],sh[1]).quadraticCurveTo((sh[0]+hx)/2+(i?18:-18),(sh[1]+hy)/2+16,hx,hy-8).stroke({width:30,color:0xE8C8D0,alpha:.5,cap:"round"});
+      ar.moveTo(sh[0],sh[1]).quadraticCurveTo((sh[0]+hx)/2+(i?18:-18),(sh[1]+hy)/2+16,hx,hy-8).stroke({width:25,color:0x3A1630,alpha:1,cap:"round"})}
     /* the citadel: three wall parts rise round the hub (far part behind the Wanderer, near parts in front and light) */
     const cb=V.cb,cf=V.cf;cb.clear();cf.clear();let cA=0;
-    for(let k=0;k<3;k++){const r=eo(s.cit[k]);if(r<=0)continue;cA=Math.max(cA,r);const g=k===0?cb:cf,a0=k===0?-150:k===1?-30:90,a1=a0+120,hh=CHT[k]*r;
+    if(V.cs){const cm=[["far"],["rb","rf"],["lb","lf"]];for(let k=0;k<3;k++){const r=eo(s.cit[k]);cA=Math.max(cA,r);for(const n of cm[k]){const sp=V.cs[n];if(!sp)continue;sp.visible=r>0;if(r>0){sp.height=CPU[n][1]*r;sp.alpha=Math.min(1,r*2.5)*(n==="rf"||n==="lf"?.95:1)}}}}
+    else for(let k=0;k<3;k++){const r=eo(s.cit[k]);if(r<=0)continue;cA=Math.max(cA,r);const g=k===0?cb:cf,a0=k===0?-150:k===1?-30:90,a1=a0+120,hh=CHT[k]*r;
       const n=12,rx=CR*K,ry=CR*K*KY;let q=0;for(let i=0;i<=n;i++){const a=(a0+120*i/n)*Math.PI/180;_pl[q++]=HUB[0]+Math.cos(a)*rx;_pl[q++]=HUB[1]+Math.sin(a)*ry}
       for(let i=n;i>=0;i--){const a=(a0+120*i/n)*Math.PI/180;_pl[q++]=HUB[0]+Math.cos(a)*rx;_pl[q++]=HUB[1]+Math.sin(a)*ry-hh}
       g.poly(_pl,true).fill({color:CITC,alpha:k===0?.9:.5});
       for(let i=0;i<=n;i++){const a=(a0+120*i/n)*Math.PI/180,x=HUB[0]+Math.cos(a)*rx,y=HUB[1]+Math.sin(a)*ry-hh;if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke({width:2.5,color:CITL,alpha:.95});
       for(let i=0;i<=n;i+=3){const a=(a0+120*i/n)*Math.PI/180,x=HUB[0]+Math.cos(a)*rx,y=HUB[1]+Math.sin(a)*ry;g.moveTo(x,y).lineTo(x,y-hh).stroke({width:1.5,color:CITL,alpha:.5})}}
-    V.cl.set({x:HUB[0],y:HUB[1]-24,r:80+40*cA,intensity:(s.citUp?.5:.25*cA)*(rm?1:.9+.1*Math.sin(tt*2))});
+    V.cl.set({x:HUB[0],y:HUB[1]-24,r:80+40*cA,intensity:(s.citUp?(V.cs?.3:.5):(V.cs?.15:.25)*cA)*(rm?1:.9+.1*Math.sin(tt*2))});
     /* the Wanderer on the wheel */
     V.hero.c.position.set(bx,by);V.hero.play(s.walking?"walk":"idle");
     if(V.hero.squash&&s.sq>.97)V.hero.squash(.35);
@@ -230,11 +247,12 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
     /* gifts in flight, with a faint line ahead of each (so the throw can be read and dodged) */
     const ag=V.aim;ag.clear();if(s.th){const hi=s.th.i,w=cl(s.th.t/WIND[Math.max(0,s.st-1)],0,1);ag.moveTo(HANDW[hi][0],HANDW[hi][1]).lineTo(s.th.tx,HUB[1]-BODY[2]).stroke({width:2,color:0xFFF1C8,alpha:.1+.22*w})}
     for(let i=0;i<10;i++){const g=s.gifts[i],sp=V.gs[i],gl=V.gg[i];if(!g.on){sp.visible=false;gl.visible=false;continue}
-      const a=g.end>0?Math.max(0,g.end/.9):1;sp.visible=gl.visible=a>0;if(!sp.visible)continue;const nm=GN[g.n],z=GSZ[nm];
+      const a=g.end>0?Math.max(0,g.end/.9):1;sp.visible=gl.visible=a>0;if(!sp.visible)continue;const nm=GN[g.n],z=(V.gif?GSZP:GSZ)[nm];
       let ts=gtex(V,nm);if(nm==="coin"&&!rm&&Math.cos((tt+g.ph)*FPS[0]*Math.PI)<.25)ts=gtex(V,"coin_edge");if(sp.texture!==ts)sp.texture=ts;
-      const sw=ts===gtex(V,"coin_edge")?[18,40]:z;sp.width=sw[0]*(1+.12*cl((g.y-250)/300,0,1));sp.height=sw[1]*(1+.12*cl((g.y-250)/300,0,1));sp.rotation=rm?0:Math.sin((tt+g.ph)*3)*.35;
+      const sw=ts===gtex(V,"coin_edge")?(V.gif?EDGEP:[18,40]):z;sp.width=sw[0]*(1+.12*cl((g.y-250)/300,0,1));sp.height=sw[1]*(1+.12*cl((g.y-250)/300,0,1));sp.rotation=rm?0:Math.sin((tt+g.ph)*3)*.35;
       sp.position.set(g.x,g.y);sp.alpha=a;gl.position.set(g.x,g.y);gl.alpha=.55*a;
       if(!g.b&&g.end<=0){const l=Math.hypot(g.vx,g.vy)||1;ag.moveTo(g.x,g.y).lineTo(g.x+g.vx/l*70,g.y+g.vy/l*70).stroke({width:1.5,color:0xFFF1C8,alpha:.22})}}
+    if(V.spk)for(const k of V.spk){const a=(tt-k.t)/.5;if(a<0||a>=1){k.q.visible=false;continue}k.q.visible=true;k.q.position.set(k.x,k.y);const z=rm?1.2:.5+a*1.5;k.q.scale.set(26/44*z,28/48*z);k.q.alpha=1-a;k.q.rotation=rm?0:a*.9}
     /* progress track: a hairline with the wave borders and a gold dot */
     const pg=V.pg;pg.clear();const ty=TRK[2]-(TRK[2]-TRK[1])*pr;pg.moveTo(TRK[0],TRK[1]).lineTo(TRK[0],TRK[2]).stroke({width:3,color:LEAD,alpha:.5});pg.moveTo(TRK[0],TRK[1]).lineTo(TRK[0],TRK[2]).stroke({width:1.2,color:0xEDE6DA,alpha:.5});
     pg.moveTo(TRK[0],TRK[2]).lineTo(TRK[0],ty).stroke({width:2.5,color:GOLD,alpha:.9});
@@ -243,12 +261,14 @@ PAINT.game({id:"boss_b2",who:"b2",land:"l2",title:"The Still Center",boss:"b2",n
     V.key.set({intensity:.18+(s.st>=2?-.06:0),r:240});if(V.rain)V.rain.set({rate:s.st>=2&&!win?44:0});
     /* the storm darkens the sky a little in Wave III */
     if(V.sky)V.sky.tint=s.st>=2&&!win?0xB9C0CC:0xFFFFFF;
+    if(V.bk)V.bk.tint=s.st>=2&&!win?0xB6B4B8:0xFFFFFF; /* the painted sky darkens in the storm */
     for(const e of s.fx)fxEvent(V,s,e);s.fx.length=0},
   bloom(s,k,t){const V=s.V;if(!V)return;s.winT=(P.rm||s.rm)?2:k*3;this.view(s,t);bloomView(s,V,k)},
   release(){}});
 
 /* ---------- view helpers ---------- */
-function fxEvent(V,s,e){if(!P.burst)return;const rm=P.rm||!!s.rm,x=e[1],y=e[2];
+function fxEvent(V,s,e){if(V.spk&&(e[0]==="tug"||e[0]==="bounce")){const k=V.spk.find(q=>s.gt-q.t>.5)||V.spk[0];k.t=s.gt;k.x=e[1];k.y=e[2]}
+  if(!P.burst)return;const rm=P.rm||!!s.rm,x=e[1],y=e[2];
   if(e[0]==="brace"){P.pulse(x,y,{color:GOLD,r:46,dur:.5});if(!rm)P.burst(x,y,{preset:"sparks",n:6,color:GOLD})}
   else if(e[0]==="tug"){P.pulse(x,y,{color:0xFFD98A,r:50,dur:.5});if(!rm){P.burst(x,y,{preset:"sparks",n:e[3]?14:8,color:GOLD});P.burst(sx(s),sy(s)-30,{preset:"dust",n:4,color:0xEDE6DA})}}
   else if(e[0]==="throw"){P.pulse(x,y,{color:PALE,r:34,dur:.4})}
@@ -266,7 +286,7 @@ function T(V,n){if(V.T[n])return V.T[n];const lg=(c,h,st)=>{const g=c.createLine
   else if(n==="sun")tx=P.make("b2-sun",128,128,(c,w)=>{const g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,"rgba(255,226,170,.9)");g.addColorStop(.5,"rgba(255,214,150,.3)");g.addColorStop(1,"rgba(255,214,150,0)");c.fillStyle=g;c.fillRect(0,0,w,w)});
   else if(n==="shim")tx=P.make("b2-shim",256,64,(c,w,h)=>{let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<46;i++){const x=r()*w,y=r()*h,l=8+r()*26;c.fillStyle="rgba(240,248,240,"+(.08+r()*.14)+")";for(const dx of[-w,0,w]){c.beginPath();c.ellipse(x+dx,y,l,1.2+r()*1.4,0,0,7);c.fill()}}});
   else if(n==="mist")tx=P.make("b2-mist",4,64,(c,w,h)=>{c.fillStyle=lg(c,h,[[0,"rgba(236,240,230,0)"],[.5,"rgba(236,240,230,.8)"],[1,"rgba(236,240,230,0)"]]);c.fillRect(0,0,w,h)});
-  else if(n==="halo")tx=P.make("b2-halo",128,128,(c,w)=>{const g=c.createRadialGradient(64,64,26,64,64,64);g.addColorStop(0,"rgba(255,246,220,0)");g.addColorStop(.62,"rgba(255,246,220,.75)");g.addColorStop(.72,"rgba(255,246,220,.3)");g.addColorStop(1,"rgba(255,246,220,0)");c.fillStyle=g;c.fillRect(0,0,w,w)});
+  else if(n==="halo")tx=P.make("b2-halo",128,128,(c,w)=>{const g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,"rgba(255,246,226,.7)");g.addColorStop(.45,"rgba(255,246,226,.3)");g.addColorStop(1,"rgba(255,246,226,0)");c.fillStyle=g;c.fillRect(0,0,w,w)});
   else if(n==="wshadow")tx=P.make("b2-wsh",128,128,(c,w)=>{const g=c.createRadialGradient(64,64,40,64,64,64);g.addColorStop(0,"rgba(10,30,36,.7)");g.addColorStop(1,"rgba(10,30,36,0)");c.fillStyle=g;c.fillRect(0,0,w,w)});
   else if(n==="wblur")tx=P.make("b2-wblur",256,256,(c,w)=>{c.translate(128,128);for(let r=30;r<126;r+=9){c.strokeStyle="rgba(255,244,214,"+(.1+.1*((r/9|0)%3))+")";c.lineWidth=3+((r/9|0)%2)*3;c.beginPath();c.arc(0,0,r,(r%5)*.4,(r%5)*.4+2.2+(r%3));c.stroke()}});
   else if(n==="glint")tx=P.make("b2-glint",32,32,(c,w)=>{const g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.35,"rgba(255,255,255,.7)");g.addColorStop(1,"rgba(255,255,255,0)");c.fillStyle=g;c.fillRect(0,0,w,w);c.fillStyle="#FFF";c.beginPath();c.moveTo(16,3);c.lineTo(19,16);c.lineTo(16,29);c.lineTo(13,16);c.closePath();c.fill();c.beginPath();c.moveTo(3,16);c.lineTo(16,13);c.lineTo(29,16);c.lineTo(16,19);c.closePath();c.fill()});
@@ -279,12 +299,12 @@ function T(V,n){if(V.T[n])return V.T[n];const lg=(c,h,st)=>{const g=c.createLine
     for(let i=0;i<8;i++){c.save();c.rotate(i/8*Math.PI*2);c.fillStyle="#EDE6DA";c.fillRect(40,-9,158,18);c.fillStyle="#D9A93A";c.fillRect(40,-2,158,4);c.fillStyle="#A8743A";c.beginPath();c.arc(150,0,8,0,7);c.fill();c.restore()}
     c.fillStyle="#F5C66A";c.beginPath();c.arc(214,0,13,0,7);c.fill();c.fillStyle="#B23A48";c.beginPath();c.arc(214,0,6,0,7);c.fill();
     g=c.createRadialGradient(-8,-8,4,0,0,46);g.addColorStop(0,"#FFE9A8");g.addColorStop(1,"#D9A93A");c.fillStyle=g;c.beginPath();c.arc(0,0,44,0,7);c.fill();c.strokeStyle="#8A5A1E";c.lineWidth=3;c.stroke()});
-  else if(n==="robe")tx=P.make("b2-robe",300,280,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#2A3270");g.addColorStop(.55,"#1A2150");g.addColorStop(1,"#121840");c.fillStyle=g;c.beginPath();c.moveTo(150,4);c.quadraticCurveTo(116,8,92,34);c.quadraticCurveTo(60,50,54,100);c.quadraticCurveTo(46,190,10,276);c.lineTo(290,276);c.quadraticCurveTo(254,190,246,100);c.quadraticCurveTo(240,50,208,34);c.quadraticCurveTo(184,8,150,4);c.fill();
-    c.strokeStyle="rgba(200,222,255,.85)";c.lineWidth=4;c.stroke();c.strokeStyle="rgba(150,180,240,.28)";c.lineWidth=2;for(const x of[110,150,190]){c.beginPath();c.moveTo(x,60);c.quadraticCurveTo(x+(x-150)*.7,160,x+(x-150)*1.6,270);c.stroke()}
+  else if(n==="robe")tx=P.make("b2-robe",300,280,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#4A1F38");g.addColorStop(.55,"#3A1630");g.addColorStop(1,"#2A1024");c.fillStyle=g;c.beginPath();c.moveTo(150,4);c.quadraticCurveTo(116,8,92,34);c.quadraticCurveTo(60,50,54,100);c.quadraticCurveTo(46,190,10,276);c.lineTo(290,276);c.quadraticCurveTo(254,190,246,100);c.quadraticCurveTo(240,50,208,34);c.quadraticCurveTo(184,8,150,4);c.fill();
+    c.strokeStyle="rgba(255,214,225,.85)";c.lineWidth=4;c.stroke();c.strokeStyle="rgba(240,170,190,.28)";c.lineWidth=2;for(const x of[110,150,190]){c.beginPath();c.moveTo(x,60);c.quadraticCurveTo(x+(x-150)*.7,160,x+(x-150)*1.6,270);c.stroke()}
     c.globalCompositeOperation="destination-out";g=c.createLinearGradient(0,h*.55,0,h);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,1)");c.fillStyle=g;c.fillRect(0,h*.55,w,h*.45)});
-  else if(n==="head")tx=P.make("b2-head",64,84,(c,w,h)=>{c.fillStyle="#1E2452";c.beginPath();c.ellipse(32,42,31,41,0,0,7);c.fill();c.strokeStyle="rgba(200,222,255,.8)";c.lineWidth=2;c.stroke();let g=c.createRadialGradient(32,40,4,32,42,38);g.addColorStop(0,"rgba(255,244,214,.95)");g.addColorStop(.7,"rgba(238,214,170,.6)");g.addColorStop(1,"rgba(220,190,140,0)");c.fillStyle=g;c.beginPath();c.ellipse(32,42,22,30,0,0,7);c.fill();
+  else if(n==="head")tx=P.make("b2-head",64,84,(c,w,h)=>{c.fillStyle="#3A1630";c.beginPath();c.ellipse(32,42,31,41,0,0,7);c.fill();c.strokeStyle="rgba(255,214,225,.8)";c.lineWidth=2;c.stroke();let g=c.createRadialGradient(32,40,4,32,42,38);g.addColorStop(0,"rgba(255,244,214,.95)");g.addColorStop(.7,"rgba(238,214,170,.6)");g.addColorStop(1,"rgba(220,190,140,0)");c.fillStyle=g;c.beginPath();c.ellipse(32,42,22,30,0,0,7);c.fill();
     c.fillStyle="#EAD9C0";c.beginPath();c.ellipse(32,44,17,23,0,0,7);c.fill();c.strokeStyle="#4A3A38";c.lineWidth=1.8;c.lineCap="round";c.beginPath();c.moveTo(22,40);c.quadraticCurveTo(26,43,30,40);c.moveTo(34,40);c.quadraticCurveTo(38,43,42,40);c.stroke();
-    c.strokeStyle="#9A6A5A";c.beginPath();c.moveTo(27,55);c.quadraticCurveTo(32,57,37,55);c.stroke();c.fillStyle="rgba(26,33,80,.9)";c.beginPath();c.ellipse(32,16,22,12,0,Math.PI,0);c.fill()});
+    c.strokeStyle="#9A6A5A";c.beginPath();c.moveTo(27,55);c.quadraticCurveTo(32,57,37,55);c.stroke();c.fillStyle="rgba(58,22,48,.9)";c.beginPath();c.ellipse(32,16,22,12,0,Math.PI,0);c.fill()});
   else if(n==="hand_open")tx=P.make("b2-hand",46,56,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#F2E6D2");g.addColorStop(1,"#D8C2A0");c.fillStyle=g;c.beginPath();c.ellipse(23,36,15,17,0,0,7);c.fill();for(let i=0;i<4;i++){c.beginPath();c.ellipse(11+i*8,14+Math.abs(i-1.5)*3,3.6,12,(i-1.5)*.1,0,7);c.fill()}c.beginPath();c.ellipse(6,34,4,10,.6,0,7);c.fill();c.strokeStyle="rgba(120,90,70,.5)";c.lineWidth=1.2;c.beginPath();c.ellipse(23,36,15,17,0,0,7);c.stroke()});
   else if(n==="g_coin")tx=P.make("b2-coin",40,40,(c,w)=>{let g=c.createRadialGradient(15,15,2,20,20,19);g.addColorStop(0,"#FFE9A8");g.addColorStop(1,"#C8932E");c.fillStyle=g;c.beginPath();c.arc(20,20,18,0,7);c.fill();c.strokeStyle="#8A5A1E";c.lineWidth=2;c.stroke();c.strokeStyle="rgba(255,240,190,.8)";c.lineWidth=1.6;c.beginPath();c.arc(20,20,12,0,7);c.stroke();c.fillStyle="rgba(138,90,30,.7)";c.fillRect(18,12,4,16)});
   else if(n==="g_coin_edge")tx=P.make("b2-coine",18,40,(c,w,h)=>{let g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,"#C8932E");g.addColorStop(.5,"#FFE9A8");g.addColorStop(1,"#A8741E");c.fillStyle=g;c.beginPath();c.ellipse(9,20,7,18,0,0,7);c.fill();c.strokeStyle="#8A5A1E";c.lineWidth=1.5;c.stroke()});

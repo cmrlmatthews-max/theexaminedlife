@@ -312,7 +312,7 @@ h1,h2,h3,.px{font-family:var(--f-head);font-weight:400;letter-spacing:.02em}
 #mcv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#0E0B1A;border-radius:3px}
 /* Plan 6: a painted game (engine "paint") draws full screen with PixiJS on #mpx; the old canvas and plate hide */
 #mpx{display:none}#mini.paint #mFrame{top:0;bottom:0;left:0;right:0;transform:none;padding:0;border-radius:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:center}
-#mini.paint #mcv,#mini.paint #mPlate{display:none}#mini.paint #mpx{display:block;touch-action:none}
+#mini.paint #mcv,#mini.paint #mPlate{display:none}#mini.paint #mSay{top:calc(58px + env(safe-area-inset-top,0px))}#mini.paint #mpx{display:block;touch-action:none}
 #mPlate{position:absolute;left:3px;top:3px;right:3px;bottom:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover;border-radius:3px;opacity:0;pointer-events:none;transform-origin:50% 35%}
 #mPlate.on{animation:mplatein 7s ease-out forwards}
 @keyframes mplatein{from{transform:scale(1)}to{transform:scale(1.045)}}
@@ -2999,7 +2999,7 @@ function miniCard(){const el=$("#mCard");if(!MS){el.classList.add("hide");el.cla
   else if(m==="walked")h=`<p class="mhead">${MS.art?"✦ Artifact earned: "+esc(MS.art.n):"✦ "+esc(g.title)}</p>`+box(who,esc(walkLine(g,MS.walkSt)),nc)+`<div class="mbtns"><button class="reply" data-act="mcontinue" data-main>Continue</button></div>`;
   else if(m==="result"){const fl=MS.res.fl,sv=(P.g[MS.id]&&P.g[MS.id].fl)||0,shown=g.nofl?0:(MS.practice>0?fl:Math.max(fl,sv)),pr=MS.practice>0?`<p class="mnexthint">A practice run from Stage ${ROMAN[MS.practice]}. Lanterns are earned from Stage I.</p>`:""; /* Phase 38: a practice run shows its own rating ("This run"), and saves nothing */
     const head=MS.art&&!MS.replay?`✦ Artifact earned: ${esc(MS.art.n)}`:`✦ ${esc(g.title)}`;
-    const lan=g.boss?"":`<div class="mres">`+(g.nofl?`<p class="mwords">No lanterns here. Just the doing.</p>${pr}`:`<div class="mlanwrap">${lanternRow(0,"big")}</div><p class="mwords">${MS.practice>0?"This run: "+esc((LANTERN_WORDS[shown-1]||"").replace(/^./,ch=>ch.toLowerCase())):esc(LANTERN_WORDS[shown-1]||"")}</p>${pr||(shown<3&&g.flNext&&g.flNext[shown-1]?`<p class="mnexthint">${esc(g.flNext[shown-1])}</p>`:"")}`)+`</div>`;
+    const lan=g.boss?"":`<div class="mres">`+(g.nofl?`<p class="mwords">${esc(g.noflLine||"No lanterns here. Just the doing.")}</p>${pr}`:`<div class="mlanwrap">${lanternRow(0,"big")}</div><p class="mwords">${MS.practice>0?"This run: "+esc((LANTERN_WORDS[shown-1]||"").replace(/^./,ch=>ch.toLowerCase())):esc(LANTERN_WORDS[shown-1]||"")}</p>${pr||(shown<3&&g.flNext&&g.flNext[shown-1]?`<p class="mnexthint">${esc(g.flNext[shown-1])}</p>`:"")}`)+`</div>`;
     h=`<p class="mhead">${head}</p>`+box(who,esc(g.win),nc)+lan+`<div class="mbtns"><button class="reply" data-act="mcontinue" data-main>Continue</button>${g.boss?"":`<button class="reply soft" data-act="magain">Play again</button>`}</div>`;
     el.innerHTML=h;el.classList.remove("hide");
     if(!g.nofl){const svgs=el.querySelectorAll(".mlanwrap svg");const lightAll=()=>svgs.forEach((sv,i)=>{if(i<shown)sv.classList.add("on")});
@@ -3135,7 +3135,7 @@ function renderPanel(){
       h+=`<h3 class="studio-h">${esc(PH[id].n)} <span class="small muted" style="font-family:var(--f-story)">· ${c} of 3${cleared(id)?" · card earned":""}</span></h3>`;
       A.items.forEach((it,i)=>{const got=P.f[id+":"+i],G=it.g&&MINI[it.g],won=G&&P.g[it.g];h+=got?`<div class="sec"><h4>${esc(it.n)}</h4>${it.text.map(x=>`<p>${esc(x)}</p>`).join("")}${won&&(won.fl||(G.nofl&&!won.walk))?`<p class="wonin">Won in ${esc(G.title)}.</p>`:""}</div>`:`<div class="sec" style="opacity:.55"><h4>Not yet found</h4><p>Look for a glowing object near ${esc(PH[id].n)}.</p></div>`});
       gamesOf(id).forEach(g=>{const G=MINI[g],r=P.g[g],n=(r&&r.fl)||0;
-        const wn=r&&(r.fl||(G.nofl&&!r.walk)),ic=wn&&G.short?gameIcon(g,true):"";h+=`<div class="sec${wn?" gfr":""}">${wn?(G.short?(ic?`<img class="jic" src="${ic.url}" alt="">`:""):plateThumb(g,"jt")):""}<h4>Mini-game: ${esc(G.title)}</h4>${G.nofl?`<p><i>No lanterns here. Just the doing.</i></p>`:`<p>${lanternRow(n,"sm")}${r?"":` <span class="small muted">Not played yet on this journey</span>`}</p>`}</div>`});
+        const wn=r&&(r.fl||(G.nofl&&!r.walk)),ic=wn&&G.short?gameIcon(g,true):"";h+=`<div class="sec${wn?" gfr":""}">${wn?(G.short?(ic?`<img class="jic" src="${ic.url}" alt="">`:""):plateThumb(g,"jt")):""}<h4>Mini-game: ${esc(G.title)}</h4>${G.nofl?`<p><i>${esc(G.noflLine||"No lanterns here. Just the doing.")}</i></p>`:`<p>${lanternRow(n,"sm")}${r?"":` <span class="small muted">Not played yet on this journey</span>`}</p>`}</div>`});
       if(TALK[id]&&TALK[id].reflect&&P.r[id]&&P.r[id].t){h+=`<div class="sec"><h4>Your reflection</h4><p><i>${esc(TALK[id].reflect)}</i></p><p>${esc(P.r[id].t)}</p><p class="small muted">${esc(new Date(P.r[id].at).toLocaleDateString())}</p><div class="stack" style="margin-top:8px"><button class="btn sm" data-act="reflectedit" data-id="${id}">Edit</button><button class="btn sm" data-act="reflectclear" data-id="${id}">Clear</button></div></div>`}
     });});
     b.innerHTML=h;

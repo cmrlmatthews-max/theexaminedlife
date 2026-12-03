@@ -25,7 +25,7 @@ const DEV={
   water:{who:"laozi",land:"l3",title:"Be Water",stages:["The Terraces","Carried","The Gorge"],pad:true,ab:true,bloomT:3.4},
   butterfly:{who:"zhuangzi",land:"l3",title:"Butterfly Dream",stages:["Two Worlds","Following the Gaps","The River Hao"],pad:true,ab:true,bloomT:3.4,long:true},
   shared:{who:"confucius",land:"l3",title:"The Shared Table",stages:["The Family Meal","A Guest Arrives","The New Year"],pad:true,ab:true,bloomT:3.2},
-  kitchen:{who:"dogen",land:"l3",nofl:true,title:"The Tenzo’s Kitchen",stages:["Dawn: Sitting, then Rice","Noon: The Mushrooms","Evening: The Meal"],pad:true,ab:true,bloomT:3.2,long:true},
+  kitchen:{who:"dogen",land:"l3",nofl:true,title:"The Tenzo’s Kitchen",stages:["Dawn: Sitting, then Rice","Noon: The Mushrooms","Evening: The Meal"],pad:true,ab:true,bloomT:3.2,long:true,noflLine:"Only rice and greens."},
   /* Level IV (group p53) */
   lights:{who:"aquinas",land:"l4",title:"Two Lights, One Window",stages:["Objection and Reply","Beyond Reason’s Reach","The Rose Window"],pad:true,ab:true,bloomT:3.4},
   rule:{who:"kant",land:"l4",title:"If Everyone Did It",stages:["Clockwork Town","Ends, Not Means","The Kingdom of Ends"],pad:true,ab:true,bloomT:3.4},

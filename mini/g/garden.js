@@ -7,7 +7,7 @@
    Mash guard: a dish dropped off a guest, or one the guest does not want, returns to the stream; calm comes only from a right serve.
    Art handoff: tools/kits/p51/garden.art.md. Stand-ins are painted in code (fbTex, paintBack). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={back:"016bb633e38484d354d20ac2bc327678.webp",props:"cf63465c4005ffe4dc81dd7c25938593.png",mo:"31a5ca4150c2a00bdae8b45d59427201.png",epi:"236846e6c43b65d9c72aad2a83b360cf.png",ppl:"592164b794e94a228663ff83593e23de.png",plate:"98addac4fc8e27424c4e9a922da3c9e8.webp"}; /* back (9:16), props (sheet P), mo (sheet M), epi (sheet E), ppl (sheet G), plate */
+const ART={back:"2e156f60aef015c1a32d6d08e0576abb.webp",props:"cf63465c4005ffe4dc81dd7c25938593.png",mo:"31a5ca4150c2a00bdae8b45d59427201.png",epi:"236846e6c43b65d9c72aad2a83b360cf.png",ppl:"592164b794e94a228663ff83593e23de.png",plate:"98addac4fc8e27424c4e9a922da3c9e8.webp"}; /* back (9:16), props (sheet P), mo (sheet M), epi (sheet E), ppl (sheet G), plate */
 /* ---- constants (design units 360 x 780; atlas rects R = [sheet,x,y,w,h] in px, game size = w/2 x h/2) ---- */
 const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y */
 const CAM=[180,390]; /* fixed camera */

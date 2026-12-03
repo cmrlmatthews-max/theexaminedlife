@@ -162,3 +162,36 @@ async def run(kit, b, pg, G):
     # 10. Walk on after 4 minutes (long game): with 0 tries it is not offered at 200 s and is offered by 241 s
     r = await pg.evaluate("""(()=>{const o={};const t=MS.sess.t,tr=MS.sess.tries,rp=MS.replay;MS.sess.tries=0;MS.replay=false;MS.sess.t=200;o.at200=canWalk();MS.sess.t=241;o.at241=canWalk();o.long=!!MINI.kitchen.long;MS.sess.t=t;MS.sess.tries=tr;MS.replay=rp;return o})()""")
     kit.add(G, "kitchen_walk_on_time", r["long"] and r["at200"] is False and r["at241"] is True, f"Walk on with 0 tries: at 200 s {r['at200']}, at 241 s {r['at241']}, long {r['long']}")
+
+    # 11. the fitter's review shots (only with --mini-shots): the special moments of the painted game (no check, no rule)
+    if getattr(kit.args, "mini_shots", None):
+        import os
+        SL = "const sl=i=>[[70,106,142,178,214,250][i%6],[530,558][(i/6)|0]];"
+        shots = [
+            ("kitchen_f_sit_bird", 0, "s.sitting=true;s.sit=4.5;s.pass=[1,0,0];s.att=.3;", 30),
+            ("kitchen_f_sit_bell", 0, "s.sitting=true;s.sit=12.4;s.pass=[1,1,1];s.att=.8;s.fx.push(['bell',0,0]);", 30),
+            ("kitchen_f_stir", 0, "s.ph=1;s.sit=15;s.stand=1;s.att=.4;s.spoon={x:216,y:548,v:60};s.cur={x:216,y:548};s.useCur=true;", 40),
+            ("kitchen_f_grit", 0, "s.ph=2;s.sit=15;s.stand=1;s.att=1;s.grit=[s.t-.2,s.t-3,0,0,0];s.cur={x:180,y:548};", 40),
+            ("kitchen_f_gift1", 0, "s.ph=2;s.sit=15;s.stand=1;s.att=1;s.grit=[1,1,1,1,1];s.out={k:'sieve',t:1.3};", 40),
+            ("kitchen_f_mush", 1, SL + "for(let i=0;i<4;i++){const m=s.mu[i];m.st=i<3?2:1;m.slot=i;const p=sl(i);m.x=p[0];m.y=p[1];m.dry=i*3;s.slots[i]=i}s.laid=3;s.held=3;s.mu[3].x=200;s.mu[3].y=520;s.layT=.3;s.sunX=150;s.att=.4;", 40),
+            ("kitchen_f_gift2", 1, SL + "for(let i=0;i<6;i++){const m=s.mu[i];m.st=3;m.slot=i;const p=sl(i);m.x=p[0];m.y=p[1];s.slots[i]=i}s.dried=6;s.laid=6;s.out={k:'trayfull',t:1.4};", 40),
+            ("kitchen_f_bowls", 2, "s.ph=1;s.ci=5;s.cut=[1,1,1,1,1];s.bst=-9;s.nb=3;for(let i=0;i<3;i++){s.bw[i].st=2;s.bw[i].y=538}s.bw[3].st=1;s.bw[3].x=200;s.bw[3].y=560;s.held=3;s.att=.6;", 40),
+            ("kitchen_f_carry", 2, "s.ph=3;s.ci=5;s.nb=5;for(let i=0;i<5;i++)s.bw[i].st=2;s.step=5;s.landT=.3;s.att=.4;", 40),
+            ("kitchen_f_serve", 2, "s.ph=4;s.ci=5;s.nb=5;for(let i=0;i<5;i++)s.bw[i].st=2;s.step=12;s.sv=1.9;s.belled=1;s.att=1;", 40),
+        ]
+        for name, st, pre, n in shots:
+            try:
+                await pg.evaluate("(()=>{stopMiniLoop();const g=MS.g,s=__G.mk(%d);MS.s=s;miniPlay(false);miniPips();%s;for(let i=0;i<%d;i++){s.t+=.001;g.view(s,performance.now());PAINT.frame(.05)}PAINT.render()})()" % (st, pre, n))
+                await pg.screenshot(path=os.path.join(kit.args.mini_shots, name + ".png"))
+            except Exception as e:
+                kit.add("info", "kitchen_shot_" + name, None, "shot failed: " + str(e)[:160])
+        for nm, kk in (("kitchen_f_bloom", .3), ("kitchen_f_plate", 1.0)):
+            try:
+                await pg.evaluate("(()=>{stopMiniLoop();const g=MS.g,b=__G.mk(2);MS.s=b;miniPlay(false);miniPips();b.won=true;b.ph=4;b.sv=3.5;b.nb=5;b.ci=5;b.step=12;for(let i=0;i<5;i++)b.bw[i].st=2;for(let i=0;i<30;i++){g.bloom(b,%s,performance.now());PAINT.frame(.05)}PAINT.render()})()" % kk)
+                await pg.screenshot(path=os.path.join(kit.args.mini_shots, nm + ".png"))
+            except Exception as e:
+                kit.add("info", "kitchen_shot_" + nm, None, "shot failed: " + str(e)[:160])
+        try:
+            await pg.evaluate("startMiniLoop()")
+        except Exception:
+            pass

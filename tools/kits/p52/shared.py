@@ -59,9 +59,9 @@ async def run(kit, b, pg, G):
     r = await pg.evaluate("(()=>{" + JS_HELP + """stopMiniLoop();const o={};
       const s=L.mk(1);L.run(s,2);seat(s,'gf',0);seat(s,'fa',6);o.bad={imposing:s.imposing,seat:s.pp[ix(s,'fa')].seat};try{L.g.view(s,0)}catch(e){o.err1=String(e)}
       seat(s,'me',5);o.me={imposing:s.imposing};try{L.g.view(s,0)}catch(e){o.err2=String(e)}
-      L.tap(s,320,300);o.door=s.door;seat(s,'mo',2);seat(s,'ch',3);o.ok={imposing:s.imposing};
+      L.tap(s,320,350);o.door=s.door;seat(s,'mo',2);seat(s,'ch',3);o.ok={imposing:s.imposing};
       seat(s,'gm',4);o.smoke=s.imposing;      // seat 5 of 7 is the smoke seat: brazier still there
-      const q=L.mk(1);L.run(q,2);const b=q.brz;L.drag(q,b.x,b.y-26,130,378-26+18,.5);settle(q,20);o.brz={moved:q.brz.moved,x:q.brz.x};
+      const q=L.mk(1);L.run(q,2);const b=q.brz;L.drag(q,b.x,b.y-26,116,410-26+18,.5);settle(q,20);o.brz={moved:q.brz.moved,x:q.brz.x};
       const w=L.mk(1);L.run(w,2);const b2=w.brz;L.drag(w,b2.x,b2.y-26,60,200,.5);settle(w,30);o.brzBack={moved:w.brz.moved,x:w.brz.x};
       L.tap(w,100,100);o.tapOff=w.door;
       startMiniLoop();return o})()""")
@@ -89,10 +89,10 @@ async def run(kit, b, pg, G):
 
     # 6. Stage III: offerings go only to their own outline, incense to the burner, you sit last (order++), then rice in order
     r = await pg.evaluate("(()=>{" + JS_HELP + """stopMiniLoop();const o={};
-      const s=L.mk(2);const TR=[[52,568],[116,568],[180,568],[244,568],[308,568]],OS=[[120,298],[152,298],[208,298],[240,298]];
+      const s=L.mk(2);const TR=[[52,568],[116,568],[180,568],[244,568],[308,568]],OS=[[186,307],[218,307],[274,307],[306,307]];
       const dr=(k,tx,ty)=>{L.drag(s,TR[k][0],TR[k][1],tx,ty+18,.4);settle(s,12)};
-      dr(0,208,298);o.wrong=s.off.join('');dr(0,120,298);o.one=s.off.join('');dr(1,152,298);dr(2,208,298);dr(3,240,298);o.all=s.off.join('');o.ph1=s.ph;
-      L.run(s,.8);dr(4,180,350);o.inc={inc:s.inc,ph:s.ph};try{L.g.view(s,0)}catch(e){o.err=String(e)}
+      dr(0,274,307);o.wrong=s.off.join('');dr(0,186,307);o.one=s.off.join('');dr(1,218,307);dr(2,274,307);dr(3,306,307);o.all=s.off.join('');o.ph1=s.ph;
+      L.run(s,.8);dr(4,246,396);o.inc={inc:s.inc,ph:s.ph};try{L.g.view(s,0)}catch(e){o.err=String(e)}
       L.run(s,3);o.seat=s.ph;seat(s,'me',7);o.meFirst={seat:s.pp[ix(s,'me')].seat,order:s.order};
       seat(s,'gm',0);o.gm={seat:s.pp[ix(s,'gm')].seat,order:s.order};
       seat(s,'gf',0);seat(s,'gm',1);seat(s,'fa',2);o.fa={seat:s.pp[ix(s,'fa')].seat,order:s.order};   // seat 3 of 8 is for a guest while one waits
@@ -105,7 +105,7 @@ async def run(kit, b, pg, G):
 
     # 7. input matters: without the door tap, drafts keep bad seats (imposing rises for the same seating); without the zither taps no phrase passes; pad play works
     r = await pg.evaluate("(()=>{" + JS_HELP + """stopMiniLoop();const o={};
-      const play=(door)=>{const s=L.mk(1);L.run(s,2);if(door)L.tap(s,320,300);seat(s,'gf',0);seat(s,'gu',1);seat(s,'gm',5);seat(s,'fa',6);return s.imposing};
+      const play=(door)=>{const s=L.mk(1);L.run(s,2);if(door)L.tap(s,320,350);seat(s,'gf',0);seat(s,'gu',1);seat(s,'gm',5);seat(s,'fa',6);return s.imposing};
       o.withDoor=play(true);o.noDoor=play(false);
       const s=L.mk(1);s.ph='harm';s.hm={ph:'lead',t:0,ld:.1,pi:0,pt:0,used:[0,0,0,0,0,0,0,0],n:0,bi:-1,gl:[0,0,0]};L.run(s,12);o.silent={pi:s.hm.ph==='play'||s.hm.ph==='fail'||s.hm.ph==='lead'?s.hm.pi:-1};
       const q=L.mk(0);L.run(q,.5);const i0=L.inp();o.cur0={x:q.cx,y:q.cy};
@@ -130,7 +130,7 @@ async def run(kit, b, pg, G):
       upTo(s,()=>s.ph==='tea');for(const id of ['gf','gm','fa','mo','ch']){think(s,1.1);pourH(s,id)}upTo(s,()=>s.ph==='rice',200);
       for(const id of ['gf','gm','fa','mo','ch']){think(s,1.1);pourH(s,id)}upTo(s,()=>s.st===1,300);o.s1=+(s.t-t0).toFixed(1);o.s1st=s.st;
       // stage II
-      t0=s.t;think(s,2);L.tap(s,320,300);think(s,1);{const b=s.brz;dragSlow(s,b.x,b.y-26,130,370);settle(s,20)}
+      t0=s.t;think(s,2);L.tap(s,320,350);think(s,1);{const b=s.brz;dragSlow(s,b.x,b.y-26,116,402);settle(s,20)}
       upTo(s,()=>s.pp.every(p=>p.arr>=1),100);
       ['gf','gu','gm','fa','mo','ch','me'].forEach((id,k)=>{think(s,1.2);seatH(s,id,k)});
       upTo(s,()=>s.ph==='tea');for(const id of ['gu','gf','gm','fa','mo','ch']){think(s,1.1);pourH(s,id)}upTo(s,()=>s.ph==='harm',200);
@@ -139,8 +139,8 @@ async def run(kit, b, pg, G):
         L.step(s,L.inp())}
       upTo(s,()=>s.st===2,200);o.s2=+(s.t-t0).toFixed(1);o.s2st=s.st;
       // stage III
-      t0=s.t;const TR=[[52,568],[116,568],[180,568],[244,568],[308,568]],OS=[[120,298],[152,298],[208,298],[240,298]];
-      think(s,3);for(let k=0;k<4;k++){think(s,1);dragSlow(s,TR[k][0],TR[k][1],OS[k][0],OS[k][1]+18);settle(s,12)}think(s,1);dragSlow(s,TR[4][0],TR[4][1],180,368);
+      t0=s.t;const TR=[[52,568],[116,568],[180,568],[244,568],[308,568]],OS=[[186,307],[218,307],[274,307],[306,307]];
+      think(s,3);for(let k=0;k<4;k++){think(s,1);dragSlow(s,TR[k][0],TR[k][1],OS[k][0],OS[k][1]+18);settle(s,12)}think(s,1);dragSlow(s,TR[4][0],TR[4][1],246,414);
       upTo(s,()=>s.ph==='seat'&&s.pp.every(p=>p.arr>=1),300);
       ['gf','gm','ca','cb','fa','mo','ch','me'].forEach((id,k)=>{think(s,1.1);seatH(s,id,k)});
       upTo(s,()=>s.ph==='rice');for(const id of ['ca','cb','gf','gm','fa','mo','ch']){think(s,1);pourH(s,id)}

@@ -8,11 +8,11 @@
    swipe up for each of 12 steps along the walkway (a step must land, .7 s, before the next).
    The slow, steady hold (the boss round copies it): slowHand(). Art handoff: tools/kits/p52/kitchen.art.md. Stand-ins are painted in code. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp"}; /* shared walk sheet; later: back, pa, pb, figs, plate, sit */
+const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp",back:"68499d870922912dafbcb742b2da58ca.webp",pr:"124514462b50998c470abec80a735f64.webp",figs:"6624d8189c99ffe5cffa694bb48fd920.webp",sit:"aef2f0587d4928b0eab10ccd4b56a0c3.webp",plate:"bebf8f3dbc2b8c89f252d6ab87f3dbf3.webp"}; /* shared walk and sit sheets; back (1280 x 2293, one layer, no near); pr (one atlas of 24 sprites); figs (4 poses, 192 x 330 px cells); plate */
 /* ---- constants (design units 360 x 780) ---- */
 const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y */
-const GAL_Y=424,HALL_X=226; /* gallery floor line (feet); hall starts here */
-const DOGEN=[318,GAL_Y],MONKS=[[246,GAL_Y],[284,GAL_Y]]; /* Dōgen feet; two seated monks (feet) */
+const GAL_Y=440,HALL_X=226,BACK_DY=-26; /* gallery floor line (feet, 5 above the painted front edge at 445); hall starts here; the painted back is drawn 26 units higher (its lines are 0.03 to 0.07 low) */
+const DOGEN=[338,GAL_Y],MONKS=[[258,GAL_Y],[302,GAL_Y]]; /* Dōgen feet; two seated monks (feet) */
 const TENZO=[312,570]; /* the old tenzo's feet (Stage II) */
 const HERO=[[64,568],[34,602],[38,592]]; /* the Wanderer's feet when standing, by stage */
 const CUSH=[180,560],CUSH2=[296,612],CUSH_HIT=72,SIT_T=15; /* cushion (sitting place), where it rests later, hit radius, seconds of sitting */
@@ -22,18 +22,18 @@ const BASKET=[236,610],BASK_HIT=50,TRAY=[160,545],TRAY_HW=118,TRAY_HH=46; /* bas
 const SLOTX=[70,106,142,178,214,250],SLOTY=[530,558]; /* twelve slots on the drying tray: six columns, two rows */
 const SUN=[78,242,5,46,40],DRY_T=11; /* sun patch: x from, x to, speed units/s, radii x y; seconds in sun to dry */
 const BOARD=[180,548],GX=[108,144,180,216,252],GY=[512,590],GX_TOL=17,GY_HIT=32; /* chopping board; five guide lines x; guide top and bottom y; side tolerance; start radius */
-const BENCH=[180,618],BX=[80,130,180,230,280],BY=596,BOWL_HIT=30,TRAY3=[180,548],SY3=538; /* bowl bench; bowl x, y; pick radius; tray; bowl y on the tray */
+const BENCH=[180,637],BX=[80,130,180,230,280],BY=596,BOWL_HIT=30,TRAY3=[180,548],SY3=538; /* bowl bench; bowl x, y; pick radius; tray; bowl y on the tray */
 const STEPS=12,STEP_T=.7,PAUSE_T=1,WX0=44,WX1=164; /* walkway: steps, landing seconds, pause after a slide, Wanderer x first and last */
-const SERVE=[226,GAL_Y+6]; /* where the tray is set before the monks */
-const SAND=[150,452]; /* the straw sandal by the hall step */
+const SERVE=[192,GAL_Y+6],CSP=20; /* carried tray: bowl spacing 20 (tray drawn at .46) */
+/* where the tray is set before the monks */
+const SAND=[318,486]; /* the straw sandal by the hall step */
 const BIRD_T=3,LEAF_T=7.5,BELL_T=11.5; /* seconds of sitting at which the bird, the leaf and the bell pass */
 const FAST=120,CURV=70,THUMB=660,PADX=[22,338],PADY=[330,656]; /* the rule's speed, cursor speed, thumb zone y, cursor limits */
-const GS={cushion:[76,34],sieve:[150,62],basin:[120,60],basket:[90,60],mushroom:[32,28],dtray:[220,66],board:[200,60],greens:[150,44],knife:[70,26],tray:[260,44],ladle:[70,30],sandal:[56,24],
-  rice:[44,34],soup:[44,34],pickles:[44,34],gdish:[44,34],tea:[40,34],bird:[40,28],bell:[34,48],monka:[56,70],monkb:[56,70],leaf:[20,16],bench:[260,40],grit:[16,14]}; /* game sizes of the sprites */
-const SH={cushion:"pa",sieve:"pa",basin:"pa",basket:"pa",mushroom:"pa",dtray:"pa",board:"pa",greens:"pa",knife:"pa",tray:"pa",ladle:"pa",sandal:"pa",
-  rice:"pb",soup:"pb",pickles:"pb",gdish:"pb",tea:"pb",bird:"pb",bell:"pb",monka:"pb",monkb:"pb",leaf:"pb",bench:"pb",grit:"pb"},NAMES=Object.keys(GS);
-const R={};NAMES.forEach(n=>{const i=Object.keys(SH).filter(k=>SH[k]===SH[n]).indexOf(n);R[n]=[(i%4)*256,((i/4)|0)*256,256,256]}); /* atlas rects [x,y,w,h] px: whole cells until the lead fits tight rects */
-const FG={cols:4,fps:6,sc:.36,feet:.96}; /* figs sheet: 4 cells (dogen, bow, tenzo, lay), draw scale, feet fraction */
+const GS={cushion:[66,43.5],sieve:[150,93],basin:[124,102],basket:[90,62],mushroom:[32,29.5],dtray:[220,72],board:[200,90],greens:[130,78],knife:[80,17.5],tray:[250,103.5],ladle:[70,31],sandal:[52,34.5],rice:[44,29],soup:[42,34.5],pickles:[44,26.5],gdish:[44,26.5],tea:[34,36],bird:[36,38],bell:[23.5,48],monka:[50,63],monkb:[50,63],leaf:[18,17.5],bench:[260,77.5],grit:[20,15]}; /* game sizes of the sprites (painted aspect kept; the drying tray and the board are un-skewed flat views, 220 x 72 and 200 x 90) */
+const NAMES=Object.keys(GS),SH={};NAMES.forEach(n=>SH[n]="pr"); /* every sprite is in atlas pr */
+const R={cushion:[1148,211,132,87],sieve:[754,2,300,186],basin:[504,2,248,204],basket:[966,211,180,124],mushroom:[1760,211,64,59],dtray:[524,211,440,144],board:[1056,2,400,180],greens:[1458,2,260,156],knife:[92,368,160,35],tray:[2,2,500,207],ladle:[1618,211,140,62],sandal:[1426,211,104,69],rice:[1826,211,88,58],soup:[1532,211,84,69],pickles:[2,368,88,53],gdish:[1916,211,88,53],tea:[1356,211,68,72],bird:[1282,211,72,76],bell:[1948,2,47,96],monka:[1834,2,112,141],monkb:[1720,2,112,142],leaf:[1997,2,36,35],bench:[2,211,520,155],grit:[2006,211,40,30]}; /* atlas pr: rects [x,y,w,h] px of each sprite (2x game size, drawn at 0.5) */
+const FG={cols:4,fps:6,sc:1/3,feet:.9636}; /* figs sheet: 4 cells of 192 x 330 px (dogen, bow, tenzo, lay), draw scale (3 px per unit), feet fraction (y 318); Dogen painted facing right, the tenzo facing left */
+const BELL=[196,250]; /* the cook's bell hangs from the eave (top of the sprite) */
 const GOLD=0xF5C66A,LEAD=0x100B15,TINT=[[0xF2A6A0,.13],[0xFFF0B0,.06],[0xFF8A3C,.15]]; /* stage light: dawn, noon, evening */
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
 const snd=n=>{if(typeof sfx==="function")try{sfx("kt_"+n)}catch(e){}};
@@ -193,7 +193,7 @@ PAINT.game({id:"kitchen",who:"dogen",land:"l3",title:"The Tenzo’s Kitchen",
   build(s){const V={T:{},o:{},dr:[]};s.V=V;
     V.scene=P.scene({land:"l3",layers:[{key:"back",depth:0}],fallback:{sky:["#46606a","#e6d3a8"]}});
     if(!P.tex("back"))V.scene.setLayer("back",P.make("kt-back",234,416,paintBack));
-    for(const L of V.scene.layers){const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]}
+    for(const L of V.scene.layers){const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]+(P.tex("back")?BACK_DY:0)}
     V.grade=P.grade&&P.grade("l3");P.vignette&&P.vignette({strength:.36});V.bloom=P.bloom&&P.bloom({strength:.4});
     V.mist=P.particles&&P.particles("mist",{x:-20,y:150,w:W+40,h:240,parent:P.over,rate:.8});
     V.fg=new PIXI.Container();V.fg.sortableChildren=true;V.fg.zIndex=50;P.world.addChild(V.fg);
@@ -205,11 +205,11 @@ PAINT.game({id:"kitchen",who:"dogen",land:"l3",title:"The Tenzo’s Kitchen",
     O.mu=[0,1,2,3,4,5].map(()=>S("mushroom",5));O.gr=[0,1,2,3,4].map(()=>S("grit",6));O.bw=["rice","soup","pickles","gdish","tea"].map(n=>S(n,7));O.mk=[S("monka",4),S("monkb",4)];
     O.g=new PIXI.Graphics();O.g.zIndex=45;V.fg.addChild(O.g);O.st=new PIXI.Graphics();O.st.zIndex=46;V.fg.addChild(O.st);
     const art=!!P.tex("walk");V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:12,anchor:[.5,1],clips:{idle:[0,0],walk:[8,23]},style:{kind:"wanderer",height:90}},{x:HERO[0][0],y:HERO[0][1],scale:art?.45:1,parent:V.fg});V.hero.c.zIndex=20;V.hs=art?.45:1;
-    if(P.tex("sit")){V.sit=P.sprite(P.tex("sit"),{ax:.5,ay:.99,w:43,h:75,parent:V.fg,z:20});V.sit.visible=false}
+    if(P.tex("sit")){V.sit=P.sprite(P.tex("sit"),{ax:.5,ay:1,w:64,h:78,parent:V.fg,z:1});V.sit.visible=false}
     V.shadow=P.shadow&&P.shadow(V.hero.c,{w:46,h:11,alpha:.4});
-    const fa=!!P.tex("figs"),fig=(clips,pal,hh)=>P.frames({tex:"figs",cols:4,rows:1,count:4,fps:FG.fps,anchor:[.5,FG.feet],clips,style:{kind:"thinker",height:hh,palette:pal}},{x:0,y:0,scale:fa?FG.sc:1,parent:V.fg});
-    V.fa=fa;V.dg=fig({idle:[0,0],bow:[1,1]},{cloak:"#23232a",skin:"#E3CDB4",trim:"#6a5a48"},100);V.dg.c.position.set(DOGEN[0],DOGEN[1]);V.dg.c.zIndex=5;V.dg.face(-1);
-    V.tz=fig({idle:[2,2],lay:[3,3]},{cloak:"#6b5a42",skin:"#d6bd9d",trim:"#8a7452"},78);V.tz.c.position.set(TENZO[0],TENZO[1]);V.tz.c.zIndex=8;V.tz.face(-1);
+    const fa=!!P.tex("figs"),fig=(clips,pal,hh,dir)=>P.frames({tex:"figs",cols:4,rows:1,count:4,fps:FG.fps,anchor:[.5,FG.feet],clips,style:{kind:"thinker",height:hh,palette:pal}},{x:0,y:0,scale:fa?FG.sc:1,dir,parent:V.fg});
+    V.fa=fa;V.dg=fig({idle:[0,0],bow:[1,1]},{cloak:"#23232a",skin:"#E3CDB4",trim:"#6a5a48"},100,-1);V.dg.c.position.set(DOGEN[0],DOGEN[1]);V.dg.c.zIndex=5;V.dg.face(-1); /* painted facing right: mirrored to face left */
+    V.tz=fig({idle:[2,2],lay:[3,3]},{cloak:"#6b5a42",skin:"#d6bd9d",trim:"#8a7452"},78,fa?1:-1);V.tz.c.position.set(TENZO[0],TENZO[1]);V.tz.c.zIndex=8;V.tz.face(fa?1:-1); /* painted facing left */
     V.lSun=P.light({x:300,y:90,r:260,color:0xFFE0A0,intensity:.3});V.lWork=P.light({x:180,y:540,r:90,color:GOLD,intensity:0});V.lHall=P.light({x:300,y:390,r:110,color:0xFFC070,intensity:0});V.lArt=P.light({x:180,y:540,r:40,color:GOLD,intensity:0});
     V.plate=P.sprite(P.tex("plate")||P.make("kt-plate",90,195,paintPlate),{x:W/2,y:H/2,w:W,h:H,parent:P.ui,alpha:0,z:50});
     P.paperGrain&&P.paperGrain(.08);Object.assign(P.cam,{x:W/2,tx:W/2,y:390,ty:390,k:3});if(P.wash)P.wash("in",{dur:.6})},
@@ -220,7 +220,7 @@ PAINT.game({id:"kitchen",who:"dogen",land:"l3",title:"The Tenzo’s Kitchen",
 /* ---------- view helpers ---------- */
 const fx0=(V,e)=>{if(!P.burst)return;const x=e[1],y=e[2],k=e[0];
   if(k==="sit"||k==="glow"||k==="lift"){P.pulse(x,y,{color:GOLD,r:k==="glow"?70:50,dur:.8});if(k!=="lift")P.burst(x,y,{preset:"dust",n:10,color:0xFFF0C8})}
-  else if(k==="bell"){P.pulse(40,330,{color:GOLD,r:50,dur:.9})}
+  else if(k==="bell"){P.pulse(BELL[0],BELL[1]+50,{color:GOLD,r:50,dur:.9})}
   else if(k==="swirl"){P.pulse(x,y,{color:0xDDEEEE,r:22,dur:.5})}
   else if(k==="grit"){P.burst(x,y,{preset:"dust",n:6,color:0xD8CBB0});P.pulse(x,y,{color:0xFFF4D6,r:18,dur:.35})}
   else if(k==="pat"||k==="bowl"){P.burst(x,y,{preset:"dust",n:6,color:0xE8D8B0});P.pulse(x,y,{color:GOLD,r:24,dur:.45})}
@@ -251,7 +251,7 @@ function viewAll(s,V,t){const O=V.o,rm=P.rm||!!s.rm,st=s.st,ph=s.ph,h=s.h,tt=rm?
   if(st===2&&ph>=2){if(ph===2){ha=yard}else{hx=wxOf(s);hy=GAL_Y;ha=1}}
   const walking=st===2&&ph===3&&s.landT>0;
   hero.c.visible=!(sit&&V.sit)&&ha>.01;hero.c.alpha=ha;hero.c.position.set(hx,hy);hero.face(1);hero.play(walking?"walk":"idle",{speed:.55});
-  hero.c.scale.set(V.hs,V.hs*(sit&&!V.sit?.74:1));if(V.sit){V.sit.visible=sit;V.sit.position.set(hx,hy+2)}
+  hero.c.scale.set(V.hs,V.hs*(sit&&!V.sit?.74:1));if(V.sit){V.sit.visible=sit;V.sit.position.set(hx,hy-2)}
   if(V.shadow)V.shadow.set({alpha:ha*.4});
   /* Dōgen: always there, calm; a bow at the stage ends */
   const bk=bowKey(s);V.dg.play(bk>.5?"bow":"idle");V.dg.c.rotation=V.fa?0:bk*.32;V.dg.c.visible=true;
@@ -269,8 +269,8 @@ function viewAll(s,V,t){const O=V.o,rm=P.rm||!!s.rm,st=s.st,ph=s.ph,h=s.h,tt=rm?
   const sit_=o0&&ph===0?s.sit:0,bk1=cl((sit_-BIRD_T)/2.6,0,1),lk=cl((sit_-LEAF_T)/3.2,0,1),bl=sit_-BELL_T;
   put(O.bird,lerp(-20,380,bk1),335-(rm?0:26*Math.sin(Math.PI*bk1)),bk1>0&&bk1<1?1:0,1,0);
   put(O.leaf,250+(rm?0:22*Math.sin(lk*7)),lerp(300,440,lk),lk>0&&lk<1?Math.sin(Math.PI*lk)*1.2>1?1:Math.sin(Math.PI*lk)*1.2:0,1,rm?0:lk*5);
-  put(O.bell,40,296,o0?1:0,1,rm||bl<0?0:Math.sin(bl*9)*.3*Math.exp(-bl*.9));
-  if(o0&&bl>0&&bl<1.5){g.circle(40,336,10+bl*30).stroke({width:2,color:GOLD,alpha:.4*(1-bl/1.5)})}
+  put(O.bell,BELL[0],BELL[1],o0?1:0,1,rm||bl<0?0:Math.sin(bl*9)*.3*Math.exp(-bl*.9));
+  if(o0&&bl>0&&bl<1.5){g.circle(BELL[0],BELL[1]+44,10+bl*30).stroke({width:2,color:GOLD,alpha:.4*(1-bl/1.5)})}
   if(o0&&ph===1&&s.spoon){const p=s.spoon,sy=BASIN[1]+(p.y-BASIN[1])*.6;g.moveTo(p.x,sy).lineTo(p.x+22,sy-34).stroke({width:5,color:0x6b4a2a,cap:"round"});g.circle(p.x,sy,5).fill({color:0xE8DCC0,alpha:.8});
     g.ellipse(BASIN[0],BASIN[1]+4,40+s.att*10,18).stroke({width:2,color:0xFFFFFF,alpha:.15+.3*s.att})}
   if(o0&&ph===0)g.ellipse(CUSH[0],CUSH[1]-30,34+36*s.att,46+40*s.att).fill({color:GOLD,alpha:.06+.18*s.att*(s.sitting?1:.5)});
@@ -296,14 +296,14 @@ function viewAll(s,V,t){const O=V.o,rm=P.rm||!!s.rm,st=s.st,ph=s.ph,h=s.h,tt=rm?
   put(O.bench,BENCH[0],BENCH[1],o2&&ph>=1&&ph<=2?y2:0);
   const mealA=!o2?0:ph<=1?1:ph===2?yard:1,carry=o2&&ph>=3,tx=ph===4?SERVE[0]-(rm?0:0):wxOf(s)+30,ty=ph===4?SERVE[1]-14+(rm?0:-6*Math.sin(Math.PI*cl((s.sv)/1.2,0,1))*(s.sv<1.2?1:0)):GAL_Y-34;
   const slideK=s.slideT>0?(rm?4*s.slideT/PAUSE_T:Math.sin(s.slideT*14)*7*s.slideT):0;
-  put(O.tray,carry?tx:TRAY3[0],carry?ty:TRAY3[1],o2&&ph>=1?(ph===2?yard:1):0,carry?.5:1,0);
+  put(O.tray,carry?tx:TRAY3[0],carry?ty:TRAY3[1],o2&&ph>=1?(ph===2?yard:1):0,carry?.46:1,0);
   for(let i=0;i<5;i++){const b=s.bw[i],q=O.bw[i];if(!o2||!b){q.visible=false;continue}
-    if(carry)put(q,tx+(i-2)*22+slideK*(i%2?1:-1),ty-12,1,.55);
+    if(carry)put(q,tx+(i-2)*CSP+slideK*(i%2?1:-1),ty-12,1,.55);
     else put(q,b.x,b.y,ph===0?0:ph===2?yard:1,b.st===1?1.15:1);q.zIndex=b.st===1?36:7}
   if(o2&&ph===1&&s.held>=0){for(let i=0;i<5;i++)if(s.bw[i].st===0||i===s.held){}const b=s.bw[s.held];g.ellipse(BX[s.held],SY3+2,26,9).stroke({width:2,color:GOLD,alpha:.6})}
   if(o2&&ph===1)for(let i=0;i<5;i++)if(s.bw[i].st!==2)g.ellipse(BX[i],SY3+4,24,8).stroke({width:1.5,color:0xF4EAD0,alpha:.28});
   /* steam over the placed bowls, stronger at the hall */
-  if(o2){const sk=ph===4?1+cl(s.sv/2,0,1):ph>=3?1:ph>=1?.4:0;if(carry){for(let i=0;i<5;i++)steam(sg,tx+(i-2)*22,ty-24,2,tt+i,.2*sk,rm)}else for(let i=0;i<5;i++)if(s.bw[i].st===2&&ph<2)steam(sg,BX[i],SY3-14,2,tt+i,.16,rm)}
+  if(o2){const sk=ph===4?1+cl(s.sv/2,0,1):ph>=3?1:ph>=1?.4:0;if(carry){for(let i=0;i<5;i++)steam(sg,tx+(i-2)*CSP,ty-24,2,tt+i,.2*sk,rm)}else for(let i=0;i<5;i++)if(s.bw[i].st===2&&ph<2)steam(sg,BX[i],SY3-14,2,tt+i,.16,rm)}
   if(o2&&ph===4)V.lArt.set({x:SERVE[0],y:SERVE[1]-30,intensity:.5+.3*Math.sin(Math.PI*cl(s.sv/3,0,1))});else if(!o1)V.lArt.set({x:CUSH[0],y:CUSH[1]-20,intensity:o0&&s.out?.8*Math.sin(Math.PI*cl(s.out.t/2.2,0,1)):0});
   if(o0&&s.out)put(O.cushion,CUSH2[0],CUSH2[1],1),V.lArt.set({x:CUSH2[0],y:CUSH2[1]-8,intensity:.8*Math.sin(Math.PI*cl(s.out.t/2.2,0,1))});
   /* the cursor (pad or keys) */
@@ -313,7 +313,7 @@ function bloomView(s,V,k){const O=V.o,rm=P.rm||!!s.rm;if(s.st!==2)return;
   /* the meal steams in evening light; the ladle rests on the tray; Dōgen bows; in the last second the plate fades in */
   const a=rm?1:cl((k-.1)/.4,0,1);put(O.ladle,SERVE[0]+2,SERVE[1]-8,a,.8,-.12);
   V.dg.play("bow");V.dg.c.rotation=V.fa?0:.32;
-  const g=O.st,tt=rm?0:s.t;for(let i=0;i<5;i++)steam(g,SERVE[0]+(i-2)*22,SERVE[1]-38,3,tt+i,.3*Math.min(1,k*3+.4),rm);
+  const g=O.st,tt=rm?0:s.t;for(let i=0;i<5;i++)steam(g,SERVE[0]+(i-2)*CSP,SERVE[1]-38,3,tt+i,.3*Math.min(1,k*3+.4),rm);
   V.lHall.set({intensity:.6+.25*k});V.lWork.set({x:SERVE[0],y:SERVE[1]-30,r:110+60*k,intensity:.6+.2*k});
   const T=3.2;V.plate.alpha=rm?1:cl((k-(T-1)/T)/(1/T),0,1)}
 /* code-painted stand-ins (used only when the art is missing) */

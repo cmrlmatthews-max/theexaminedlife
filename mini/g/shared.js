@@ -8,25 +8,26 @@
    Mash guard: drops snap only to valid spots; a drop on nothing returns the piece; a zither tap counts once per rest.
    Art handoff: tools/kits/p52/shared.art.md. Stand-ins are painted in code (fbTex, paintBack, paintPlate). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* keys when the art arrives: back, s1 (main props), s2 (small props), ppl (people sheet), plate; optional sit (shared Wanderer sit pose) */
+const ART={back:"7089ce21a0f668c8ed4e5297771b3829.webp",s1:"e9fd906f6abf8f80e42cbc8bbabfbd71.webp",s2:"14af7aa7f405e19dc3b568a7d072f3cb.webp",ppl:"c9a790afdbaf5eee0211d2e1a00dd7eb.webp",sit:"aef2f0587d4928b0eab10ccd4b56a0c3.webp",plate:"67a2036792ccbfcf84d60f194deda7ce.webp"}; /* back (1280 x 2293, one layer), s1 (12 main props, 1992 x 260), s2 (8 small props, 588 x 112), ppl (people sheet 4 x 3 cells of 160 x 200 px), sit (the shared Wanderer sit pose, cut at the lap, 128 x 156), plate */
 /* ---- constants (design units 360 x 780; atlas rects R = [sheet,x,y,w,h] in px; game sizes SZ in units, so the art scale does not matter) ---- */
-const COVER=[468,832,-54,-26],CAM=[180,390]; /* tight cover: node width, height, x, y; fixed camera */
+const COVER=[468,832,-54,-26],CAM=[180,390],BACKY=-52; /* tight cover: node width, height, x, y; fixed camera; the painted back is shifted up 26 (the painting hangs low), so a unit y is fy*832-52 */
 const THUMB=660,LIFT=18,PADV=170; /* taps below this y are the thumb zone; a held piece rides this far above the finger; cursor speed (units/s) */
-const WALL=300; /* painted wall base line (ordered); objects stand 40 or more below it */
+const WALL=379,FLOOR=431; /* painted wall base line (measured: fy .517 of the image) and the floor start under the dark skirting (fy .581); stand-in back uses the same lines */
 const TABLE=[180,438,344,70],LAP=474; /* table: centre x, top y, w, h; seated people are cut at this line (the table hides below y 438) */
 const BENCH=[180,584,344,42],BLAP=602; /* bench: centre x, top y, w, h; people on the bench are cut at BLAP */
 const SP={6:52,7:46,8:40},BP={6:54,7:48,8:42}; /* seat pitch and bench pitch by number of people */
-const DOOR=[322,340,56,92],DZ=[286,246,352,340]; /* door feet x,y, w, h; tap zone x0,y0,x1,y1 */
-const BRZ0=[238,378],BRZW=[130,378,48],SMOKE=4; /* brazier start (feet), the window spot (feet) with its drop radius, the seat the smoke reaches (Stage II) */
-const CON=[40,366],SRC=[180,566],ZIT=[180,596]; /* Confucius feet; tea pot / rice tub rest; the player's zither (Stage II) */
-const ALTAR=[180,344],TABLET=[180,306],BURN=[180,350,34]; /* altar feet, tablet base, burner centre and drop radius */
-const OSP=[[120,298],[152,298],[208,298],[240,298]],ORAD=28; /* offering spots on the altar (candles, tea, rice, oranges) and drop radius */
+const DOOR=[322,410,58.9,88],DZ=[286,312,352,392]; /* door feet x,y, w, h; tap zone x0,y0,x1,y1 (above the seated heads, so a tap on a head still picks the person) */
+const BRZ0=[250,410],BRZW=[116,410,48],SMOKE=4; /* brazier start (feet), the window spot (feet) with its drop radius, the seat the smoke reaches (Stage II) */
+const CON=[40,408],SRC=[180,566],ZIT=[180,596]; /* Confucius feet; tea pot / rice tub rest; the player's zither (Stage II) */
+const ALTAR=[246,402],TABLET=[246,322],BURN=[246,396,34]; /* the altar stands before the plain screen panel (x 180 to 297) */ /* altar feet, tablet base, burner centre and drop radius */
+const OSP=[[186,307],[218,307],[274,307],[306,307]],ORAD=28; /* offering spots on the altar (candles, tea, rice, oranges) and drop radius */
 const TRAY=[[52,568],[116,568],[180,568],[244,568],[308,568]]; /* offering tray: candles, tea, rice, oranges, incense */
-const LANT=[[62,110],[180,98],[298,110]],WIN=[130,240]; /* painted hanging lanterns (lights); window centre (lanterns rise past it) */
-const SZ={table:[344,70],bench:[344,42],altar:[150,44],tablet:[34,62],zither:[120,34],doorO:[56,92],doorS:[56,92],brazier:[44,52],pot:[36,30],tub:[38,36],cup:[18,16],bowl:[20,15],
-  cushion:[36,16],candles:[34,30],oranges:[30,22],incense:[12,36],burner:[30,24],flute:[40,12],clapper:[22,30],slips:[54,22],fill:[14,6]}; /* game size of each sprite */
-const R={}; /* atlas rects of sheets s1 and s2, filled when the art arrives: name -> ["s1",x,y,w,h] */
-const PCELL=[160,200],PSC=.5,SIT=[64,112],SITD=60; /* people cell px, cell px -> units, Wanderer sit pose size and how far its feet hang below the lap line */
+const LANT=[[39,93],[181,86],[324,92]],WIN=[115,293]; /* painted lantern glows; window centre */ /* painted hanging lanterns (lights); window centre (lanterns rise past it) */
+const SZ={table:[344,46.7],bench:[344,57.6],altar:[150,88.9],tablet:[34,60.8],zither:[120,25.5],doorO:[58.9,88],doorS:[56.4,88],brazier:[44,37.7],pot:[36,24.6],tub:[38,30.3],cup:[17.2,16],bowl:[19.3,15],
+  cushion:[24.8,16],candles:[26,30],oranges:[30,21.1],incense:[10.8,36],burner:[24.7,24],flute:[28,28.8],clapper:[22,23.9],slips:[36,29.7],fill:[14,6]}; /* game size of each sprite */
+const R={table:["s1",1299,2,688,93],bench:["s1",609,2,688,115],altar:["s1",2,2,300,178],tablet:["s1",539,2,68,122],zither:["s1",320,182,240,51],doorO:["s1",304,2,118,176],doorS:["s1",424,2,113,176],brazier:["s1",2,182,88,75],pot:["s1",562,182,72,49],tub:["s1",163,182,76,61],cup:["s1",92,182,69,64],bowl:["s1",241,182,77,60],
+  incense:["s2",2,2,32,108],candles:["s2",36,2,78,90],flute:["s2",116,2,84,86],burner:["s2",202,2,74,72],clapper:["s2",278,2,66,72],oranges:["s2",346,2,90,63],slips:["s2",438,2,72,59],cushion:["s2",512,2,74,48]}; /* atlas rects [sheet,x,y,w,h] px of sheets s1 and s2 (props cut at 2x to 4x of their game size); "fill" has no art (drawn in code) */
+const PCELL=[160,200],PSC=.5,SIT=[64,78],SITD=0; /* people cell px (feet / lap cut at the bottom centre), cell px -> units, Wanderer sit pose size (cut at the lap) and how far its bottom hangs below the lap line */
 const BEAT=.5,LAT=.15,NPH=4,GAPT=.5,RETT=1.2; /* harmony beat (s), tap latency allowance, phrases, gap, wait before the family serves you */
 const TRK=[56,548,35.4]; /* harmony track: first dot x, y, pitch */
 const PAT=[{g:[0,4],c:[2,6],m:[]},{g:[0,3,6],c:[1,5],m:[]},{g:[0,3],c:[2,5],m:[1,6]},{g:[0,2,5],c:[1,4],m:[7]}]; /* who plays on which beat; the other beats are rests */
@@ -212,7 +213,7 @@ PAINT.game({id:"shared",who:"confucius",land:"l3",title:"The Shared Table",
     if(s.hd||s.pa||s.bk)return;
     const go=(q,tx,ty)=>{A.m={from:{x:q.x,y:q.y},to:{x:tx,y:ty+LIFT},n:0}};
     if(s.ph==="seat"||s.ph==="tea"||s.ph==="rice")for(const p of s.pp)if(p.arr<1||p.st==="back")return;
-    if(s.st===1&&s.door&&(s.ph==="seat"||s.ph==="tea")){P.autoTap(inp,(DZ[0]+DZ[2])/2,296);A.cool=3;return}
+    if(s.st===1&&s.door&&(s.ph==="seat"||s.ph==="tea")){P.autoTap(inp,(DZ[0]+DZ[2])/2,(DZ[1]+DZ[3])/2);A.cool=3;return}
     const L=pieces(s);
     if(s.ph==="seat"){const b=L.find(q=>q.k==="brz");if(b){go(b,BRZW[0],BRZW[1]-26);return}
       for(const id of AO){const k=idxOf(s,id);if(k<0)continue;const p=s.pp[k];if(p.seat>=0)continue;
@@ -225,7 +226,7 @@ PAINT.game({id:"shared",who:"confucius",land:"l3",title:"The Shared Table",
   build(s){const V={T:{},stg:null,bst:-1,ext:[],tg:""};s.V=V;
     V.scene=P.scene({land:"l3",layers:[{key:"back",depth:0}],fallback:{sky:["#1c2622","#3a3226"]}});
     if(!P.tex("back"))V.scene.setLayer("back",P.make("sh-back",234,416,paintBack));
-    for(const L of V.scene.layers){const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]}
+    for(const L of V.scene.layers){const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=P.tex("back")?BACKY:COVER[3]}
     V.grade=P.grade&&P.grade("l3");P.vignette&&P.vignette({strength:.4});V.bloom=P.bloom&&P.bloom({strength:.4});
     V.key=P.light({x:180,y:70,r:300,color:0xE8C873,intensity:.28,flicker:.2});V.tl=P.light({x:180,y:470,r:170,color:0xFFC878,intensity:.26,flicker:.3});
     V.lamps=LANT.map(p=>P.light({x:p[0],y:p[1],r:100,color:0xFFC878,intensity:.3,flicker:.4}));
@@ -259,8 +260,8 @@ function buildStage(s,V){if(V.old){V.old.destroy({children:true})}V.old=V.stg;V.
   O.pv=s.pp.map(p=>mkPerson(V,p.id,C));
   O.table=spr(V,"table",{x:TABLE[0],y:TABLE[1],ax:.5,ay:0,parent:C,z:30});O.bench=spr(V,"bench",{x:BENCH[0],y:BENCH[1],ax:.5,ay:0,parent:C,z:32});
   O.cup=[];O.cf=[];O.bowl=[];O.bf=[];
-  for(let i=0;i<s.n;i++){const x=sxOf(s,i);O.cup.push(spr(V,"cup",{x:x-9,y:449,ax:.5,ay:1,parent:C,z:35,alpha:0}));O.cf.push(spr(V,"fill",{x:x-9,y:442,parent:C,z:36,alpha:0,tint:0xC88A3A}));
-    O.bowl.push(spr(V,"bowl",{x:x+10,y:451,ax:.5,ay:1,parent:C,z:35,alpha:0}));O.bf.push(spr(V,"fill",{x:x+10,y:444,parent:C,z:36,alpha:0,tint:0xF4EBD0,sc:1.2}))}
+  for(let i=0;i<s.n;i++){const x=sxOf(s,i);O.cup.push(spr(V,"cup",{x:x-9,y:444,ax:.5,ay:1,parent:C,z:35,alpha:0}));O.cf.push(spr(V,"fill",{x:x-9,y:437,parent:C,z:36,alpha:0,tint:0xC88A3A}));
+    O.bowl.push(spr(V,"bowl",{x:x+10,y:446,ax:.5,ay:1,parent:C,z:35,alpha:0}));O.bf.push(spr(V,"fill",{x:x+10,y:440,parent:C,z:36,alpha:0,tint:0xF4EBD0,sc:1.2}))}
   O.pot=spr(V,"pot",{x:SRC[0],y:SRC[1],parent:C,z:60,alpha:0});O.tub=spr(V,"tub",{x:SRC[0],y:SRC[1],parent:C,z:60,alpha:0});
   O.g=new PIXI.Graphics();O.g.zIndex=50;C.addChild(O.g);
   if(s.st===1){O.dO=spr(V,"doorO",{x:DOOR[0],y:DOOR[1],ax:.5,ay:1,parent:C,z:3});O.dS=spr(V,"doorS",{x:DOOR[0],y:DOOR[1],ax:.5,ay:1,parent:C,z:3,alpha:0});
@@ -270,7 +271,7 @@ function buildStage(s,V){if(V.old){V.old.destroy({children:true})}V.old=V.stg;V.
     O.bu=spr(V,"burner",{x:BURN[0],y:BURN[1]+12,ax:.5,ay:1,parent:C,z:4});O.of=[];
     for(const [i,n] of [[0,"candles"],[1,"cup"],[2,"bowl"],[3,"oranges"]])O.of.push(spr(V,n,{x:TRAY[i][0],y:TRAY[i][1],parent:C,z:40,sc:i===1||i===2?1.4:1}));
     O.inc=spr(V,"incense",{x:TRAY[4][0],y:TRAY[4][1],parent:C,z:40});
-    O.cl=[0,1].map(i=>{const l=P.light({x:i?236:124,y:292,r:60,color:0xFFC070,intensity:0,flicker:.6});V.ext.push(l);return l});O.tl=P.light({x:180,y:280,r:130,color:0xFFD88A,intensity:0});V.ext.push(O.tl)}
+    O.cl=[0,1].map(i=>{const l=P.light({x:i?OSP[3][0]-4:OSP[0][0]+4,y:300,r:60,color:0xFFC070,intensity:0,flicker:.6});V.ext.push(l);return l});O.tl=P.light({x:ALTAR[0],y:300,r:130,color:0xFFD88A,intensity:0});V.ext.push(O.tl)}
   O.sl=spr(V,"slips",{x:TABLE[0],y:TABLE[1]+4,ax:.5,ay:1,parent:C,z:41,alpha:0});O.ls=[];
   const g=V.hud;g.clear()}
 function face(g,x,y,r,f){g.circle(x,y,r).fill({color:f==="shiver"?0xC8DCEA:0xF2D9B8}).stroke({width:2.5,color:LEAD});
@@ -332,10 +333,10 @@ function viewAll(s,V,t,rm){const O=V.o,g=O.g,hud=V.hud;g.clear();hud.clear();con
       o.position.set(x,y);o.visible=true;
       if(!s.off[i]&&al&&s.ph==="offer"){const hot=h&&h.k==="o"&&h.id===i;g.ellipse(q[0],q[1]+8,15,7).stroke({width:hot?3:2,color:GOLD,alpha:hot?1:.6})}}
     let ix=TRAY[4][0],iy=TRAY[4][1];if(s.inc){ix=BURN[0];iy=BURN[1]+2}else if(h&&h.k==="i"){ix=h.x;iy=h.y}else if(bk&&bk.k==="i"){const m=eo(bk.t/.25);ix=lerp(bk.x,ix,m);iy=lerp(bk.y,iy,m)}
-    O.inc.position.set(ix,iy);O.inc.visible=s.ph==="offer"||s.ph==="incense"||true;O.bu.alpha=1;
+    O.inc.position.set(ix,iy-(s.inc?16:0));O.inc.visible=s.ph==="offer"||s.ph==="incense"||true;O.bu.alpha=1;
     if(s.ph==="incense"){const hot=h&&h.k==="i";g.circle(BURN[0],BURN[1],22).stroke({width:hot?3:2,color:GOLD,alpha:hot?1:.6})}
-    if(s.inc){for(let i=0;i<4;i++){const q=rm?.3+.15*i:((tt*.25+i*.25)%1);g.circle(BURN[0]+(rm?0:Math.sin(tt*1.5+i*2)*5),BURN[1]-14-q*40,3+q*6).fill({color:0xE0DCD8,alpha:.35*Math.sin(Math.PI*q)})}}
-    if(s.out&&s.out.k==="bow"||s.ph==="end"){const lt=s.lan;for(let i=0;i<6;i++){const q=rm?1:cl(lt*1.3-i*.1,0,1),x=WIN[0]-30+i*22,y=lerp(300,170,eo(q))-(i%2)*18;if(q>0){g.ellipse(x,y,7,9).fill({color:0xFFC070,alpha:.9*Math.min(1,q*3)}).stroke({width:1.5,color:LEAD});g.circle(x,y,16).fill({color:0xFFC070,alpha:.2})}}}}
+    if(s.inc){for(let i=0;i<4;i++){const q=rm?.3+.15*i:((tt*.25+i*.25)%1);g.circle(BURN[0]+(rm?0:Math.sin(tt*1.5+i*2)*5),BURN[1]-32-q*40,3+q*6).fill({color:0xE0DCD8,alpha:.35*Math.sin(Math.PI*q)})}}
+    if(s.out&&s.out.k==="bow"||s.ph==="end"){const lt=s.lan;for(let i=0;i<6;i++){const q=rm?1:cl(lt*1.3-i*.1,0,1),x=WIN[0]-30+i*22,y=lerp(372,205,eo(q))-(i%2)*18;if(q>0){g.ellipse(x,y,7,9).fill({color:0xFFC070,alpha:.9*Math.min(1,q*3)}).stroke({width:1.5,color:LEAD});g.circle(x,y,16).fill({color:0xFFC070,alpha:.2})}}}}
   /* slips and the saying (Stage I) */
   O.sl.alpha=s.slip;O.sl.y=TABLE[1]+4-6*(1-s.slip);
   const sy=s.out&&s.out.k==="slips"&&s.out.t>.7;setNote(V,sy?"Isn’t it a joy to learn something, and then practise it?":s.ph==="harm"&&s.hint?s.hint:"");
@@ -420,18 +421,18 @@ function paintProp(c,w,h,n){const wd="#6A4630",wk="#3A2418";
   else if(n==="clapper"){c.fillStyle=lg(c,0,0,w,0,"#B8884A","#6A4A28");c.fillRect(w*.1,h*.1,w*.34,h*.8);c.fillRect(w*.56,h*.1,w*.34,h*.8);c.fillStyle="#E8C873";c.fillRect(w*.1,h*.4,w*.8,h*.1)}
   else if(n==="slips"){for(let i=0;i<9;i++){c.fillStyle=lg(c,0,0,0,h,"#E8D8A0","#B89E62");c.fillRect(w*(.06+i*.1),h*.1,w*.08,h*.8)}c.fillStyle="#7A4A32";c.fillRect(w*.3,h*.1,w*.05,h*.8);c.fillRect(w*.65,h*.1,w*.05,h*.8)}
   else{c.fillStyle="#aa8866";c.fillRect(0,0,w,h)}}
-function paintBack(c,w,h){const X=x=>(x+54)/468*w,Y=y=>(y+26)/832*h;
-  c.fillStyle=lg(c,0,0,0,Y(300),"#1E1A16","#4A3A2A","#3A2E22");c.fillRect(0,0,w,Y(300));
+function paintBack(c,w,h){const X=x=>(x+54)/468*w,Y=y=>(y+26)/832*h,D=WALL-300,Z=y=>Y(y+D); /* Z: wall lines drawn D below their ordered place */
+  c.fillStyle=lg(c,0,0,0,Z(300),"#1E1A16","#4A3A2A","#3A2E22");c.fillRect(0,0,w,Z(300));
   c.fillStyle="#2A1E16";c.fillRect(0,0,w,Y(70));for(let x=-40;x<420;x+=90){c.fillRect(X(x),0,X(x+14)-X(x),Y(70))}
-  c.fillStyle="rgba(210,180,120,.1)";c.fillRect(0,Y(70),w,Y(300)-Y(70));c.strokeStyle="rgba(60,40,24,.7)";c.lineWidth=2;for(let x=-40;x<420;x+=50){c.beginPath();c.moveTo(X(x),Y(90));c.lineTo(X(x),Y(290));c.stroke()}
-  c.fillStyle="#3A2818";c.fillRect(0,Y(120),w,Y(128)-Y(120));
-  c.fillStyle=lg(c,0,Y(196),0,Y(286),"#1A2A4A","#3A4A6A");c.fillRect(X(98),Y(196),X(162)-X(98),Y(286)-Y(196));c.strokeStyle="#2A1A10";c.lineWidth=3;c.strokeRect(X(98),Y(196),X(162)-X(98),Y(286)-Y(196));for(let i=1;i<4;i++){c.beginPath();c.moveTo(X(98+i*16),Y(196));c.lineTo(X(98+i*16),Y(286));c.stroke()}
-  c.fillStyle="rgba(240,226,190,.5)";c.fillRect(X(108),Y(196),X(252)-X(108),Y(300)-Y(196));
+  c.fillStyle="rgba(210,180,120,.1)";c.fillRect(0,Y(70),w,Z(300)-Y(70));c.strokeStyle="rgba(60,40,24,.7)";c.lineWidth=2;for(let x=-40;x<420;x+=50){c.beginPath();c.moveTo(X(x),Z(90));c.lineTo(X(x),Z(290));c.stroke()}
+  c.fillStyle="#3A2818";c.fillRect(0,Z(120),w,Z(128)-Z(120));
+  c.fillStyle=lg(c,0,Z(196),0,Z(286),"#1A2A4A","#3A4A6A");c.fillRect(X(51),Z(196),X(180)-X(51),Z(286)-Z(196));c.strokeStyle="#2A1A10";c.lineWidth=3;c.strokeRect(X(51),Z(196),X(180)-X(51),Z(286)-Z(196));for(let i=1;i<4;i++){c.beginPath();c.moveTo(X(51+i*32),Z(196));c.lineTo(X(51+i*32),Z(286));c.stroke()}
+  c.fillStyle="rgba(240,226,190,.5)";c.fillRect(X(180),Z(196),X(297)-X(180),Z(300)-Z(196));
   for(const l of LANT){const g=c.createRadialGradient(X(l[0]),Y(l[1]),2,X(l[0]),Y(l[1]),X(58)-X(0));g.addColorStop(0,"rgba(255,210,120,.9)");g.addColorStop(1,"rgba(255,160,60,0)");c.fillStyle=g;c.fillRect(X(l[0]-70),Y(l[1]-70),X(140)-X(0),Y(140)-Y(0));c.fillStyle="#C8603A";c.beginPath();c.ellipse(X(l[0]),Y(l[1]),X(20)-X(0),Y(28)-Y(0),0,0,7);c.fill()}
   c.fillStyle="#2A1810";c.fillRect(0,Y(WALL),w,Y(WALL+6)-Y(WALL));
   c.fillStyle=lg(c,0,Y(WALL+6),0,h,"#4A3220","#120C08","#2A1C12");c.fillRect(0,Y(WALL+6),w,h);
   c.strokeStyle="rgba(10,6,4,.5)";c.lineWidth=1.5;for(let y=WALL+24;y<780;y+=26){c.beginPath();c.moveTo(0,Y(y));c.lineTo(w,Y(y));c.stroke()}
-  const g=c.createRadialGradient(X(180),Y(480),4,X(180),Y(480),X(190)-X(0));g.addColorStop(0,"rgba(255,200,120,.35)");g.addColorStop(1,"rgba(255,160,60,0)");c.fillStyle=g;c.fillRect(0,Y(300),w,h-Y(300));
+  const g=c.createRadialGradient(X(180),Y(480),4,X(180),Y(480),X(190)-X(0));g.addColorStop(0,"rgba(255,200,120,.35)");g.addColorStop(1,"rgba(255,160,60,0)");c.fillStyle=g;c.fillRect(0,Y(WALL),w,h-Y(WALL));
   c.fillStyle=lg(c,0,Y(690),0,h,"rgba(0,0,0,0)","rgba(8,5,3,.85)");c.fillRect(0,Y(690),w,h-Y(690))}
 function paintPlate(c,w,h){c.fillStyle=lg(c,0,0,0,h,"#2A2418","#120C08","#4A3220");c.fillRect(0,0,w,h);
   let g=c.createRadialGradient(w/2,h*.34,2,w/2,h*.34,w*.6);g.addColorStop(0,"rgba(255,224,150,.95)");g.addColorStop(1,"rgba(255,160,60,0)");c.fillStyle=g;c.fillRect(0,0,w,h);
