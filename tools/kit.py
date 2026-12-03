@@ -52,7 +52,7 @@ window.__kitPlay = async function(ids, opts){
       if(!n){ out.push({id:st.id, ok:false, why:'npc missing'}); continue; }
       if(!st.boss && typeof ARTI!=='undefined' && ARTI[st.id]) ARTI[st.id].items.forEach((_,i)=>P.f[st.id+':'+i]=1);
       startTalk(n);
-      let missed=false, guard=0, asks=0;
+      let missed=false, guard=0, asks=0; const rounds=[]; let travel=null;
       while (TK && guard++<300){
         if (TK.typing){ finishType(); continue; }
         const s = TK.fb || TK.steps[TK.i];
@@ -63,6 +63,8 @@ window.__kitPlay = async function(ids, opts){
           if (!TK || TK.steps[TK.i]===s) break;
           continue;
         }
+        if (!TK.fb && s.t==='mini' && typeof MINI!=='undefined' && MINI[s.g] && MINI[s.g].engine==='paint'){ // Plan 6: a painted boss round, played through the page's own flow
+          const pr = await __kitPaintRound(s.g); rounds.push(pr); if (!pr.back) break; continue; }
         if (!TK.fb && s.t==='mini'){ if (typeof MS!=='undefined' && MS){ miniAct('mbegin'); miniWin(); miniResult(); miniAct('mcontinue'); } else { advance(); } continue; }
         if (!TK.fb && s.t==='reflect'){
           if (opts.reflect){ const rb=document.querySelector('#reflectBox'); if(rb){ rb.value=opts.reflect; document.querySelector('[data-act="reflectsave"]').click(); } else { advance(); } }
@@ -76,13 +78,35 @@ window.__kitPlay = async function(ids, opts){
       for (let k=0;k<5;k++){
         const vn=document.querySelector('#reveal:not(.hide) [data-act="vidnext"]'); if(vn){ vn.click(); await sleep(40); continue; }
         if (opts.stopAtReveal) break;
+        const tv=opts.travel&&document.querySelector('#reveal:not(.hide) [data-act="travel"]'); // opts.travel: after a boss victory, take the page's own "Travel to" button
+        if(tv){ const to=tv.dataset.l; tv.click(); let w=0; while(w++<300 && !(CUR&&CUR.id===to&&screen==='world')){ if(screen==='story'){ const sn=document.querySelector('#story'); if(sn) sn.click(); } await sleep(50); }
+          travel={to, ok:!!(CUR&&CUR.id===to&&screen==='world'), screen}; break; }
         const rd=document.querySelector('#reveal:not(.hide) [data-act="revealdone"]'); if(rd){ rd.click(); await sleep(40); continue; }
         break;
       }
-      out.push({id:st.id, ok:!!P.c[st.id], asks, guard});
+      out.push({id:st.id, ok:!!P.c[st.id], asks, guard, rounds, travel});
     }
   }
   return out;
+};
+window.__kitPaintRound = async function(id){
+  // Plan 6: a painted round (boss_b1+) opens async through the page's own entry (renderStep -> startMini -> paintOpen).
+  // Play it as a player would: setup cards, Begin, the game's own auto through every stage, the result card, Continue.
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms)), o={id, opened:false, stages:[], mode:null, t:null, back:false, err:null};
+  for(let k=0;k<400&&!(MS&&MS.id===id&&MS.paint&&MS.s);k++) await sleep(50);
+  o.opened=!!(MS&&MS.id===id&&MS.paint);
+  if(!o.opened){o.err='the painted round did not open in 20 s';return o}
+  for(let k=0;k<10&&MS.mode==='setup'&&MS.i<(MS.g.setup||[]).length;k++){const d=document.querySelector('#mCard [data-act="mnext"]');if(d)d.click();else miniAct('mnext')}
+  let bb=null;for(let k=0;k<100;k++){bb=document.querySelector('#mCard [data-act="mbegin"]');if(bb&&!bb.classList.contains('wait'))break;await sleep(50)} /* Begin wakes when the art is in (or after 1 s) */
+  if(bb)bb.click();
+  if(!MS||MS.mode!=='play'){o.err='Begin did not start the round (mode '+(MS&&MS.mode)+', card '+(MS&&MS.i)+' of '+((MS&&MS.g.setup)||[]).length+', Begin '+(bb?bb.className:'missing')+')';return o}
+  MS.auto=true;stopMiniLoop();const R=PAINT.render;let i=0;PAINT.render=()=>{if(++i%12===0)R()};const seen=new Set();
+  try{for(let k=0;k<12000&&MS&&MS.id===id&&(MS.mode==='play'||MS.mode==='bloom');k++){seen.add(MS.s.st||0);miniTick(.05);if(k%40===0)await sleep(0)}}
+  catch(e){o.err=String(e&&e.stack||e).slice(0,200)}finally{PAINT.render=R}
+  o.stages=[...seen];o.mode=MS&&MS.mode;o.t=MS&&MS.s&&+MS.s.t.toFixed(1);o.card=((document.querySelector('#mCard')||{}).innerText||'').slice(0,80);
+  if(o.mode!=='result'){if(!o.err)o.err='the round did not reach its result card (mode '+o.mode+')';return o}
+  const c=document.querySelector('#mCard [data-act="mcontinue"]');if(c)c.click();else miniAct('mcontinue');await sleep(30);
+  o.back=screen==='talk'&&!!TK&&!MS;return o
 };
 window.__kitToAsk = function(){
   let g=0;
@@ -178,7 +202,11 @@ class Kit:
             return await route.abort()
         await pg.route("**/*", handle)
         if req_log is not None:  # Phase 44: record requests for the given blob ids (voice clips)
-            pg.on("request", lambda r: req_log.append(r.url) if "/_blob/" in r.url and (not req_filter or r.url.split("/_blob/")[1][:32] in req_filter) else None)
+            def _rq(r):
+                m = re.search(r"/(?:_blob/|a/)([0-9a-f]{32})", r.url)  # Phase 46VF: voice clips are served as a/<id>.mp4
+                if m and (not req_filter or m.group(1) in req_filter):
+                    req_log.append(r.url)
+            pg.on("request", _rq)
         if init:
             await pg.add_init_script(init)
         await pg.goto(url or self.url)
@@ -286,11 +314,17 @@ class Kit:
 
     async def check_play(self, b):
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("__kitPlay(" + LEVEL_IDS_JS + ")")
-        bad = [x for x in r if not x["ok"]]
+        r = await pg.evaluate("__kitPlay(" + LEVEL_IDS_JS + ",{travel:true})")
+        # Plan 6: a painted boss round is played through the page's own flow (__kitPaintRound), and after each boss win the
+        # page's own "Travel to" button must bring the player into the next land's world
+        rounds = [p for x in r for p in x.get("rounds") or []]
+        trips = [(x["id"], x["travel"]) for x in r if x.get("travel")]
+        bad = [x for x in r if not x["ok"]] + [x for x in r if x.get("travel") and not x["travel"]["ok"]]
         self.add("core", "playthrough", not bad and not errs,
                  f"{len(r)-len(bad)}/{len(r)} conversations completed (one wrong answer each, then right)"
-                 + (f"; failed: {[x['id'] for x in bad]}" if bad else "") + (f"; page errors: {errs[:2]}" if errs else ""))
+                 + (f"; failed: {[x['id'] for x in bad]}" if bad else "") + (f"; page errors: {errs[:2]}" if errs else "")
+                 + (f"; painted boss rounds: {[{k: p[k] for k in ('id', 'stages', 'mode', 't', 'back', 'err')} for p in rounds]}" if rounds else "")
+                 + (f"; travel on: {[(i, t['to'], t['ok']) for i, t in trips]}" if trips else ""))
         await ctx.close()
 
     async def check_reveal_text(self, b):
@@ -813,8 +847,27 @@ class Kit:
                 " if(n==='assets')return{upload:async()=>({id:'x'}),delete:async()=>{}};"
                 "}};")
 
+    async def painted_set(self, b):
+        """Plan 6: the ids the live page registers as painted games (engine "paint"), read once per run."""
+        if getattr(self, "_painted", None) is None:
+            ctx, pg, errs = await self.page(b)
+            self._painted = set(await pg.evaluate("Object.keys(MINI).filter(i=>MINI[i].engine==='paint')"))
+            await ctx.close()
+        return self._painted
+
+    def retire(self, group, name, gid):
+        """Plan 6: an old check of a game that is now painted (as for The Leap in Phase 49B): one INFO line, the painted group tests it."""
+        home = next((g for g, ids in self.PAINT_GROUPS.items() if gid in ids), "p49g")
+        self.add(group, name, None, f"retired: {gid} is painted (tested in {home})")
+
     async def mini_suite(self, b, group, ids):
         """Reusable checks for any list of mini-game ids (Phases 20-25 call this with their own ids)."""
+        pset = await self.painted_set(b)  # Plan 6: the old pixel-game suite does not apply to a painted game
+        for gid in [i for i in ids if i in pset]:
+            self.retire(group, f"mini_{gid}", gid)
+        ids = [i for i in ids if i not in pset]
+        if not ids:
+            return
         runs = {}
         for rm in (False, True):
             ctx, pg, errs = await self.page(b, reduced=rm)
@@ -862,10 +915,11 @@ class Kit:
                 self.add(group, f"mini_{id}_short", ok, f"short game: {sh['stages']} stage (want 1), {sh['setup']} setup lines (want 1-2), bloom {sh['bloomT']} s (want 1.5-2.5), own plate {sh['plate']} (want none), art key {sh['art']!r}")
 
     async def p20(self, b):
+        # Plan 6: Sisyphus is painted now; the page checks of the mini-game stage use Goalkeeper (camus:2), an old game that stays old
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));
           __kitEnter('l1');await sleep(150);const l0=last;await sleep(150);const moving=last!==l0;
-          startMini('sisyphus');await sleep(60);const others=['title','story','world','talk','reveal','panel','credits'].filter(x=>!document.querySelector('#'+x).classList.contains('hide'));
+          startMini('goalkeeper');await sleep(60);const others=['title','story','world','talk','reveal','panel','credits'].filter(x=>!document.querySelector('#'+x).classList.contains('hide'));
           const a=last;await sleep(200);const stopped=last===a;
           return {has:!!document.querySelector('#mini')&&!!document.querySelector('#mcv'),shown:!document.querySelector('#mini').classList.contains('hide'),scr:screen,others,moving,stopped}})()""")
         ok = r["has"] and r["shown"] and r["scr"] == "mini" and not r["others"] and r["moving"] and r["stopped"]
@@ -873,7 +927,7 @@ class Kit:
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(()=>{__kitDef('l1');const a=arts.find(x=>x.id==='camus'&&x.i===1);delete P.f['camus:1'];const l1=artLabel(a);P.f['camus:1']=1;const l2=artLabel(a);
+        r = await pg.evaluate("""(()=>{__kitDef('l1');const a=arts.find(x=>x.id==='camus'&&x.i===2);delete P.f['camus:2'];const l1=artLabel(a);P.f['camus:2']=1;const l2=artLabel(a);
           const b=arts.find(x=>x.id==='frankl'&&x.i===0);delete P.f['frankl:0'];return {l1,l2,g:a.g,plain:artLabel(b)}})()""")
         self.add("p20", "mini_prompt", r["l1"] == "Play" and r["l2"] == "Look again" and r["plain"] == "Examine",
                  f"unfound chip: {r['l1']!r}; found: {r['l2']!r}; an ordinary artifact: {r['plain']!r}")
@@ -881,54 +935,54 @@ class Kit:
 
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(100);
-          P.f['camus:0']=1;P.f['camus:2']=1;delete P.f['camus:1'];delete P.m.sisyphus;
-          const a=arts.find(x=>x.id==='camus'&&x.i===1);if(signState)closeSign();interactTarget={t:'art',a};pressA();await sleep(50);
+          P.f['camus:0']=1;P.f['camus:1']=1;delete P.f['camus:2'];delete P.m.goalkeeper;
+          const a=arts.find(x=>x.id==='camus'&&x.i===2);if(signState)closeSign();interactTarget={t:'art',a};pressA();await sleep(50);
           const opened=screen==='mini';miniAct('mnext');miniAct('mnext');const how=!!document.querySelector('#mCard [data-act="mbegin"]');miniAct('mbegin');const playing=MS&&MS.mode==='play';
           miniWin();miniResult();await sleep(50);const btn=document.querySelector('#mCard [data-act="mcontinue"]');btn&&btn.click();await sleep(50);
-          return {opened,how,playing,f:!!P.f['camus:1'],world:screen==='world',sign:document.querySelector('#signText').textContent,want:ARTI.camus.items[1].text[0],
-            signOpen:!document.querySelector('#signbox').classList.contains('hide'),m:P.m.sisyphus||null}})()""")
+          return {opened,how,playing,f:!!P.f['camus:2'],world:screen==='world',sign:document.querySelector('#signText').textContent,want:ARTI.camus.items[2].text[0],
+            signOpen:!document.querySelector('#signbox').classList.contains('hide'),m:P.m.goalkeeper||null}})()""")
         ok = r["opened"] and r["how"] and r["playing"] and r["f"] and r["world"] and r["signOpen"] and r["sign"] == r["want"] and r["m"] and r["m"].get("won")
-        self.add("p20", "mini_flow", bool(ok), f"pressA opened #mini={r['opened']}; Begin shown after setup={r['how']}; playing={r['playing']}; after Continue: P.f camus:1={r['f']}, #world={r['world']}, sign shows chip text={r['signOpen'] and r['sign']==r['want']}; P.m.sisyphus={r['m']}")
+        self.add("p20", "mini_flow", bool(ok), f"pressA opened #mini={r['opened']}; Begin shown after setup={r['how']}; playing={r['playing']}; after Continue: P.f camus:2={r['f']}, #world={r['world']}, sign shows chip text={r['signOpen'] and r['sign']==r['want']}; P.m.goalkeeper={r['m']}")
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);delete P.f['camus:1'];MSESS.sisyphus={tries:0,t:0};
-          const a=arts.find(x=>x.id==='camus'&&x.i===1);startMini('sisyphus',{art:a});miniAct('mbegin');
+        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);delete P.f['camus:2'];MSESS.goalkeeper={tries:0,t:0};
+          const a=arts.find(x=>x.id==='camus'&&x.i===2);startMini('goalkeeper',{art:a});miniAct('mbegin');
           miniEnd();const after1=!!document.querySelector('#mCard [data-act="mwalk"]');miniAct('mtry');miniEnd();
           const btn=document.querySelector('#mCard [data-act="mwalk"]');if(btn)btn.click();const walked=!!MS&&MS.mode==='walked';
           const c=document.querySelector('#mCard [data-act="mcontinue"]');if(c)c.click();await sleep(30);
-          const byTime=(()=>{MSESS.sisyphus={tries:0,t:121};startMini('sisyphus');miniAct('mbegin');miniPause();const early=!!document.querySelector('#mCard [data-act="mwalk"]');closeMini();
-            MSESS.sisyphus={tries:0,t:181};startMini('sisyphus');miniAct('mbegin');miniPause();const w=!!document.querySelector('#mCard [data-act="mwalk"]');closeMini();return w&&!early})(); /* Phase 29 (G8): 3 minutes, not 2 */
-          return {after1,shown:!!btn,walked,f:!!P.f['camus:1'],world:screen==='world',byTime}})()""")
+          const byTime=(()=>{MSESS.goalkeeper={tries:0,t:121};startMini('goalkeeper');miniAct('mbegin');miniPause();const early=!!document.querySelector('#mCard [data-act="mwalk"]');closeMini();
+            MSESS.goalkeeper={tries:0,t:181};startMini('goalkeeper');miniAct('mbegin');miniPause();const w=!!document.querySelector('#mCard [data-act="mwalk"]');closeMini();return w&&!early})(); /* Phase 29 (G8): 3 minutes, not 2 */
+          return {after1,shown:!!btn,walked,f:!!P.f['camus:2'],world:screen==='world',byTime}})()""")
         ok = (not r["after1"]) and r["shown"] and r["walked"] and r["f"] and r["world"] and r["byTime"]
         self.add("p20", "mini_walk_on", bool(ok), f"after 1 try: {r['after1']} (want False); after 2 tries: {r['shown']}; clicking it earns the chip={r['f']}; back in world={r['world']}; shown in pause after 3 minutes, not 2={r['byTime']}")
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);
-          P.c.camus=3;P.m.sisyphus={best:1,plays:1,won:true,at:1};P.f['camus:1']=1;const before=JSON.stringify(P.f); /* Phase 38 (A8): the menu lists a game only when its artifact is found */
+          P.c.camus=3;P.m.goalkeeper={best:1,plays:1,won:true,at:1};P.f['camus:2']=1;const before=JSON.stringify(P.f); /* Phase 38 (A8): the menu lists a game only when its artifact is found */
           startTalk(npcs.find(x=>x.id==='camus'));const ch=TK.steps.find(s=>s.t==='choice');const labels=ch.opts.map(o=>o.l);TK.i=TK.steps.indexOf(ch);
           choose(ch.opts.findIndex(o=>o.a==='mini'));const inMini=screen==='mini'&&!!MS&&MS.replay;miniAct('mbegin');miniWin();miniResult();
           const b=document.querySelector('#mCard [data-act="mcontinue"]');if(b)b.click();await sleep(30);
           return {labels,inMini,same:JSON.stringify(P.f)===before,world:screen==='world'}})()""")
-        want = "Play Sisyphus’s Hill again"
+        want = "Play Goalkeeper again"
         self.add("p20", "mini_replay", want in r["labels"] and r["inMini"] and r["same"] and r["world"],
                  f"choices include {want!r}={want in r['labels']}; replay opened={r['inMini']}; P.f unchanged={r['same']}; back in world={r['world']}")
         await ctx.close()
 
         base = {"c": {}, "a": {}, "w": {}, "f": {}, "intro": True, "ts": {"reset": 100, "a": 0, "w": 0}}
         ctx, pg, errs = await self.page(b, init=self._fake_cloud(
-            {**base, "m": {"sisyphus": {"best": 1, "plays": 5, "won": False, "at": 1}}},
-            {**base, "m": {"sisyphus": {"best": 3, "plays": 2, "won": True, "at": 2}}}))
+            {**base, "m": {"goalkeeper": {"best": 1, "plays": 5, "won": False, "at": 1}}},
+            {**base, "m": {"goalkeeper": {"best": 3, "plays": 2, "won": True, "at": 2}}}))
         await pg.wait_for_timeout(400)
-        r = await pg.evaluate("({m:P.m.sisyphus,cloud:window.__cloud&&window.__cloud.m&&window.__cloud.m.sisyphus})")
+        r = await pg.evaluate("({m:P.m.goalkeeper,cloud:window.__cloud&&window.__cloud.m&&window.__cloud.m.goalkeeper})")
         m = r["m"] or {}
         ok = m.get("best") == 3 and m.get("plays") == 5 and m.get("won") is True and m.get("at") == 2 and (r["cloud"] or {}).get("best") == 3
-        self.add("p20", "mini_save_sync", ok, f"merged P.m.sisyphus={m}; persist() wrote m to the cloud={bool(r['cloud'])}")
+        self.add("p20", "mini_save_sync", ok, f"merged P.m.goalkeeper={m}; persist() wrote m to the cloud={bool(r['cloud'])}")
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);startMini('sisyphus');miniAct('mbegin');
+        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);startMini('goalkeeper');miniAct('mbegin');
           const kd=key=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true})),ku=key=>document.body.dispatchEvent(new KeyboardEvent('keyup',{key,bubbles:true}));
           kd('ArrowLeft');await sleep(90);const dx=MS.inp.dx;kd('z');await sleep(90);const a=MS.inp.a;ku('ArrowLeft');ku('z');await sleep(60);const released=MS.inp.dx===0&&!MS.inp.a;
           kd('Escape');await sleep(30);const paused=MS.mode==='pause';kd('Escape');await sleep(30);const resumed=MS.mode==='play';
@@ -998,12 +1052,12 @@ class Kit:
         for rm in (False, True):
             ctx, pg, errs = await self.page(b, reduced=rm)
             r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));const out=[];
-              const toMini=(rematch)=>{startTalk(npcs.find(n=>n.boss),rematch?{rematch:true}:undefined);let asks=0,g=0;
-                while(TK&&screen==='talk'&&g++<300){if(TK.typing){finishType();continue}const s=TK.fb||TK.steps[TK.i];if(!TK.fb&&s.t==='ask'){reply(0);asks++;continue}advance()}return asks};
+              const toMini=async(rematch)=>{startTalk(npcs.find(n=>n.boss),rematch?{rematch:true}:undefined);let asks=0,g=0;
+                while(TK&&screen==='talk'&&g++<300){if(TK.typing){finishType();continue}const s=TK.fb||TK.steps[TK.i];if(!TK.fb&&s.t==='ask'){reply(0);asks++;continue}advance()}for(let k=0;k<400&&PAINT_BUSY;k++)await sleep(50);return asks}; /* Plan 6: a painted round opens async */
               for(const [lid,bid] of [['l1','b1'],['l2','b2'],['l3','b3'],['l4','b4']]){
                 const o={bid};__kitDef(lid);P.c={};P.f={};P.m={};P.g={};
                 const snap=()=>JSON.stringify([P.f,P.m,P.g,P.c]);const before=snap();
-                o.asks=toMini(false);o.onMini=screen==='mini'&&MS&&MS.id==='boss_'+bid&&MS.boss===true;
+                o.asks=await toMini(false);o.onMini=screen==='mini'&&MS&&MS.id==='boss_'+bid&&MS.boss===true;
                 o.name=(document.querySelector('#mCard .who')||{}).textContent;o.nameOk=o.name===BOSSES[bid].n;
                 o.narr=!!document.querySelector('#mCard .txt.narr');
                 miniAct('mnext');o.beginBtn=!!document.querySelector('#mCard [data-act="mbegin"]');
@@ -1019,13 +1073,13 @@ class Kit:
                 o.hasText=!!TK&&document.querySelector('#dTxt').textContent.length>5;
                 o.unchanged=snap()===before;leaveTalk();
                 // Walk on: needs two minutes of play (never earns anything)
-                toMini(false);miniAct('mnext');miniAct('mbegin');MS.sess.t=130;miniPause();o.walkShown=!!document.querySelector('#mCard [data-act="mwalk"]');
+                await toMini(false);miniAct('mnext');miniAct('mbegin');MS.sess.t=130;miniPause();o.walkShown=!!document.querySelector('#mCard [data-act="mwalk"]');
                 miniAct('mwalk');o.walked=MS.mode==='walked';o.walkHead=(document.querySelector('#mCard .mhead')||{}).textContent;miniAct('mcontinue');await sleep(30);
                 o.walkBack=screen==='talk'&&!!TK;o.walkUnchanged=snap()===before;leaveTalk();
                 // a boss round can't be left: even a direct leave does nothing
-                toMini(false);miniAct('mleave');o.stillHere=screen==='mini'&&!!MS&&!!TK;closeMini();TK=null;show('world');
+                await toMini(false);miniAct('mleave');o.stillHere=screen==='mini'&&!!MS&&!!TK;closeMini();TK=null;show('world');
                 // a rematch has no round: the fight runs straight through to its end
-                P.c[bid]=3;const a2=toMini(true);o.rematchNoMini=screen!=='mini'&&!MS&&a2===5;if(TK)leaveTalk();
+                P.c[bid]=3;const a2=await toMini(true);o.rematchNoMini=screen!=='mini'&&!MS&&a2===5;if(TK)leaveTalk();
                 out.push(o)}
               return out})()""")
             errs2 = errs[:]
@@ -1081,17 +1135,19 @@ class Kit:
         await pg.mouse.up(); await pg.wait_for_timeout(200)
         out["b4_drag_into_place"] = await pg.evaluate("MS.s.st===2&&MS.s.solved===true")
         await pg.evaluate("closeMini();TK=null")
-        await pg.evaluate("__kitEnter('l1');startMini('boss_b1',{boss:true});miniAct('mnext');miniAct('mbegin');MS.s.spT=99")
-        x, y = await at(150, 120); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.wait_for_timeout(1200); await pg.mouse.up()
-        out["b1_drag_walks"] = await pg.evaluate("MS.s.p>.01&&MS.s.x>100")
-        await pg.evaluate("MS.s.wisps.push({x:60,y:120,dead:false,dying:0,ph:0})")
-        x, y = await at(60, 120); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(150)
-        out["b1_tap_sends_light"] = await pg.evaluate("MS.s.wisps.some(w=>w.dead)&&MS.s.lights.some(l=>l.cool>0)")
-        await pg.evaluate("closeMini();TK=null")
+        b1_painted = "boss_b1" in await self.painted_set(b)  # Plan 6: these read the old round's state on #mcv; the painted round is tested in p54
+        if not b1_painted:
+            await pg.evaluate("__kitEnter('l1');startMini('boss_b1',{boss:true});miniAct('mnext');miniAct('mbegin');MS.s.spT=99")
+            x, y = await at(150, 120); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.wait_for_timeout(1200); await pg.mouse.up()
+            out["b1_drag_walks"] = await pg.evaluate("MS.s.p>.01&&MS.s.x>100")
+            await pg.evaluate("MS.s.wisps.push({x:60,y:120,dead:false,dying:0,ph:0})")
+            x, y = await at(60, 120); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(150)
+            out["b1_tap_sends_light"] = await pg.evaluate("MS.s.wisps.some(w=>w.dead)&&MS.s.lights.some(l=>l.cool>0)")
+            await pg.evaluate("closeMini();TK=null")
         await pg.evaluate("__kitEnter('l2');startMini('boss_b2',{boss:true});miniAct('mnext');miniAct('mbegin')")
         x0 = await pg.evaluate("MS.s.x"); x, y = await at(40, 132); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.wait_for_timeout(600); await pg.mouse.up()
         out["b2_drag_moves"] = await pg.evaluate("MS.s.x<" + str(x0) + "-10")
-        self.add("p25", "boss_real_touch", all(out.values()) and not errs, f"real mouse/touch events on the canvas: {out}" + (f"; page errors {errs[:2]}" if errs else ""))
+        self.add("p25", "boss_real_touch", all(out.values()) and not errs, f"real mouse/touch events on the canvas: {out}" + ("; boss_b1 part retired: painted (tested in p54)" if b1_painted else "") + (f"; page errors {errs[:2]}" if errs else ""))
         await ctx.close()
 
         # the lanterns total is unchanged (boss rounds carry none), and boss rounds never appear on a thinker's replay list
@@ -1137,7 +1193,7 @@ class Kit:
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(()=>{startMini('sisyphus');const c=document.querySelector('#mcv');const w=parseFloat(c.style.width),h=parseFloat(c.style.height);
+        r = await pg.evaluate("""(()=>{startMini('goalkeeper');const c=document.querySelector('#mcv'); /* Plan 6: an old game (Sisyphus is painted) */const w=parseFloat(c.style.width),h=parseFloat(c.style.height);
           const k=Math.round(w*devicePixelRatio/384);closeMini();return {cw:c.width,ch:c.height,w,h,k,whole:Math.abs(w*devicePixelRatio/384-k)<1e-6}})()""")
         ok = r["cw"] == 384 and r["ch"] == 640 and r["whole"] and r["k"] == 3
         self.add("p29", "hd_stage", ok, f"canvas {r['cw']}x{r['ch']} (want 384x640); on-screen {r['w']:.1f}x{r['h']:.1f} pt; k={r['k']} device pixels per canvas pixel (want 3 at 393 pt, a whole step={r['whole']})")
@@ -1179,11 +1235,11 @@ class Kit:
             self.add("p29", "legacy_look_same", False, f"no pre-split copy at {legacy} (pass --legacy FILE)")
 
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(()=>{const keep=MINI_ART.sisyphus;MINI_ART.sisyphus={atlas:'ffffffffffffffffffffffffffffffff',people:'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',rects:{boulder_0:[0,0,10,10]},prects:{},bg:['dddddddddddddddddddddddddddddddd'],plate:'cccccccccccccccccccccccccccccccc'};
-          const g=MINI.sisyphus,cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);let won=-1,err='';
-          try{loadMiniArt('sisyphus');const s={W:192,H:320,rm:false,t:0};g.init(s);for(let i=0;i<(g.limit||240)/.05;i++){const inp=miniBlankInp();s.t+=.05;g.auto(s,inp);const res=g.step(s,.05,inp);if(i%5===0)g.draw(s,c,i*50);if(res==='win'){won=s.t;g.bloom(s,c,.5,0);g.bloom(s,c,1,0);break}}}catch(e){err=String(e).slice(0,200)}
-          if(keep)MINI_ART.sisyphus=keep;else delete MINI_ART.sisyphus;return {won,err}})()""")
-        self.add("p29", "art_fallback", r["won"] >= 0 and not r["err"] and not errs, f"with bogus art ids, sisyphus auto-wins at {r['won']:.1f}s; errors: {r['err'] or errs[:1] or 'none'}")
+        r = await pg.evaluate("""(()=>{const keep=MINI_ART.goalkeeper;MINI_ART.goalkeeper=Object.assign({},keep||{},{atlas:'ffffffffffffffffffffffffffffffff',people:'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',bg:['dddddddddddddddddddddddddddddddd'],plate:'cccccccccccccccccccccccccccccccc'}); /* Plan 6: an old game (Sisyphus is painted) */
+          const g=MINI.goalkeeper,cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);let won=-1,err='';
+          try{loadMiniArt('goalkeeper');const s={W:192,H:320,rm:false,t:0};g.init(s);for(let i=0;i<(g.limit||240)/.05;i++){const inp=miniBlankInp();s.t+=.05;g.auto(s,inp);const res=g.step(s,.05,inp);if(i%5===0)g.draw(s,c,i*50);if(res==='win'){won=s.t;g.bloom(s,c,.5,0);g.bloom(s,c,1,0);break}}}catch(e){err=String(e).slice(0,200)}
+          if(keep)MINI_ART.goalkeeper=keep;else delete MINI_ART.goalkeeper;return {won,err}})()""")
+        self.add("p29", "art_fallback", r["won"] >= 0 and not r["err"] and not errs, f"with bogus art ids, goalkeeper auto-wins at {r['won']:.1f}s; errors: {r['err'] or errs[:1] or 'none'}")
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
@@ -1218,7 +1274,7 @@ class Kit:
 
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);
-          startMini('sisyphus');miniAct('mnext');miniAct('mnext');miniAct('mbegin');miniWin();miniResult();await sleep(1500);
+          startMini('goalkeeper');miniAct('mnext');miniAct('mnext');miniAct('mbegin');miniWin();miniResult();await sleep(1500); /* Plan 6: an old game; a painted one opens later and this measured an empty card */
           const h=document.querySelector('#mCard').getBoundingClientRect().height;closeMini();return {h,vh:innerHeight}})()""")
         self.add("p29", "result_card_height", r["h"] <= .48 * r["vh"] + .5, f"result card {r['h']:.0f} pt of {r['vh']} pt ({r['h']/r['vh']*100:.0f}%, want at most 48%)")
         await ctx.close()
@@ -1238,6 +1294,10 @@ class Kit:
         """Plan 4 A10: per developed game — fallback (no art), art (with --blobs), stages (auto through all three, with banners), plate.
         Plan 5 A9 (Phase 38): a short game (MINI[id].short, or short=True) is checked in short mode: its shared art key (g.art), one stage
         whose banner is the name alone with no pips, and no plate (the last bloom frame is the still)."""
+        pset = await self.painted_set(b)  # Plan 6: the old HD suite does not apply to a painted game
+        for gid in [i for i in ids if i in pset]:
+            self.retire(group, f"hd_{gid}", gid)
+        ids = [i for i in ids if i not in pset]
         if ids:
             ctx, pg, errs = await self.page(b)
             kinds = await pg.evaluate("((ids)=>Object.fromEntries(ids.map(i=>[i,!!(MINI[i]&&MINI[i].short)])))(" + json.dumps(ids) + ")")
@@ -1353,6 +1413,10 @@ class Kit:
     async def p30(self, b):
         await self.mini_suite(b, "p30", ["sisyphus"])
         await self.hd_suite(b, "p30", ["sisyphus"])
+        if "sisyphus" in await self.painted_set(b):  # Plan 6: these read the old game's state; the painted Sisyphus has its own rules checks in p50
+            for n in ("sis_rolls_back", "sis_no_mash", "sis_descent_only", "sis_lanterns_record"):
+                self.retire("p30", n, "sisyphus")
+            return
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(()=>{const g=MINI.sisyphus,T=g._t,out={};const S=()=>{const s={W:192,H:320,rm:false,t:0};g.init(s);return s};
           const run=(s,sec,f)=>{let res;for(let i=0;i<sec/.05;i++){const inp=miniBlankInp();if(f)f(s,inp,i);s.t+=.05;res=g.step(s,.05,inp);if(res)return res}return res};
@@ -1390,7 +1454,7 @@ class Kit:
           const run=(id,s,sec,f)=>{let res;for(let i=0;i<sec/.05;i++){const inp=miniBlankInp();if(f)f(s,inp,i);s.t+=.05;res=MINI[id].step(s,.05,inp);if(res)return res}return res};
           const tapAt=(p)=>inp=>{inp.taps=[{x:p.x,y:p.y}];inp.tap=inp.taps[0]};
           /* ---- idols ---- */
-          {const g=MINI.idols,T=g._t;let s=S('idols');const tr=s.idols.find(o=>!o.hollow),m=T.mid(s,tr);run('idols',s,.05,(s,inp)=>tapAt(m)(inp));const w0=s.waves.slice(-1)[0];
+          if(MINI.idols.engine==='paint')out.idolsRetired=true;else{const g=MINI.idols,T=g._t;let s=S('idols');const tr=s.idols.find(o=>!o.hollow),m=T.mid(s,tr);run('idols',s,.05,(s,inp)=>tapAt(m)(inp));const w0=s.waves.slice(-1)[0];
             run('idols',s,.3);run('idols',s,.05,(s,inp)=>tapAt(m)(inp));run('idols',s,1);out.trueStands=!tr.broken&&s.wrong===1;
             const ho=s.idols.find(o=>o.hollow),m2=T.mid(s,ho);run('idols',s,.6);run('idols',s,.05,(s,inp)=>tapAt(m2)(inp));const w1=s.waves.slice(-1)[0];run('idols',s,.3);run('idols',s,.05,(s,inp)=>tapAt(m2)(inp));out.hollowBreaks=ho.broken;
             out.waves=[w0&&{len:w0.len,jag:w0.jag,cyc:w0.cyc,w:w0.w},w1&&{len:w1.len,jag:w1.jag,cyc:w1.cyc,w:w1.w}];out.wavesDiffer=!!(w0&&w1&&w0.len>w1.len*2&&w0.jag===0&&w1.jag>0&&w0.cyc!==w1.cyc);
@@ -1406,7 +1470,7 @@ class Kit:
           /* ---- having: removed in Phase 45B (Cade, October 8, 2026) ---- */
           out.havingGone=typeof MINI.having==='undefined'&&ARTI.fromm.items.every(it=>it.g!=='having')&&ARTI.fromm.items.some(it=>it.n==='A Spilled Purse of Coins'&&!it.g);
           /* ---- cages ---- */
-          {const g=MINI.cages,T=g._t;let s=S('cages');const m0=s.mask;const pos=MINI_ART.cages.ring;const p=pos[2];run('cages',s,.1,(s,inp,i)=>{if(i<2)inp.taps=[{x:p[0],y:p[1]-15}]});/* 45B: tap once to select, tap again to turn */run('cages',s,.5);
+          if(MINI.cages.engine==='paint')out.cagesRetired=true;else{const g=MINI.cages,T=g._t;let s=S('cages');const m0=s.mask;const pos=MINI_ART.cages.ring;const p=pos[2];run('cages',s,.1,(s,inp,i)=>{if(i<2)inp.taps=[{x:p[0],y:p[1]-15}]});/* 45B: tap once to select, tap again to turn */run('cages',s,.5);
             out.ring=(m0^s.mask)===((1<<1)|(1<<2)|(1<<3));
             s=S('cages');g.toStage(s,1);const m1=s.mask,P=MINI_ART.cages.plaza,q=P[1];run('cages',s,.1,(s,inp,i)=>{if(i<2)inp.taps=[{x:q[0],y:q[1]-15}]});/* 45B: tap once to select, tap again to turn */run('cages',s,.5);
             out.web=(m1^s.mask)===T.g2().m[1]&&T.g2().m[1]!==(1<<1);
@@ -1418,19 +1482,27 @@ class Kit:
             s=S('cages');g.toStage(s,2);run('cages',s,.7,(s,inp)=>{inp.a=true;inp.b=true});const early=s.pull,ne=s.pullers;s=S('cages');g.toStage(s,2);run('cages',s,5);const p5=s.pull;run('cages',s,.7,(s,inp)=>{inp.a=true;inp.b=true});
             out.faster={early:+early.toFixed(3),late:+(s.pull-p5).toFixed(3),pullersEarly:ne,pullersLate:s.pullers};out.fasterOk=s.pull-p5>early*1.5&&s.pullers>ne}
           return out})()""")
-        self.add("p31", "idols_true_never_break", r["trueStands"] and r["hollowBreaks"], f"striking a true idol: it stands and counts one wrong strike={r['trueStands']}; a sounded hollow idol breaks on the second tap={r['hollowBreaks']}")
-        self.add("p31", "idols_wave_shapes_differ", r["wavesDiffer"], f"true vs hollow sounding: {r['waves']} (long, smooth and golden vs short, jagged and grey)")
-        self.add("p31", "idols_swap_in_II", r["swap"] and r["gilded"], f"after a sounding in Stage II, two idols trade places in the fog={r['swap']}; four gilded, three hollow, the plain clay idol rings true={r['gilded']}")
-        self.add("p31", "idols_self_in_III", r["self"], f"30 Stage III setups: one statue with six pieces (head, handL, handR, shoulders, chest, base), always three hollow and three true, and the hollow three differ from try to try={r['self']}")
+        if r.get("idolsRetired"):  # Plan 6: idols is painted
+            for n in ('idols_true_never_break', 'idols_wave_shapes_differ', 'idols_swap_in_II', 'idols_self_in_III'):
+                self.retire("p31", n, "idols")
+        else:
+            self.add("p31", "idols_true_never_break", r["trueStands"] and r["hollowBreaks"], f"striking a true idol: it stands and counts one wrong strike={r['trueStands']}; a sounded hollow idol breaks on the second tap={r['hollowBreaks']}")
+            self.add("p31", "idols_wave_shapes_differ", r["wavesDiffer"], f"true vs hollow sounding: {r['waves']} (long, smooth and golden vs short, jagged and grey)")
+            self.add("p31", "idols_swap_in_II", r["swap"] and r["gilded"], f"after a sounding in Stage II, two idols trade places in the fog={r['swap']}; four gilded, three hollow, the plain clay idol rings true={r['gilded']}")
+            self.add("p31", "idols_self_in_III", r["self"], f"30 Stage III setups: one statue with six pieces (head, handL, handR, shoulders, chest, base), always three hollow and three true, and the hollow three differ from try to try={r['self']}")
         self.add("p31", "goal_tells_unreliable", .25 <= r["tellRate"] <= .42, f"over 300 shots the tell matched the kick {r['tellRate']*100:.0f}% of the time (want 25-42%)")
         self.add("p31", "goal_saves_ignored", r["r16"] == 3 and r["r14"] == 2 and r["r13"] == 1, f"16 commitments, 0 saves -> {r['r16']} lanterns (want 3); 14 -> {r['r14']} (want 2); 13 with 16 saves -> {r['r13']} (want 1)")
         self.add("p31", "goal_late_dive_not_commit", r["lateOk"] and r["again"], f"a dive after the kick: {r['late']} (dives, but isn't a commitment)={r['lateOk']}; committing on none of a stage's shots repeats it (the only try over)={r['again']}")
         self.add("p31", "having_removed", r["havingGone"], f"Phase 45B: no MINI.having, and A Spilled Purse of Coins is a plain Examine read={r['havingGone']}")
-        self.add("p31", "cages_turn_toggles_linked", r["ring"] and r["web"], f"Stage I: a key toggles its cage and both neighbors={r['ring']}; Stage II: its cage and every cage chained to it={r['web']}")
-        self.add("p31", "cages_always_solvable", r["solv"], f"60 fresh Stage I and Stage II puzzles all start unsolved and solvable (scrambled from all-open)={r['solv']}")
-        self.add("p31", "cages_yours_last", r["yours"], f"your cage stays shut until all six are open, then opens={r['yours']}")
-        self.add("p31", "cages_gate_needs_both", r["both"], f"only A for 3 s: {r['one']} (no progress; one-handed time counted); A+B, or two fingers, pulls={r['both']}")
-        self.add("p31", "cages_more_people_pull_faster", r["fasterOk"], f"pull in 0.7 s: {r['faster']} (more people at the gate, faster pull)")
+        if r.get("cagesRetired"):  # Plan 6: cages is painted
+            for n in ('cages_turn_toggles_linked', 'cages_always_solvable', 'cages_yours_last', 'cages_gate_needs_both', 'cages_more_people_pull_faster'):
+                self.retire("p31", n, "cages")
+        else:
+            self.add("p31", "cages_turn_toggles_linked", r["ring"] and r["web"], f"Stage I: a key toggles its cage and both neighbors={r['ring']}; Stage II: its cage and every cage chained to it={r['web']}")
+            self.add("p31", "cages_always_solvable", r["solv"], f"60 fresh Stage I and Stage II puzzles all start unsolved and solvable (scrambled from all-open)={r['solv']}")
+            self.add("p31", "cages_yours_last", r["yours"], f"your cage stays shut until all six are open, then opens={r['yours']}")
+            self.add("p31", "cages_gate_needs_both", r["both"], f"only A for 3 s: {r['one']} (no progress; one-handed time counted); A+B, or two fingers, pulls={r['both']}")
+            self.add("p31", "cages_more_people_pull_faster", r["fasterOk"], f"pull in 0.7 s: {r['faster']} (more people at the gate, faster pull)")
         await ctx.close()
 
     async def p32(self, b):
@@ -3035,15 +3107,19 @@ return true})()"""
             (T.q||[]).forEach((q,j)=>{chk(q.say,id,`talk.${id}.q${j}.say`);chk(q.w,id,`talk.${id}.q${j}.w`);(q.fb||[]).forEach((f,m)=>chk(f,id,`talk.${id}.q${j}.fb${m}`))});
             chk(T.reflect,id,`talk.${id}.reflect`);chk(T.bye,id,`talk.${id}.bye`);chk(T.back,id,`talk.${id}.back`);
             if(ARTI[id])chk(ARTI[id].hint,id,`talk.${id}.hint`);AFFIRM.forEach((a,i)=>chk(a,id,`talk.${id}.affirm.${i}`))}
-          for(const id in MINI){const g=MINI[id];(g.setup||[]).forEach((x,i)=>chk(x,g.who,`mini.${id}.setup.${i}`));(g.lines||[]).forEach((x,i)=>x&&chk(x,g.who,`mini.${id}.stage${i}`));
-            chk(g.win,g.who,`mini.${id}.win`);(Array.isArray(g.walk)?g.walk:[g.walk]).forEach((x,i)=>chk(x,g.who,i?null:`mini.${id}.walk`)); /* Plan 6: walk:[s1,s2,s3]; only s1 has a clip until Phase 55V */chk(g.again,g.who,`mini.${id}.again`)}
+          const PAINTED=new Set(Object.keys(MINI).filter(i=>MINI[i].engine==='paint')),silent=[]; /* Plan 6: a painted game's line plays the clip whose words match it, or nothing (new words wait for Phase 55V) */
+          for(const id in MINI){const g=MINI[id],pt=PAINTED.has(id),c=(x,k)=>{if(x==null)return;if(pt&&!VO.find(x,g.who))silent.push(id+': '+String(x).slice(0,40));chk(x,g.who,pt?null:k)};
+            (g.setup||[]).forEach((x,i)=>c(x,`mini.${id}.setup.${i}`));(g.lines||[]).forEach((x,i)=>x&&c(x,`mini.${id}.stage${i}`));
+            c(g.win,`mini.${id}.win`);(Array.isArray(g.walk)?g.walk:[g.walk]).forEach((x,i)=>c(x,i?null:`mini.${id}.walk`)); /* Plan 6: walk:[s1,s2,s3]; only s1 has a clip until Phase 55V */c(g.again,`mini.${id}.again`)}
           ENDING_TEXT.forEach((x,i)=>chk(x,'narrator',`story.end.${i}`));
           for(const L in LEVEL_DEFS){const D=LEVEL_DEFS[L],B=D.bossTalk;if(!B)continue;(B.intro||[]).forEach(x=>chk(x));(B.hit||[]).forEach(x=>chk(x));chk(B.miss);chk(B.bye);
             (D.challenges||[]).forEach(c=>{chk(c.taunt);chk(c.w)})}
           const src=String(beginJourney);(src.match(/text:"([^"]+)"/g)||[]).forEach(m=>chk(m.slice(6,-1),'narrator'));
-          const unreached=Object.keys(VOICE_MAP).filter(k=>!hit.has(k)&&k!=='credits.0'&&!k.startsWith('mini.having.')&&!(SAME[k]||[]).some(x=>hit.has(x)));
-          return {n,hit:hit.size,bad,unreached}}""", same)
+          const unreached0=Object.keys(VOICE_MAP).filter(k=>!hit.has(k)&&k!=='credits.0'&&!k.startsWith('mini.having.')&&!(SAME[k]||[]).some(x=>hit.has(x)));
+          const unreached=unreached0.filter(k=>!(k.startsWith('mini.')&&PAINTED.has(k.split('.')[1]))),oldUnused=unreached0.filter(k=>!unreached.includes(k));
+          return {n,hit:hit.size,bad,unreached,silent,oldUnused,painted:[...PAINTED]}}""", same)
         ok = not r["bad"] and not r["unreached"]
+        self.add("p44", "voice_painted_lines", None, f"painted games {r['painted']}: {len(r['silent'])} line(s) with new words and no clip yet, so the page plays nothing for them (VO.find matches the words on screen): {r['silent'][:6]}; old clips of these games no longer reached: {r['oldUnused'] or 'none'}")
         self.add("p44", "voice_text_match", ok, f"{r['n']} lines of game text checked; they reach {r['hit']} of {len(L)} clips (credits.0 is played by key; the Grasping Mind and Engine intros share one line with the Void, so that clip serves all three); wrong key: {r['bad'][:3] or 'none'}; clips no game text reaches: {r['unreached'][:4] or 'none'}")
         # 3) lazy load: nothing loads at start or in the world; one clip per line shown
         await pg.evaluate("__kitEnter('l1')"); await pg.wait_for_timeout(900)
@@ -3051,7 +3127,7 @@ return true})()"""
         r = await pg.evaluate("""(async()=>{""" + sleep + """__kitDef('l1');ARTI.kierkegaard.items.forEach((_,i)=>P.f['kierkegaard:'+i]=1);
           startTalk(npcs.find(n=>n.id==='kierkegaard'));await sleep(300);const a={key:VO.key,loads:VO.loads};
           finishType();advance();await sleep(300);a.key2=VO.key;a.loads2=VO.loads;a.id0=VOICE_MAP['talk.kierkegaard.intro.0'];a.id1=VOICE_MAP['talk.kierkegaard.intro.1'];return a})()""")
-        got = [u.split("/_blob/")[1][:32] for u in req[at_start:]]
+        got = [re.search(r"/(?:_blob/|a/)([0-9a-f]{32})", u).group(1) for u in req[at_start:]]
         ok = at_start == 0 and r["key"] == "talk.kierkegaard.intro.0" and r["key2"] == "talk.kierkegaard.intro.1" and got[:1] == [r["id0"]] and r["id1"] in got and len(set(got)) == 2
         self.add("p44", "voice_lazy_load", ok, f"voice requests at page start and in the world: {at_start}; first talk line -> {r['key']} ({r['loads']} load), next line -> {r['key2']}; clips requested: {len(set(got))} ({'first line first' if got[:1]==[r['id0']] else 'order wrong'})")
         await ctx.close()
@@ -3095,7 +3171,7 @@ return true})()"""
         r = await pg.evaluate("""(async()=>{""" + sleep + """const o={};__kitEnter('l1');await sleep(200);const p0=JSON.stringify(P),s0=localStorage.getItem(KEY);
           openPanel('menu','world');await sleep(100);const btn=()=>document.querySelector('#panel [data-act="voice"]');o.menu0=btn()&&btn().textContent;btn().click();await sleep(100);o.menu1=btn()&&btn().textContent;o.ls1=localStorage.getItem('examined-life-voice');o.v1=VOICE_ON;
           btn().click();await sleep(100);o.menu2=btn()&&btn().textContent;o.ls2=localStorage.getItem('examined-life-voice');o.pMenu=JSON.stringify(P)===p0&&localStorage.getItem(KEY)===s0;closePanel&&closePanel();
-          const id=Object.keys(MINI).find(k=>!MINI[k].boss);startMini(id);miniAct('mbegin');await sleep(100);miniPause();await sleep(50);const p1=JSON.stringify(P),s1=localStorage.getItem(KEY);const mb=()=>document.querySelector('#mCard [data-act="voice"]');
+          const id=Object.keys(MINI).find(k=>!MINI[k].boss&&MINI[k].engine!=='paint');startMini(id); /* Plan 6: an old game */miniAct('mbegin');await sleep(100);miniPause();await sleep(50);const p1=JSON.stringify(P),s1=localStorage.getItem(KEY);const mb=()=>document.querySelector('#mCard [data-act="voice"]');
           o.mini0=mb()&&mb().textContent;mb().click();await sleep(100);o.mini1=mb()&&mb().textContent;mb().click();await sleep(50);o.mini2=mb()&&mb().textContent;o.pMini=JSON.stringify(P)===p1&&localStorage.getItem(KEY)===s1;miniResume();closeMini();
           o.pHasVoice=/voice/i.test(JSON.stringify(P));return o})()""")
         ok = (r["menu0"] == "Voice: On" and r["menu1"] == "Voice: Off" and r["ls1"] == "0" and r["v1"] is False and r["menu2"] == "Voice: On" and r["ls2"] == "1"
@@ -3155,112 +3231,11 @@ miniPlay(true);out.fresh0=MS.s.cm[0];out.freshSt=MS.s.st;closeMini();return out}
         await self.hd_suite(b, "p35", ids)
         blobs = bool(self.args.blobs)
         # ---------------- Carry It Anyway ----------------
-        ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate(r"""(async(blobs)=>{const out={};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const S=(n)=>{const s={W:192,H:320,rm:false,t:0};MINI.boss_b1.init(s);if(n)MINI.boss_b1.toStage(s,n);return s};
-const r2=x=>+(+x).toFixed(3);const g=MINI.boss_b1,T=g._t,A=()=>MINI_ART.boss_b1,blank=()=>miniBlankInp();
-const step=(s,f)=>{const inp=blank();if(f)f(s,inp);s.t+=.05;return g.step(s,.05,inp)};
-const run=(s,sec,f,stop)=>{let res=null;for(let i=0;i<Math.round(sec/.05);i++){if(stop&&stop())break;const r=step(s,f);if(r){res=r;break}}return res};
-const quiet=s=>{s.spT=1e9};
-const wispAt=(s,x,y)=>{const w={x,y,vx:0,vy:0,sp:0,fast:false,dead:false,dying:0,ph:0,tr:[],tt:0};s.wisps.push(w);return w};
-if(blobs){loadMiniArt('boss_b1');loadAtlas('chars');for(let i=0;i<80;i++){const a=A();const ids=[a.atlas,...(a.bg||[])];if(ids.every(x=>MIMG[x]&&(MIMG[x].ok||MIMG[x].bad))&&ATLAS_IMG.chars&&ATLAS_IMG.chars.ok)break;await sleep(50)}}
-out.artOk=blobs?mArtOk('boss_b1'):null;
-/* ---------------- seven lights, each blocks one wisp, then 4 s ---------------- */
-{const L={};const ph=LEVELS.find(v=>v.id==='l1').ph,s=S();L.n=s.lights.length;L.ph=ph.slice();L.ids=s.lights.map(l=>l.id);L.icons=s.lights.map(l=>l.icon);L.want=A().lights.slice();
- L.rects=s.lights.map(l=>!!A().rects[l.icon]);L.cols=s.lights.map(l=>l.col);L.wantCols=A().lights.map(n=>A().geo.colors[n]);L.uniq=new Set(L.icons).size;L.uniqCol=new Set(L.cols).size;
- if(blobs){const rec=[],om=window.mPiece;window.mPiece=function(c,id,name){rec.push(name);return om.apply(this,arguments)};
-   try{const cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);g.draw(s,c,1000)}finally{window.mPiece=om}
-   L.drawn=s.lights.map(l=>rec.includes(l.icon))}
- L.blk=[];
- for(let i=0;i<7;i++){const s2=S();quiet(s2);s2.lights.forEach((l,j)=>{if(j!==i)l.cool=500});const lt=s2.lights[i];const T0=T.lc(s2);wispAt(s2,T0.x+3,T0.y);
-   step(s2);const afterBlock={cool:r2(lt.cool),n:lt.n,hits:s2.hits,blocked:s2.blocked,dead:s2.wisps.filter(w=>w.dead).length};
-   // a second wisp while it recovers: not blocked by this light (it is a hit, since every other light is unready)
-   const T1=T.lc(s2);wispAt(s2,T1.x+3,T1.y);step(s2);const second={n:lt.n,hits:s2.hits};
-   let k=0;while(lt.cool>0&&k<400){step(s2);k++}
-   L.blk.push({i,afterBlock,second,sec:r2((k+1)*.05)})}
- // A sends the nearest ready light at the wisp nearest you; a tap on a wisp sends the nearest ready light
- {const s3=S();quiet(s3);const w=wispAt(s3,60,150),w2=wispAt(s3,150,60);const inp=blank();inp.aTap=true;s3.t+=.05;g.step(s3,.05,inp);L.a={dead:[w.dead,w2.dead],cool:s3.lights.filter(l=>l.cool>0).length};
-  const s4=S();quiet(s4);const w4=wispAt(s4,40,100);const inp4=blank();inp4.taps=[{x:44,y:104}];inp4.tap=inp4.taps[0];s4.t+=.05;g.step(s4,.05,inp4);L.tap={dead:w4.dead,cool:s4.lights.filter(l=>l.cool>0).length};
-  const s5=S();quiet(s5);const w5=wispAt(s5,40,100);const inp5=blank();inp5.taps=[{x:100,y:200}];s5.t+=.05;g.step(s5,.05,inp5);L.tapMiss={dead:w5.dead}}
- out.lights=L}
-/* ---------------- never stops you ---------------- */
-{const N={};const s0=S();quiet(s0);let t0=0;const hold=(s,inp)=>{inp.dy=-1};
- while(t0<400&&!run(s0,.05,hold))t0+=.05;N.base=r2(t0+.05);
- const s=S();let t=0,minRatio=9,maxRatio=0,dec=0,zero=0,res=null,hitsSeen=0,prevP=0,stillBefore;
- for(let i=0;i<9000&&!res;i++){s.lights.forEach(l=>{l.cool=99});s.spT=Math.min(s.spT,.25);const p0=s.p,slow0=s.slow>0,st0=s.st;
-   res=step(s,hold);t+=.05;const dp=s.p-p0;if(res)break;if(dp<=0)zero++;if(dp<0)dec++;const f=dp/(.05/T.WALK);minRatio=Math.min(minRatio,f);maxRatio=Math.max(maxRatio,f)}
- N.res=res;N.t=r2(t);N.zero=zero;N.dec=dec;N.hits=s.hits;N.spawned=s.spawned;N.minRatio=r2(minRatio);N.maxRatio=r2(maxRatio);N.bound=r2(3*N.base);
- // a hit in each wave: 60% speed for 2 s, never stacking, never stopping, nothing knocks you back
- N.waves=[0,1,2].map(n=>{const q=S(n);quiet(q);q.lights.forEach(l=>{l.cool=99});const T0=T.lc(q);wispAt(q,T0.x,T0.y);wispAt(q,T0.x+2,T0.y);wispAt(q,T0.x-2,T0.y);const x0=q.x,p0=q.p;
-   const inp=blank();inp.dy=-1;q.t+=.05;g.step(q,.05,inp);const hits=q.hits,slow=q.slow;let rs=[];for(let i=0;i<50;i++){const pp=q.p,sl=q.slow>0;const inp2=blank();inp2.dy=-1;q.t+=.05;g.step(q,.05,inp2);rs.push([sl,(q.p-pp)/(.05/T.WALK)])}
-   const slowed=rs.filter(x=>x[0]).map(x=>x[1]);return {n,hits,slow:r2(slow),x:q.x===x0,minSlow:r2(Math.min(...slowed)),maxSlow:r2(Math.max(...slowed)),nSlow:slowed.length,later:r2(rs[rs.length-1][1])}});
- // standing still makes no progress in Waves I and III
- N.still=[0,2].map(n=>{const q=S(n);quiet(q);const p0=q.p;run(q,3);return r2(q.p-p0)});
- out.never=N}
-/* ---------------- three waves ---------------- */
-{const W={};
- // auto play through the real engine: stage banners, the two lines, p at each stage change
- const os=window.stageUp,calls=[];window.stageUp=function(s,n){const r=os.apply(this,arguments);if(MS&&MS.s===s)calls.push([s.st,r2(s.p)]);return r};
- const seen=[],ob=window.miniBanner,say=[],osay=window.miniSay;window.miniBanner=function(t){seen.push(t);return ob.apply(this,arguments)};window.miniSay=function(t,d){say.push(t);return osay.apply(this,arguments)};
- __kitEnter('l1');await sleep(60);startMini('boss_b1',{boss:true});MS.i=g.setup.length;miniAct('mbegin');MS.auto=true;stopMiniLoop();let guard=0,mx=0;
- while(MS&&MS.mode==='play'&&guard++<4000){miniTick(.05);mx=Math.max(mx,MS.s.st)}
- W.mode=MS.mode;W.pips=document.querySelectorAll('#mTitle .mpips i').length;W.t=r2(MS.sess.t);const fin=MS.s;W.blocked=fin.blocked;W.hits=fin.hits;closeMini();window.stageUp=os;window.miniBanner=ob;window.miniSay=osay;
- W.calls=calls;W.seen=seen;W.say=say;W.stages=g.stages;W.lines=g.lines;
- // Wave II: the swirl is up and the pull works
- {const s=S(1);quiet(s);run(s,3.2);const p0=s.p;W.sw=r2(s.sw);const s2=S(1);quiet(s2);s2.p=.5;const a=s2.p;run(s2,3);W.slip3=r2(a-s2.p);W.floorAfter3=s2.p>=T.T1-1e-9;
-  const s3=S(1);quiet(s3);s3.p=.5;run(s3,40);W.floor=r2(s3.p);W.floorT1=r2(T.T1);W.stage=s3.st;
-  // walking in Wave II is 80% speed
-  const s4=S(1);quiet(s4);const b0=s4.p;run(s4,2,(s,inp)=>{inp.dy=-1});W.walk80=r2((s4.p-b0)/(2/T.WALK));
-  // a recovering light does not recover while you stand still, and does while you walk
-  const s5=S(1);quiet(s5);s5.lights[0].cool=3;run(s5,2);W.stillCool=r2(s5.lights[0].cool);run(s5,2,(s,inp)=>{inp.dy=-1});W.walkCool=r2(s5.lights[0].cool);
-  // pulled out toward the Void while recovering, back in its place when it is ready
-  const s6=S(1);quiet(s6);s6.lights[2].cool=4;run(s6,3);const pos=T.lightPos(s6,s6.lights[2]),orb=T.orbitPos(s6,s6.lights[2]);W.outUp=r2(orb.y-pos.y);W.out=r2(s6.lights[2].out);
-  // control: in Waves I and III a recovering light recovers while you stand still, and nothing slips
-  W.ctl=[0,2].map(n=>{const q=S(n);quiet(q);q.lights[0].cool=3;const pp=q.p;run(q,2);return {n,cool:r2(q.lights[0].cool),dp:r2(q.p-pp)}});
-  // ready lights lean toward the face: the orbit's top is taller than its bottom
-  const s7=S(1);quiet(s7);run(s7,2);let top=0,bot=0;for(let a=0;a<6.28;a+=.1){const o=T.orbitPos(s7,{a});const c=T.lc(s7);if(o.y<c.y)top=Math.max(top,c.y-o.y);else bot=Math.max(bot,o.y-c.y)}W.lean={top:r2(top),bot:r2(bot)};
-  // the pull on a light is drawn: the swirl piece is drawn in Wave II and not in Wave I
-  if(blobs){const cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);const rec=[],om=window.mPiece;window.mPiece=function(cc,id,name){rec.push(name);return om.apply(this,arguments)};
-   try{const a=S(0),b2=S(1);run(b2,3);rec.length=0;g.draw(a,c,1000);const r0=rec.includes('void_swirl');rec.length=0;g.draw(b2,c,1000);W.swirlDrawn=[r0,rec.includes('void_swirl')]}finally{window.mPiece=om}}}
- // Wave III: the wisps come thick (a fixed 60 s window, standing still), the orbit is smaller and quicker, and the dawn line shows
- {const cnt=n=>{let sum=0;for(let k=0;k<3;k++){const q=S(n);q.spT=0;const sp0=q.spawned;run(q,60);sum+=q.spawned-sp0}return sum/3};
-  W.rate=[cnt(0),cnt(1),cnt(2)];W.ratio=r2(W.rate[2]/W.rate[0]);
-  const orb=n=>{const q=S(n);quiet(q);run(q,3);const c=T.lc(q);let mxd=0;for(let a=0;a<6.28;a+=.1){const o=T.orbitPos(q,{a});mxd=Math.max(mxd,Math.hypot(o.x-c.x,o.y-c.y))}return {max:r2(mxd),om:r2(q.om)}};W.orbit=[orb(0),orb(1),orb(2)];
-  const dw=(n,p)=>{const q=S(n);quiet(q);q.p=p;run(q,6,(s,inp)=>{inp.down=null});return r2(q.dawn)};W.dawn=[dw(0,.2),dw(1,.5),dw(2,.7),dw(2,.95)];
-  // the dawn line is drawn: the horizon band is warmer with it than without (red channel)
-  const cv=document.createElement('canvas');cv.width=192;cv.height=320;const c=cv.getContext('2d');const q=S(2);quiet(q);run(q,6);
-  const band=()=>{g.draw(q,c,1000);const d=c.getImageData(2,80,38,6).data;let r=0,gg=0,bb=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];bb+=d[i+2]}return [r,gg,bb]};
-  band();await new Promise(r=>setTimeout(r,400)); /* 36-B: art is released when a game closes and loads again on the first draw, so draw once and wait */ const lit=band(),keep=q.dawn;q.dawn=0;const dark=band();q.dawn=keep;W.band={lit:lit.map(x=>Math.round(x/228)),dark:dark.map(x=>Math.round(x/228))}}
- out.waves=W}
-return out})(""" + ("true" if blobs else "false") + ")")
-        await ctx.close()
-        L = r["lights"]
-        okl = (L["n"] == 7 and L["ids"] == L["ph"] and L["icons"] == L["want"] and all(L["rects"]) and L["cols"] == L["wantCols"] and L["uniq"] == 7 and L["uniqCol"] == 7
-               and (not blobs or (r["artOk"] and all(L["drawn"])))
-               and all(x["afterBlock"]["n"] == 1 and abs(x["afterBlock"]["cool"] - 4) < .06 and x["afterBlock"]["hits"] == 0 and x["afterBlock"]["dead"] == 1 and x["second"]["n"] == 1 and x["second"]["hits"] == 1 and abs(x["sec"] - 4) <= .06 for x in L["blk"])
-               and L["a"]["dead"] == [True, False] and L["a"]["cool"] == 1 and L["tap"]["dead"] and L["tap"]["cool"] == 1 and not L["tapMiss"]["dead"])
-        self.add("p35", "b1_seven_lights", okl,
-                 f"{L['n']} lights = Level I's thinkers {L['ids']} (the game's own list, LEVELS l1 ph), icons {L['icons']} all in the atlas rects ({all(L['rects'])}), colors from geo.colors {L['cols']}; "
-                 + (f"a draw called mPiece with all seven icons: {all(L['drawn'])} (art loaded: {r['artOk']}); " if blobs else "(no --blobs: the mPiece draw check is skipped); ")
-                 + f"each light, alone ready, blocked exactly one wisp (cool {[x['afterBlock']['cool'] for x in L['blk']]}), blocked no second wisp while it recovered (hits +1 instead), and was ready again after {[x['sec'] for x in L['blk']]} s (want 4 +- 1 frame); A sent a light at the wisp nearest you ({L['a']}); a tap on a wisp sent one ({L['tap']}); a tap on empty ground sent none ({L['tapMiss']})")
-        N = r["never"]
-        okn = (N["res"] == "win" and N["t"] < N["bound"] and N["zero"] == 0 and N["dec"] == 0 and N["hits"] > 5 and N["minRatio"] >= .599 and N["maxRatio"] <= 1.001
-               and all(w["hits"] == 3 and w["slow"] > 1.9 and w["x"] and w["minSlow"] >= .599 and w["maxSlow"] <= .801 and w["nSlow"] >= 38 and w["later"] >= .99 * (1 if w["n"] != 1 else .8) - .01 for w in N["waves"]) and N["still"] == [0, 0])
-        self.add("p35", "b1_never_stops", okn,
-                 f"with every light forced unready and a wisp every 0.25 s, holding up reached the dawn (p=1) in {N['t']} s (uninterrupted: {N['base']} s; bound 3x = {N['bound']} s) after {N['hits']} hits out of {N['spawned']} wisps; in {N['zero']} walking frames progress was zero or negative (want 0, {N['dec']} went backwards); the speed ratio stayed between {N['minRatio']} and {N['maxRatio']} (a hit: 60%, Wave II alone: 80%); "
-                 f"three wisps at once in each wave: {[(w['n'], 'hits', w['hits'], 'slow', w['slow'], 'x unmoved', w['x'], 'ratio', w['minSlow'], w['maxSlow'], 'back to', w['later']) for w in N['waves']]}; standing still in Waves I and III made no progress ({N['still']})")
-        W = r["waves"]
-        want = [f"{n} · {s}" for n, s in zip(["I", "II", "III"], W["stages"])]
-        okw = (W["mode"] in ("bloom", "result") and W["pips"] == 3 and all(w in W["seen"] for w in want) and [c[0] for c in W["calls"]] == [1, 2] and abs(W["calls"][0][1] - 1 / 3) < .01 and abs(W["calls"][1][1] - 2 / 3) < .01
-               and W["lines"][1] in W["say"] and W["lines"][2] in W["say"] and W["sw"] >= .99 and W["slip3"] > .03 and W["floorAfter3"] and abs(W["floor"] - W["floorT1"]) < .002 and W["stage"] == 1 and abs(W["walk80"] - .8) < .02
-               and abs(W["stillCool"] - 3) < .001 and abs(W["walkCool"] - 1) < .06 and W["outUp"] > 20 and W["out"] > .6 and all(abs(x["cool"] - 1) < .06 and abs(x["dp"]) < 1e-9 for x in W["ctl"]) and W["lean"]["top"] > 1.3 * W["lean"]["bot"]
-               and (not blobs or W["swirlDrawn"] == [False, True])
-               and W["ratio"] >= 1.6 and W["orbit"][2]["max"] < .7 * W["orbit"][0]["max"] and W["orbit"][2]["om"] > W["orbit"][0]["om"] + .3 and W["dawn"][0] == 0 and W["dawn"][1] == 0 and W["dawn"][2] > 0 and W["dawn"][3] > W["dawn"][2] and abs(W["band"]["lit"][2] - W["band"]["dark"][2]) > 15)
-        self.add("p35", "b1_three_waves", okw,
-                 f"auto play through the engine: {W['t']} s to the {W['mode']}, banners {sorted(set(W['seen']))}, HUD pips {W['pips']}; stage changes (stage, p) {W['calls']} (want p 1/3 and 2/3), lines played {[x for x in W['say'] if x]}; "
-                 f"Wave II: swirl at {W['sw']} after 3 s, standing still 3 s slipped p by {W['slip3']}, standing 40 s settled at p={W['floor']} (the wave's start, {W['floorT1']}), walking runs at {W['walk80']} of full speed, a recovering light at cool 3 stayed {W['stillCool']} after 2 s standing and read {W['walkCool']} after 2 s walking, a light that blocked was drawn out {W['outUp']} units toward the face (out={W['out']}), ready lights lean (orbit top {W['lean']['top']} vs bottom {W['lean']['bot']}), controls in Waves I and III {W['ctl']}"
-                 + (f", swirl drawn in Waves I/II {W['swirlDrawn']}" if blobs else "") + f"; "
-                 f"wisps spawned in 60 s standing: Wave I {W['rate'][0]}, II {W['rate'][1]}, III {W['rate'][2]} (ratio III/I {W['ratio']}, want 1.6+); orbit radius {[o['max'] for o in W['orbit']]} (turn rate {[o['om'] for o in W['orbit']]}); dawn flag {W['dawn']} (Waves I, II, III at p .7, III at p .95); horizon band color with/without the dawn line {W['band']['lit']} / {W['band']['dark']}")
+        if "boss_b1" in await self.painted_set(b):  # Plan 6: the painted round is tested in p54
+            for n in ("b1_seven_lights", "b1_never_stops", "b1_three_waves"):
+                self.retire("p35", n, "boss_b1")
+        else:
+            await self.p35_b1(b, blobs)
         # ---------------- The Still Center ----------------
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate(r"""(async(blobs)=>{const out={};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -3369,15 +3344,19 @@ return out})(""" + ("true" if blobs else "false") + ")")
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate(r"""(()=>{const out={bad:[],kept:{}};const OLD={boss_b1:{setup:["The Void pours itself across the plain. Walk through it."],how:"Walk with the pad, or drag with your finger. Tap a dark wisp, or press A, to send a light at it.",win:"You carried it anyway. The Void recoils.",walk:"You keep walking. That’s enough."},
           boss_b2:{setup:["Fortune’s wheel turns under your feet. Find the one place it can’t move you."],how:"Move with the pad or your finger. Hold A to close your hands: you hold your ground, but you catch what Fortune throws.",win:"The wheel spins on without you. Fortune scowls.",walk:"You find your footing. Fortune looks away."}};
-          for(const id of ['boss_b1','boss_b2']){const g=MINI[id];const strs=[g.title,...(g.setup||[]),g.how,g.win,g.walk,...(g.stages||[]),...(g.lines||[])].filter(x=>typeof x==='string');
+          for(const id of ['boss_b1','boss_b2'].filter(i=>MINI[i].engine!=='paint')){const g=MINI[id];const strs=[g.title,...(g.setup||[]),g.how,g.win,g.walk,...(g.stages||[]),...(g.lines||[])].filter(x=>typeof x==='string');
             strs.forEach(x=>{if(/'/.test(x))out.bad.push(id+': '+x)});
             out.kept[id]=JSON.stringify([g.setup,g.how,g.win,g.walk])===JSON.stringify([OLD[id].setup,OLD[id].how,OLD[id].win,OLD[id].walk]);
             out[id]={fields:[g.who,g.boss,g.title,g.land,g.nofl,g.limit,g.long,g.pad,g.ab,g.bloomT],hasFl:'fl' in g||'rate' in g||'flNext' in g,toStage:typeof g.toStage,stages:g.stages,lines:g.lines}}
           return out})()""")
         await ctx.close()
-        okk = (not r["bad"] and all(r["kept"].values()) and r["boss_b1"]["fields"] == ["b1", "b1", "Carry It Anyway", "l1", True, 0, False, True, True, 4.5] and r["boss_b2"]["fields"] == ["b2", "b2", "The Still Center", "l2", True, 0, False, True, True, 4.5]
-               and not r["boss_b1"]["hasFl"] and not r["boss_b2"]["hasFl"] and r["boss_b1"]["toStage"] == "function" and r["boss_b2"]["toStage"] == "function")
-        self.add("p35", "boss_words_kept", okk, f"straight apostrophes in player-facing text: {r['bad'] or 'none'}; setup/how/win/walk unchanged from the Phase 25 rounds: {r['kept']}; who/boss/title/land/nofl/limit/long/pad/ab/bloomT {r['boss_b1']['fields']} and {r['boss_b2']['fields']}; lanterns fields (fl/rate/flNext) absent: {not r['boss_b1']['hasFl'] and not r['boss_b2']['hasFl']}; stages {r['boss_b1']['stages']} and {r['boss_b2']['stages']}")
+        WANTF = {"boss_b1": ["b1", "b1", "Carry It Anyway", "l1", True, 0, False, True, True, 4.5], "boss_b2": ["b2", "b2", "The Still Center", "l2", True, 0, False, True, True, 4.5]}
+        have = [i for i in WANTF if i in r]  # Plan 6: a painted round is not held to the Phase 25 text (p54 tests it)
+        gone = [i for i in WANTF if i not in r]
+        okk = bool(have) and not r["bad"] and all(r["kept"].values()) and all(r[i]["fields"] == WANTF[i] and not r[i]["hasFl"] and r[i]["toStage"] == "function" for i in have)
+        self.add("p35", "boss_words_kept", okk, f"straight apostrophes in player-facing text: {r['bad'] or 'none'}; setup/how/win/walk unchanged from the Phase 25 rounds: {r['kept']}; "
+                 + "; ".join(f"{i}: who/boss/title/land/nofl/limit/long/pad/ab/bloomT {r[i]['fields']}, lantern fields absent {not r[i]['hasFl']}, stages {r[i]['stages']}" for i in have)
+                 + (f"; retired for {gone}: painted (tested in p54)" if gone else ""))
 
         # ---------------- Open Hands (Phase 35C) ----------------
         ctx, pg, errs = await self.page(b)
@@ -3571,6 +3550,116 @@ return out})(""" + ("true" if blobs else "false") + ")")
                and r["boss_b3"]["lines"][0] is None and all(r["boss_b3"]["lines"][1:]) and len(r["boss_b4"]["lines"]) == 3 and all(r["boss_b4"]["lines"]))
         self.add("p35", "boss_b3_b4_words_kept", okw, f"straight apostrophes in player-facing text: {r['bad'] or 'none'}; setup/how/win/walk unchanged from the Phase 25 rounds: {r['kept']}; who/boss/title/land/nofl/limit/long/pad/ab/bloomT {r['boss_b3']['fields']} and {r['boss_b4']['fields']}; lanterns fields (fl/rate/flNext) absent: {not r['boss_b3']['hasFl'] and not r['boss_b4']['hasFl']}; stages {r['boss_b3']['stages']} and {r['boss_b4']['stages']}; lines {r['boss_b3']['lines']} and {r['boss_b4']['lines']}; toStage, auto, _t present")
 
+
+    async def p35_b1(self, b, blobs):
+        """Phase 35B: the rules of the old Carry It Anyway (run only while boss_b1 is not painted)."""
+        # ---------------- Carry It Anyway ----------------
+        ctx, pg, errs = await self.page(b)
+        r = await pg.evaluate(r"""(async(blobs)=>{const out={};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const S=(n)=>{const s={W:192,H:320,rm:false,t:0};MINI.boss_b1.init(s);if(n)MINI.boss_b1.toStage(s,n);return s};
+const r2=x=>+(+x).toFixed(3);const g=MINI.boss_b1,T=g._t,A=()=>MINI_ART.boss_b1,blank=()=>miniBlankInp();
+const step=(s,f)=>{const inp=blank();if(f)f(s,inp);s.t+=.05;return g.step(s,.05,inp)};
+const run=(s,sec,f,stop)=>{let res=null;for(let i=0;i<Math.round(sec/.05);i++){if(stop&&stop())break;const r=step(s,f);if(r){res=r;break}}return res};
+const quiet=s=>{s.spT=1e9};
+const wispAt=(s,x,y)=>{const w={x,y,vx:0,vy:0,sp:0,fast:false,dead:false,dying:0,ph:0,tr:[],tt:0};s.wisps.push(w);return w};
+if(blobs){loadMiniArt('boss_b1');loadAtlas('chars');for(let i=0;i<80;i++){const a=A();const ids=[a.atlas,...(a.bg||[])];if(ids.every(x=>MIMG[x]&&(MIMG[x].ok||MIMG[x].bad))&&ATLAS_IMG.chars&&ATLAS_IMG.chars.ok)break;await sleep(50)}}
+out.artOk=blobs?mArtOk('boss_b1'):null;
+/* ---------------- seven lights, each blocks one wisp, then 4 s ---------------- */
+{const L={};const ph=LEVELS.find(v=>v.id==='l1').ph,s=S();L.n=s.lights.length;L.ph=ph.slice();L.ids=s.lights.map(l=>l.id);L.icons=s.lights.map(l=>l.icon);L.want=A().lights.slice();
+ L.rects=s.lights.map(l=>!!A().rects[l.icon]);L.cols=s.lights.map(l=>l.col);L.wantCols=A().lights.map(n=>A().geo.colors[n]);L.uniq=new Set(L.icons).size;L.uniqCol=new Set(L.cols).size;
+ if(blobs){const rec=[],om=window.mPiece;window.mPiece=function(c,id,name){rec.push(name);return om.apply(this,arguments)};
+   try{const cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);g.draw(s,c,1000)}finally{window.mPiece=om}
+   L.drawn=s.lights.map(l=>rec.includes(l.icon))}
+ L.blk=[];
+ for(let i=0;i<7;i++){const s2=S();quiet(s2);s2.lights.forEach((l,j)=>{if(j!==i)l.cool=500});const lt=s2.lights[i];const T0=T.lc(s2);wispAt(s2,T0.x+3,T0.y);
+   step(s2);const afterBlock={cool:r2(lt.cool),n:lt.n,hits:s2.hits,blocked:s2.blocked,dead:s2.wisps.filter(w=>w.dead).length};
+   // a second wisp while it recovers: not blocked by this light (it is a hit, since every other light is unready)
+   const T1=T.lc(s2);wispAt(s2,T1.x+3,T1.y);step(s2);const second={n:lt.n,hits:s2.hits};
+   let k=0;while(lt.cool>0&&k<400){step(s2);k++}
+   L.blk.push({i,afterBlock,second,sec:r2((k+1)*.05)})}
+ // A sends the nearest ready light at the wisp nearest you; a tap on a wisp sends the nearest ready light
+ {const s3=S();quiet(s3);const w=wispAt(s3,60,150),w2=wispAt(s3,150,60);const inp=blank();inp.aTap=true;s3.t+=.05;g.step(s3,.05,inp);L.a={dead:[w.dead,w2.dead],cool:s3.lights.filter(l=>l.cool>0).length};
+  const s4=S();quiet(s4);const w4=wispAt(s4,40,100);const inp4=blank();inp4.taps=[{x:44,y:104}];inp4.tap=inp4.taps[0];s4.t+=.05;g.step(s4,.05,inp4);L.tap={dead:w4.dead,cool:s4.lights.filter(l=>l.cool>0).length};
+  const s5=S();quiet(s5);const w5=wispAt(s5,40,100);const inp5=blank();inp5.taps=[{x:100,y:200}];s5.t+=.05;g.step(s5,.05,inp5);L.tapMiss={dead:w5.dead}}
+ out.lights=L}
+/* ---------------- never stops you ---------------- */
+{const N={};const s0=S();quiet(s0);let t0=0;const hold=(s,inp)=>{inp.dy=-1};
+ while(t0<400&&!run(s0,.05,hold))t0+=.05;N.base=r2(t0+.05);
+ const s=S();let t=0,minRatio=9,maxRatio=0,dec=0,zero=0,res=null,hitsSeen=0,prevP=0,stillBefore;
+ for(let i=0;i<9000&&!res;i++){s.lights.forEach(l=>{l.cool=99});s.spT=Math.min(s.spT,.25);const p0=s.p,slow0=s.slow>0,st0=s.st;
+   res=step(s,hold);t+=.05;const dp=s.p-p0;if(res)break;if(dp<=0)zero++;if(dp<0)dec++;const f=dp/(.05/T.WALK);minRatio=Math.min(minRatio,f);maxRatio=Math.max(maxRatio,f)}
+ N.res=res;N.t=r2(t);N.zero=zero;N.dec=dec;N.hits=s.hits;N.spawned=s.spawned;N.minRatio=r2(minRatio);N.maxRatio=r2(maxRatio);N.bound=r2(3*N.base);
+ // a hit in each wave: 60% speed for 2 s, never stacking, never stopping, nothing knocks you back
+ N.waves=[0,1,2].map(n=>{const q=S(n);quiet(q);q.lights.forEach(l=>{l.cool=99});const T0=T.lc(q);wispAt(q,T0.x,T0.y);wispAt(q,T0.x+2,T0.y);wispAt(q,T0.x-2,T0.y);const x0=q.x,p0=q.p;
+   const inp=blank();inp.dy=-1;q.t+=.05;g.step(q,.05,inp);const hits=q.hits,slow=q.slow;let rs=[];for(let i=0;i<50;i++){const pp=q.p,sl=q.slow>0;const inp2=blank();inp2.dy=-1;q.t+=.05;g.step(q,.05,inp2);rs.push([sl,(q.p-pp)/(.05/T.WALK)])}
+   const slowed=rs.filter(x=>x[0]).map(x=>x[1]);return {n,hits,slow:r2(slow),x:q.x===x0,minSlow:r2(Math.min(...slowed)),maxSlow:r2(Math.max(...slowed)),nSlow:slowed.length,later:r2(rs[rs.length-1][1])}});
+ // standing still makes no progress in Waves I and III
+ N.still=[0,2].map(n=>{const q=S(n);quiet(q);const p0=q.p;run(q,3);return r2(q.p-p0)});
+ out.never=N}
+/* ---------------- three waves ---------------- */
+{const W={};
+ // auto play through the real engine: stage banners, the two lines, p at each stage change
+ const os=window.stageUp,calls=[];window.stageUp=function(s,n){const r=os.apply(this,arguments);if(MS&&MS.s===s)calls.push([s.st,r2(s.p)]);return r};
+ const seen=[],ob=window.miniBanner,say=[],osay=window.miniSay;window.miniBanner=function(t){seen.push(t);return ob.apply(this,arguments)};window.miniSay=function(t,d){say.push(t);return osay.apply(this,arguments)};
+ __kitEnter('l1');await sleep(60);startMini('boss_b1',{boss:true});MS.i=g.setup.length;miniAct('mbegin');MS.auto=true;stopMiniLoop();let guard=0,mx=0;
+ while(MS&&MS.mode==='play'&&guard++<4000){miniTick(.05);mx=Math.max(mx,MS.s.st)}
+ W.mode=MS.mode;W.pips=document.querySelectorAll('#mTitle .mpips i').length;W.t=r2(MS.sess.t);const fin=MS.s;W.blocked=fin.blocked;W.hits=fin.hits;closeMini();window.stageUp=os;window.miniBanner=ob;window.miniSay=osay;
+ W.calls=calls;W.seen=seen;W.say=say;W.stages=g.stages;W.lines=g.lines;
+ // Wave II: the swirl is up and the pull works
+ {const s=S(1);quiet(s);run(s,3.2);const p0=s.p;W.sw=r2(s.sw);const s2=S(1);quiet(s2);s2.p=.5;const a=s2.p;run(s2,3);W.slip3=r2(a-s2.p);W.floorAfter3=s2.p>=T.T1-1e-9;
+  const s3=S(1);quiet(s3);s3.p=.5;run(s3,40);W.floor=r2(s3.p);W.floorT1=r2(T.T1);W.stage=s3.st;
+  // walking in Wave II is 80% speed
+  const s4=S(1);quiet(s4);const b0=s4.p;run(s4,2,(s,inp)=>{inp.dy=-1});W.walk80=r2((s4.p-b0)/(2/T.WALK));
+  // a recovering light does not recover while you stand still, and does while you walk
+  const s5=S(1);quiet(s5);s5.lights[0].cool=3;run(s5,2);W.stillCool=r2(s5.lights[0].cool);run(s5,2,(s,inp)=>{inp.dy=-1});W.walkCool=r2(s5.lights[0].cool);
+  // pulled out toward the Void while recovering, back in its place when it is ready
+  const s6=S(1);quiet(s6);s6.lights[2].cool=4;run(s6,3);const pos=T.lightPos(s6,s6.lights[2]),orb=T.orbitPos(s6,s6.lights[2]);W.outUp=r2(orb.y-pos.y);W.out=r2(s6.lights[2].out);
+  // control: in Waves I and III a recovering light recovers while you stand still, and nothing slips
+  W.ctl=[0,2].map(n=>{const q=S(n);quiet(q);q.lights[0].cool=3;const pp=q.p;run(q,2);return {n,cool:r2(q.lights[0].cool),dp:r2(q.p-pp)}});
+  // ready lights lean toward the face: the orbit's top is taller than its bottom
+  const s7=S(1);quiet(s7);run(s7,2);let top=0,bot=0;for(let a=0;a<6.28;a+=.1){const o=T.orbitPos(s7,{a});const c=T.lc(s7);if(o.y<c.y)top=Math.max(top,c.y-o.y);else bot=Math.max(bot,o.y-c.y)}W.lean={top:r2(top),bot:r2(bot)};
+  // the pull on a light is drawn: the swirl piece is drawn in Wave II and not in Wave I
+  if(blobs){const cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);const rec=[],om=window.mPiece;window.mPiece=function(cc,id,name){rec.push(name);return om.apply(this,arguments)};
+   try{const a=S(0),b2=S(1);run(b2,3);rec.length=0;g.draw(a,c,1000);const r0=rec.includes('void_swirl');rec.length=0;g.draw(b2,c,1000);W.swirlDrawn=[r0,rec.includes('void_swirl')]}finally{window.mPiece=om}}}
+ // Wave III: the wisps come thick (a fixed 60 s window, standing still), the orbit is smaller and quicker, and the dawn line shows
+ {const cnt=n=>{let sum=0;for(let k=0;k<3;k++){const q=S(n);q.spT=0;const sp0=q.spawned;run(q,60);sum+=q.spawned-sp0}return sum/3};
+  W.rate=[cnt(0),cnt(1),cnt(2)];W.ratio=r2(W.rate[2]/W.rate[0]);
+  const orb=n=>{const q=S(n);quiet(q);run(q,3);const c=T.lc(q);let mxd=0;for(let a=0;a<6.28;a+=.1){const o=T.orbitPos(q,{a});mxd=Math.max(mxd,Math.hypot(o.x-c.x,o.y-c.y))}return {max:r2(mxd),om:r2(q.om)}};W.orbit=[orb(0),orb(1),orb(2)];
+  const dw=(n,p)=>{const q=S(n);quiet(q);q.p=p;run(q,6,(s,inp)=>{inp.down=null});return r2(q.dawn)};W.dawn=[dw(0,.2),dw(1,.5),dw(2,.7),dw(2,.95)];
+  // the dawn line is drawn: the horizon band is warmer with it than without (red channel)
+  const cv=document.createElement('canvas');cv.width=192;cv.height=320;const c=cv.getContext('2d');const q=S(2);quiet(q);run(q,6);
+  const band=()=>{g.draw(q,c,1000);const d=c.getImageData(2,80,38,6).data;let r=0,gg=0,bb=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];bb+=d[i+2]}return [r,gg,bb]};
+  band();await new Promise(r=>setTimeout(r,400)); /* 36-B: art is released when a game closes and loads again on the first draw, so draw once and wait */ const lit=band(),keep=q.dawn;q.dawn=0;const dark=band();q.dawn=keep;W.band={lit:lit.map(x=>Math.round(x/228)),dark:dark.map(x=>Math.round(x/228))}}
+ out.waves=W}
+return out})(""" + ("true" if blobs else "false") + ")")
+        await ctx.close()
+        L = r["lights"]
+        okl = (L["n"] == 7 and L["ids"] == L["ph"] and L["icons"] == L["want"] and all(L["rects"]) and L["cols"] == L["wantCols"] and L["uniq"] == 7 and L["uniqCol"] == 7
+               and (not blobs or (r["artOk"] and all(L["drawn"])))
+               and all(x["afterBlock"]["n"] == 1 and abs(x["afterBlock"]["cool"] - 4) < .06 and x["afterBlock"]["hits"] == 0 and x["afterBlock"]["dead"] == 1 and x["second"]["n"] == 1 and x["second"]["hits"] == 1 and abs(x["sec"] - 4) <= .06 for x in L["blk"])
+               and L["a"]["dead"] == [True, False] and L["a"]["cool"] == 1 and L["tap"]["dead"] and L["tap"]["cool"] == 1 and not L["tapMiss"]["dead"])
+        self.add("p35", "b1_seven_lights", okl,
+                 f"{L['n']} lights = Level I's thinkers {L['ids']} (the game's own list, LEVELS l1 ph), icons {L['icons']} all in the atlas rects ({all(L['rects'])}), colors from geo.colors {L['cols']}; "
+                 + (f"a draw called mPiece with all seven icons: {all(L['drawn'])} (art loaded: {r['artOk']}); " if blobs else "(no --blobs: the mPiece draw check is skipped); ")
+                 + f"each light, alone ready, blocked exactly one wisp (cool {[x['afterBlock']['cool'] for x in L['blk']]}), blocked no second wisp while it recovered (hits +1 instead), and was ready again after {[x['sec'] for x in L['blk']]} s (want 4 +- 1 frame); A sent a light at the wisp nearest you ({L['a']}); a tap on a wisp sent one ({L['tap']}); a tap on empty ground sent none ({L['tapMiss']})")
+        N = r["never"]
+        okn = (N["res"] == "win" and N["t"] < N["bound"] and N["zero"] == 0 and N["dec"] == 0 and N["hits"] > 5 and N["minRatio"] >= .599 and N["maxRatio"] <= 1.001
+               and all(w["hits"] == 3 and w["slow"] > 1.9 and w["x"] and w["minSlow"] >= .599 and w["maxSlow"] <= .801 and w["nSlow"] >= 38 and w["later"] >= .99 * (1 if w["n"] != 1 else .8) - .01 for w in N["waves"]) and N["still"] == [0, 0])
+        self.add("p35", "b1_never_stops", okn,
+                 f"with every light forced unready and a wisp every 0.25 s, holding up reached the dawn (p=1) in {N['t']} s (uninterrupted: {N['base']} s; bound 3x = {N['bound']} s) after {N['hits']} hits out of {N['spawned']} wisps; in {N['zero']} walking frames progress was zero or negative (want 0, {N['dec']} went backwards); the speed ratio stayed between {N['minRatio']} and {N['maxRatio']} (a hit: 60%, Wave II alone: 80%); "
+                 f"three wisps at once in each wave: {[(w['n'], 'hits', w['hits'], 'slow', w['slow'], 'x unmoved', w['x'], 'ratio', w['minSlow'], w['maxSlow'], 'back to', w['later']) for w in N['waves']]}; standing still in Waves I and III made no progress ({N['still']})")
+        W = r["waves"]
+        want = [f"{n} · {s}" for n, s in zip(["I", "II", "III"], W["stages"])]
+        okw = (W["mode"] in ("bloom", "result") and W["pips"] == 3 and all(w in W["seen"] for w in want) and [c[0] for c in W["calls"]] == [1, 2] and abs(W["calls"][0][1] - 1 / 3) < .01 and abs(W["calls"][1][1] - 2 / 3) < .01
+               and W["lines"][1] in W["say"] and W["lines"][2] in W["say"] and W["sw"] >= .99 and W["slip3"] > .03 and W["floorAfter3"] and abs(W["floor"] - W["floorT1"]) < .002 and W["stage"] == 1 and abs(W["walk80"] - .8) < .02
+               and abs(W["stillCool"] - 3) < .001 and abs(W["walkCool"] - 1) < .06 and W["outUp"] > 20 and W["out"] > .6 and all(abs(x["cool"] - 1) < .06 and abs(x["dp"]) < 1e-9 for x in W["ctl"]) and W["lean"]["top"] > 1.3 * W["lean"]["bot"]
+               and (not blobs or W["swirlDrawn"] == [False, True])
+               and W["ratio"] >= 1.6 and W["orbit"][2]["max"] < .7 * W["orbit"][0]["max"] and W["orbit"][2]["om"] > W["orbit"][0]["om"] + .3 and W["dawn"][0] == 0 and W["dawn"][1] == 0 and W["dawn"][2] > 0 and W["dawn"][3] > W["dawn"][2] and abs(W["band"]["lit"][2] - W["band"]["dark"][2]) > 15)
+        self.add("p35", "b1_three_waves", okw,
+                 f"auto play through the engine: {W['t']} s to the {W['mode']}, banners {sorted(set(W['seen']))}, HUD pips {W['pips']}; stage changes (stage, p) {W['calls']} (want p 1/3 and 2/3), lines played {[x for x in W['say'] if x]}; "
+                 f"Wave II: swirl at {W['sw']} after 3 s, standing still 3 s slipped p by {W['slip3']}, standing 40 s settled at p={W['floor']} (the wave's start, {W['floorT1']}), walking runs at {W['walk80']} of full speed, a recovering light at cool 3 stayed {W['stillCool']} after 2 s standing and read {W['walkCool']} after 2 s walking, a light that blocked was drawn out {W['outUp']} units toward the face (out={W['out']}), ready lights lean (orbit top {W['lean']['top']} vs bottom {W['lean']['bot']}), controls in Waves I and III {W['ctl']}"
+                 + (f", swirl drawn in Waves I/II {W['swirlDrawn']}" if blobs else "") + f"; "
+                 f"wisps spawned in 60 s standing: Wave I {W['rate'][0]}, II {W['rate'][1]}, III {W['rate'][2]} (ratio III/I {W['ratio']}, want 1.6+); orbit radius {[o['max'] for o in W['orbit']]} (turn rate {[o['om'] for o in W['orbit']]}); dawn flag {W['dawn']} (Waves I, II, III at p .7, III at p .95); horizon band color with/without the dawn line {W['band']['lit']} / {W['band']['dark']}")
     async def p28(self, b):
         # 1) every station's spawn spot ("sp") is a tile you can stand on, in every land
         ctx, pg, errs = await self.page(b)
@@ -3683,8 +3772,8 @@ return out})(""" + ("true" if blobs else "false") + ")")
         r = await pg.evaluate("""(()=>{const ids=Object.keys(MINI),bad=ids.filter(id=>!(MINI[id].engine==='paint'&&!MINI[id].ready)&&!MINI[id].nofl&&!(Array.isArray(MINI[id].fl)&&MINI[id].fl.length===3&&typeof MINI[id].rate==='function'));
           return {ids,bad}})()""")
         self.add("addendum", "lanterns_defined", r["ids"] and not r["bad"], f"{len(r['ids'])} game(s); without 3 lantern levels and a rate(): {r['bad'] or 'none'}")
-        r = await pg.evaluate("""(()=>{__kitEnter('l1');delete P.f['camus:1'];P.g={};const a=arts.find(x=>x.id==='camus'&&x.i===1);startMini('sisyphus',{art:a});miniAct('mbegin');
-          const keep=MINI.sisyphus.rate;MINI.sisyphus.rate=()=>1;miniWin();MINI.sisyphus.rate=keep;const out={f:!!P.f['camus:1'],fl:P.g.sisyphus&&P.g.sisyphus.fl};closeMini();return out})()""")
+        r = await pg.evaluate("""(()=>{__kitEnter('l1');delete P.f['camus:2'];P.g={};const a=arts.find(x=>x.id==='camus'&&x.i===2);startMini('goalkeeper',{art:a});miniAct('mbegin'); /* Plan 6: an old game (Sisyphus is painted) */
+          const keep=MINI.goalkeeper.rate;MINI.goalkeeper.rate=()=>1;miniWin();MINI.goalkeeper.rate=keep;const out={f:!!P.f['camus:2'],fl:P.g.goalkeeper&&P.g.goalkeeper.fl};closeMini();return out})()""")
         self.add("addendum", "finish_awards_artifact", r["f"] and r["fl"] == 1, f"finishing with 1 lantern: artifact earned={r['f']}, lanterns saved={r['fl']}")
         r = await pg.evaluate("""(()=>{P.g={};P.m={};saveMiniResult('sisyphus',3,true);saveMiniResult('sisyphus',1,true);saveMiniResult('sisyphus',0,false);return {fl:P.g.sisyphus.fl,best:P.m.sisyphus.best}})()""")
         self.add("addendum", "best_rating_kept", r["fl"] == 3 and r["best"] == 3, f"after 3, then 1, then a Walk on: lanterns={r['fl']}, best={r['best']} (want 3 and 3)")
@@ -4024,7 +4113,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
           window.__n=0;SFX.chime=()=>{window.__n++};await sleep(50);sfx('chime');out.speaks=window.__n===1;
           closePanel();await sleep(300);out.ambientBack=AU.key==='l1';
           // the same switch on a mini-game's pause card
-          startMini('sisyphus');miniAct('mnext');miniAct('mnext');miniAct('mbegin');miniPause();
+          startMini('goalkeeper');miniAct('mnext');miniAct('mnext');miniAct('mbegin');miniPause(); /* Plan 6: an old game (Sisyphus is painted and opens async) */
           const mb=document.querySelector('#mCard [data-act="sound"]');out.miniBtn=mb&&mb.textContent;
           if(mb)mb.click();const mb2=document.querySelector('#mCard [data-act="sound"]');out.miniAfter=mb2&&mb2.textContent;out.miniOff=SND_ON===false&&localStorage.getItem('examined-life-sound')==='0';
           if(mb2)mb2.click();out.miniOn=SND_ON===true;closeMini();
@@ -4054,7 +4143,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
           openPanel('menu','world');await sleep(120);out.menuStops=AU.key===null;closePanel();await sleep(250);out.menuBack=AU.key==='l1';
           const st=CUR.stations[0];ARTI[st.id].items.forEach((_,i)=>P.f[st.id+':'+i]=1);P.c={};
           startTalk(npcs.find(n=>n.id===st.id));await sleep(120);out.talkStops=AU.key===null;leaveTalk();await sleep(250);out.talkBack=AU.key==='l1';
-          startMini('sisyphus');await sleep(250);out.miniKeeps=AU.key==='l1'&&AU.lvl<1;closeMini();await sleep(250);out.miniBack=AU.key==='l1'&&AU.lvl===1;
+          startMini('goalkeeper');await sleep(250);out.miniKeeps=AU.key==='l1'&&AU.lvl<1;closeMini();await sleep(250);out.miniBack=AU.key==='l1'&&AU.lvl===1;
           // a boss round: quiet in the talk, the land's bed during the round
           __kitDef('l2');__kitEnter('l2');P.c={};startTalk(npcs.find(n=>n.boss));let g=0;
           while(TK&&screen==='talk'&&g++<300){if(TK.typing){finishType();continue}const s=TK.fb||TK.steps[TK.i];if(!TK.fb&&s.t==='ask'){reply(0);continue}advance()}
