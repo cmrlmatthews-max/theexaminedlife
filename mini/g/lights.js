@@ -31,8 +31,8 @@ const R={ringA:[2,2,600,600],ringB:[606,2,424,424],ringC:[1034,2,280,280],mirror
 const PZ=[
  {stage:1,g:3,s:7,A:[3,0],blk:[1,3],wall:[],mir:[[4,3,1],[4,0,1],[3,7,1],[3,5,0],[1,5,1],[1,0,0]]},
  {stage:1,g:1,s:6,A:[3,0],blk:[1,1],wall:[],mir:[[5,1,0],[5,0,1],[3,6,0],[3,7,0],[1,7,1],[1,0,0]]},
- {stage:2,g:4,s:7,L:[2,4],U:[5,1],scr:3,blk:null,wall:[],mir:[[3,4,0],[3,6,1],[5,6,0],[4,7,1],[4,3,0],[2,3,0]],pane:[[1,4,0],[3,3,0],[5,4,1]]},
- {stage:2,g:7,s:6,L:[3,3],U:[4,1],scr:3,blk:null,wall:[],mir:[[5,7,0],[5,4,1],[3,4,1],[3,1,0],[2,6,1],[2,3,0]],pane:[[5,6,2],[3,6,2],[4,6,0]]}];
+ {stage:2,g:6,s:7,L:[1,6],U:[6,1],scr:3,blk:null,wall:[],mir:[[4,6,0],[4,3,0],[6,3,0],[3,7,1],[3,3,1],[1,3,1]],pane:[[0,6,1],[1,4,1],[6,0,0]]},
+ {stage:2,g:7,s:4,L:[4,6],U:[0,0],scr:3,blk:null,wall:[],mir:[[4,7,0],[4,3,1],[1,3,1],[1,0,1],[1,4,0],[1,6,1]],pane:[[2,7,3],[1,5,3],[4,5,1]]}];
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const cx=c=>GX0+c*CW+CW/2,cy=r=>GY0+r*CW+CW/2;
 const snd=n=>{if(typeof sfx==="function")try{sfx("lg_"+n)}catch(e){}};
@@ -281,7 +281,7 @@ function viewNave(s,V,t,rm){const O=V.o,Q=s.Q,R=s.R,g=O.bm,ph=s.hold/HOLD;
       const tg=R.g.tint[Q.L+""],ts=R.s.tint[Q.L+""],sp=tg===ts?0:9;O.flm.circle(L.x-sp,L.y-18,4.2).fill({color:TINT[tg]});O.flm.circle(L.x+sp,L.y-18,4.2).fill({color:TINT[ts]});O.flm.circle(L.x-sp,L.y-18,4.2).stroke({width:1.5,color:LEAD});O.flm.circle(L.x+sp,L.y-18,4.2).stroke({width:1.5,color:LEAD})}}
   /* the sources: a glowing lens at each edge, and a hold ring on the altar while it is held */
   const sg=O.src;sg.clear();for(let w=0;w<2;w++){const x=w?W-7:7,y=cy(w?Q.s:Q.g);sg.circle(x,y,10).fill({color:LEAD,alpha:.8});sg.circle(x,y,7).fill({color:TINT[w],alpha:.95});sg.circle(x,y,3).fill({color:TCORE[w]})}
-  if(ph>0&&s.ph==="play"){const a=Q.stage===1?[cx(ALTC[0]),cy(ALTC[1])+2]:[cx(Q.L[0]),cy(Q.L[1])];sg.arc(a[0],a[1],22,-Math.PI/2,-Math.PI/2+ph*Math.PI*2).stroke({width:4,color:0xFFE9A8,alpha:.9,cap:"round"})}
+  if(ph>0&&s.ph==="play"){const a=Q.stage===1?[cx(ALTC[0]),cy(ALTC[1])+2]:[cx(Q.L[0]),cy(Q.L[1])];sg.moveTo(a[0],a[1]-22).arc(a[0],a[1],22,-Math.PI/2,-Math.PI/2+ph*Math.PI*2).stroke({width:4,color:0xFFE9A8,alpha:.9,cap:"round"})}
   /* the pad cursor */
   const cg=O.cur;cg.clear();if(s.cur.on&&s.ph==="play"){const x=GX0+s.cur.c*CW,y=GY0+s.cur.r*CW;cg.roundRect(x+2,y+2,CW-4,CW-4,6).stroke({width:5,color:LEAD,alpha:.8});cg.roundRect(x+2,y+2,CW-4,CW-4,6).stroke({width:3,color:GOLD,alpha:.95})}
   /* the stage outros show the artifact: the Summa on its lectern (Stage I), the stone ox by the screen (Stage II) */
@@ -313,7 +313,7 @@ function viewRose(s,V,t,rm){const O=V.o,RP=s.RP,g=O.wg,bg=O.bm;
   /* the centre: a rosette that glows when both lights arrive */
   const cen=s.cen;O.cl.set({intensity:.18+.7*cen,r:70+50*cen});if(RP.ok||cen>.05){bg.circle(gx,gy,RCEN*(.6+.4*cen)).fill({color:0xFFE9A8,alpha:.6*cen});bg.circle(gx,gy,12).fill({color:0xFFFFFF,alpha:.8*cen})}
   /* the selected ring (pad): a thin gold circle on its outer edge */
-  const sg=O.sel;sg.clear();if(s.ph==="play"){sg.circle(gx,gy,RRO[s.sel]+2).stroke({width:2,color:GOLD,alpha:.35+(s.dr&&s.dr.i===s.sel?.4:0)});if(s.hold>0)sg.arc(gx,gy,RCEN+8,-Math.PI/2,-Math.PI/2+s.hold/HOLD*Math.PI*2).stroke({width:4,color:0xFFE9A8,alpha:.9,cap:"round"})}
+  const sg=O.sel;sg.clear();if(s.ph==="play"){sg.circle(gx,gy,RRO[s.sel]+2).stroke({width:2,color:GOLD,alpha:.35+(s.dr&&s.dr.i===s.sel?.4:0)});if(s.hold>0)sg.moveTo(gx,gy-RCEN-8).arc(gx,gy,RCEN+8,-Math.PI/2,-Math.PI/2+s.hold/HOLD*Math.PI*2).stroke({width:4,color:0xFFE9A8,alpha:.9,cap:"round"})}
   /* the three candles flare at the end */
   const cf=O.cf;cf.clear();const f=s.out&&s.out.k==="window"?eo(Math.min(1,Math.max(0,(s.out.t-1.6)/1)))|| 0:(s.st===2&&s.won?1:0);
   for(let i=0;i<3;i++){const p=CAND[i],a=(V.bl?1:f),fl=rm?1:1+.12*Math.sin(t/90+i*2);O.cL[i].set({x:p[0],y:p[1]-CANS[1]-4,intensity:.85*a});

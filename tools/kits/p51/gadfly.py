@@ -69,10 +69,10 @@ async def run(kit, b, pg, G):
     r = await pg.evaluate("""(()=>{""" + HELP + """stopMiniLoop();const o={};
       const s=L.mk(2);quiet(s);s.hz.nx=999;const dist=d=>s.cit.filter(c=>c.d===d);const wakeD=d=>dist(d).forEach(c=>{c.st='argue'});
       o.sizes=[0,1,2].map(d=>dist(d).length).join(',');
-      put(s,342,300);idle(s,6);A(s);o.noLamps=!s.hz.nose&&s.hz.up===0&&!s.out;
-      wakeD(0);wakeD(1);idle(s,6);o.two=s.hz.lamps.join('')==='110'&&!s.hz.nose;put(s,342,300);idle(s,6);A(s);o.twoNoNose=s.hz.up===0&&!s.out;
+      put(s,338,242);idle(s,6);A(s);o.noLamps=!s.hz.nose&&s.hz.up===0&&!s.out;
+      wakeD(0);wakeD(1);idle(s,6);o.two=s.hz.lamps.join('')==='110'&&!s.hz.nose;put(s,338,242);idle(s,6);A(s);o.twoNoNose=s.hz.up===0&&!s.out;
       wakeD(2);idle(s,3);o.three=s.hz.lamps.join('')==='111'&&s.hz.nose;
-      put(s,300,300);idle(s,6);A(s);o.miss=s.hz.up===0&&!s.out;put(s,342,300);idle(s,6);A(s);o.up=s.hz.up===1&&!!s.out&&s.out.k==='horse';
+      put(s,300,300);idle(s,6);A(s);o.miss=s.hz.up===0&&!s.out;put(s,338,242);idle(s,6);A(s);o.up=s.hz.up===1&&!!s.out&&s.out.k==='horse';
       const r=L.run(s,6);o.win=r==='win'&&s.won;
       startMiniLoop();return o})()""")
     kit.add(G, "gadfly_districts", r["sizes"] == "9,8,7" and r["noLamps"] and r["two"] and r["twoNoNose"] and r["three"] and r["miss"] and r["up"] and r["win"], f"{r}")
@@ -103,7 +103,7 @@ async def run(kit, b, pg, G):
         let best=null,bt=-1;
         for(const c of s.cit){const b=c.bub;if(!b)continue;if(b.m===undefined){st.n++;b.m=st.n%6===0;b.r=RT[st.n%3];b.j=JI[st.n%5]}if(b.m||b.t<b.r||b.t>2.3)continue;
           if(hot&&Math.hypot(c.x-44,by(c)-262)<224)continue;if(b.t>bt){bt=b.t;best=c}}
-        if(best)PAINT.autoTap(inp,best.x+best.bub.j,by(best)+best.bub.j*.5);else if(s.st===2&&h.nose){if(st.nt===undefined)st.nt=s.t+1;if(s.t>=st.nt)PAINT.autoTap(inp,342,300)}return inp};
+        if(best)PAINT.autoTap(inp,best.x+best.bub.j,by(best)+best.bub.j*.5);else if(s.st===2&&h.nose){if(st.nt===undefined)st.nt=s.t+1;if(s.t>=st.nt)PAINT.autoTap(inp,338,242)}return inp};
       o.d=[];for(const st of [0,1,2]){const s=L.mk(st),b={n:0},t0=s.t;let r=null;for(let i=0;i<2600;i++){r=L.step(s,bot(s,b));if(r==='win'||s.st!==st)break}o.d.push(+(s.t-t0).toFixed(1));o.rate=G.rate(s)}
       startMiniLoop();return o})()""")
     kit.add(G, "gadfly_pace", all(25 <= d <= 60 for d in r["d"]), f"seconds for stages I, II, III at a human pace {r['d']} (want 25-60 each, lead decision)")
@@ -135,8 +135,8 @@ async def run(kit, b, pg, G):
         s.cit.forEach(q=>{q.st='argue'});idle(s,2);for(let i=0;i<70;i++){L.step(s,L.inp());if(i%6===0)V(s,4000+i*40)}}
       {const s=L.mk(2);quiet(s);s.hz.nx=999;V(s,0);speak(s,0);speak(s,9);speak(s,15);V(s,100);let c=s.cit[0];put(s,c.x,by(c));A(s);for(let i=0;i<14;i++){L.step(s,L.inp());V(s,150+i*45)}
         s.cit.filter(q=>q.d===0).forEach(q=>{q.st='argue'});idle(s,3);V(s,900);s.cit.filter(q=>q.d===1).forEach(q=>{q.st='argue'});s.cit.filter(q=>q.d===2).forEach(q=>{q.st='argue'});idle(s,30);V(s,1500);V(s,1800);
-        put(s,342,300);idle(s,6);A(s);for(let i=0;i<80;i++){L.step(s,L.inp());if(i%4===0)V(s,2000+i*50)}}
-      for(const fl of [1,2,3]){const s=L.mk(2);quiet(s);s.hz.nx=999;s.cit.forEach(q=>{q.st='argue'});idle(s,3);put(s,342,300);idle(s,6);A(s);L.run(s,6);s._fl=fl;for(const k of [0,.1,.3,.55,.8,.95,1])B(s,k)}
+        put(s,338,242);idle(s,6);A(s);for(let i=0;i<80;i++){L.step(s,L.inp());if(i%4===0)V(s,2000+i*50)}}
+      for(const fl of [1,2,3]){const s=L.mk(2);quiet(s);s.hz.nx=999;s.cit.forEach(q=>{q.st='argue'});idle(s,3);put(s,338,242);idle(s,6);A(s);L.run(s,6);s._fl=fl;for(const k of [0,.1,.3,.55,.8,.95,1])B(s,k)}
       {const s=L.mk(1);quiet(s);s.cit.forEach(q=>{q.st='argue'});idle(s,2);for(let i=0;i<64;i++){L.step(s,L.inp());if(i%4===0)V(s,i*40)}}
       {const s=L.mk(0);quiet(s);s.cit.forEach(q=>{q.st='argue'});idle(s,2);for(let i=0;i<45;i++){L.step(s,L.inp());if(i%3===0)V(s,i*40)}}
       startMiniLoop();return errs})()""")
@@ -144,19 +144,21 @@ async def run(kit, b, pg, G):
     # 12. the lantern rate table: 3 = tail 0, useless 0 and a chain of 4+; 2 = tail <= 2 and useless <= 2; else 1
     rt = await pg.evaluate("(()=>{const g=__G.g,f=o=>g.rate(Object.assign({tail:0,useless:0,chain:0},o));return [f({}),f({chain:4}),f({chain:3}),f({chain:5,tail:2,useless:2}),f({chain:5,tail:3}),f({chain:5,useless:3}),f({chain:4,tail:1}),f({chain:4,useless:1}),f({chain:9,tail:3,useless:3})]})()")
     kit.add(G, "gadfly_lanterns", rt == [2, 3, 2, 2, 1, 1, 2, 2, 1], f"rate for clean no chain / clean chain 4 / chain 3 / 2+2 / tail 3 / useless 3 / 1 tail / 1 swat / 3+3 = {rt} (want 2,3,2,2,1,1,2,2,1)")
-    # 13. review shots (only with --mini-shots): each stage with bubbles open, Stage III pulled back to the whole city
+    # 13. review shots (only with --mini-shots): stage I and II with bubbles open (II with the tail in a swish), stage III with a lamp lit, the horse rising (crossfade) and standing
     shotdir = getattr(kit.args, "mini_shots", None)
     if shotdir:
         import os
         os.makedirs(shotdir, exist_ok=True)
-        setup = {
-            0: "speak(s,1);speak(s,4);",
-            1: "speak(s,2);speak(s,8);put(s,300,455);s.hz.nx=.01;",
-            2: "speak(s,1);speak(s,10);speak(s,18);put(s,300,455);s.stT=3;s.cit.filter(q=>q.d===0&&q.i%3===0).forEach(q=>{q.st='argue'});s.hz.lamps[0]=1;s.hz.lampT[0]=1;",
-        }
-        for st in range(3):
-            n = 40 if st < 2 else 30
-            await pg.evaluate("(()=>{" + HELP + f"stopMiniLoop();const s=L.mk({st});MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;" + setup[st]
+        win = "const s=L.mk(2);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;s.stT=3;s.cit.forEach(q=>{q.st='argue'});idle(s,3);put(s,338,242);idle(s,6);A(s);"
+        shots = [
+            ("const s=L.mk(0);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;speak(s,1);speak(s,4);", 40),
+            ("const s=L.mk(1);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;speak(s,2);speak(s,8);put(s,300,455);s.hz.nx=.01;", 88),
+            ("const s=L.mk(2);MS.s=s;miniPlay(false);miniPips();quiet(s);s.hz.nx=999;speak(s,1);speak(s,10);speak(s,18);put(s,300,455);s.stT=3;s.cit.filter(q=>q.d===0&&q.i%3===0).forEach(q=>{q.st='argue'});s.hz.lamps[0]=1;s.hz.lampT[0]=1;", 30),
+            (win, 30),
+            (win, 130),
+        ]
+        for k, (pre, n) in enumerate(shots):
+            await pg.evaluate("(()=>{" + HELP + "stopMiniLoop();" + pre
                               + f"for(let i=0;i<{n};i++){{L.step(s,L.inp());G.view(s,performance.now());PAINT.frame(.05)}}PAINT.render()}})()")
-            await pg.screenshot(path=os.path.join(shotdir, f"gadfly_fit{st + 1}.png"))
+            await pg.screenshot(path=os.path.join(shotdir, f"gadfly_fit{k + 1}.png"))
         await pg.evaluate("(async()=>{closeMini();await __G.open()})()")

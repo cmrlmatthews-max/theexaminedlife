@@ -46,3 +46,14 @@ Flat MAGENTA ground (#FF00FF, no green in any object edge; the slips are green).
 - `R` (tight rect of each sprite inside its own 256 px cell, px) and `GS` (game sizes) for the ten sprites.
 - `LZ` (cell 320 x 256, scale .40, feet y fraction .96) and `LZP` (Laozi's feet position (64,214)); `SHELLP` (shell feet (318,206)).
 - `GRID` = [26,258,44] (x, y, cell) only if a painting is made with a different slab; `COVER`.
+
+## 6. Fit result (paintings wired in)
+Files in `a/` (6, 0.63 MB): back1 `2e1866cbfe2bba5bdda280be66fc1db5.webp`, back2 `868ffb5b974fcf69bb2cfd77a7cd246d.webp`, back3 `996272789f0d230068a49edaa269ec46.webp`, sprite sheet `a2735317508be0f617b40da288b6143c.png` (re-packed: 4 x 3 cells of 160 px, each object at 2 x its game size, base 4 px above the cell bottom), Laozi `7cb665f9fc6a9a1ef75184209dfe4797.png` (as cut, 4 cells of 320 x 256), plate `39e1899b17100626b6e16e3a439ad87c.webp`.
+Constants changed (top of `mini/g/water.js`; no rule code touched):
+- `ART`: the six names above.
+- `COVER` became `COVERS` per back: back 1 stays the tight cover [468,832,-54,-26]; backs 2 and 3 are [524,932,-82,-52] (1.12 x larger, 26 units higher), because their painted slab is shorter than ordered (bottom lip at fy 0.764-0.78, not 0.829) and would not hold a 9-row grid of 44-unit cells.
+- `GY` 258 -> 262 (grid is now y 262-658; x 26-334 and cell 44 unchanged). The same grid sits on the slab of all three paintings; `tools/kits/p52/water.py` cell centres follow (CY).
+- `LZP` became `LZPS` = [[64,204],[48,206],[56,208]] (feet on each painting's knoll); `LZW`, `LZE`, `LZ_SC` .40 unchanged.
+- `SHP`/`SHH` became `SHPS` = [[318,224],[318,226],[342,234]] (shell on each painting's ledge) and a tap rectangle of 60 x 58 around it (`shellRect`); the kit tap (318,190) is inside it in every stage.
+- `R` and `GS` re-measured for the new sheet (`SC` = 160 is the cell size); game sizes: stone 46x36, bedrock 46x31, clay 44x39, seed 16x37, boulder 80x75, shell 40x39, spring 54x45, slips 62x52, riverstone 52x40, bell 28x49.
+Known weak points: in Stage III the painted ledge is a narrow rock tip at the right edge, so the shell sits on its very edge; the play grid's bottom row touches the bottom lip of the slab and the on-screen pad; the Laozi sheet has no bottom mist strip (cropped), so his hooves are crisp against the knoll.

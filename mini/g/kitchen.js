@@ -59,14 +59,14 @@ if(typeof SFX!=="undefined"&&typeof aTone==="function"&&!SFX.kt_sit){Object.assi
 function setStage(s,n){s.st=n;s.stT=0;s.out=null;s.ph=0;s.held=-1;s.stroke=null;s.pp=null;s.hv=[0,0,0];s.v=0;s.rushT=0;s.rushCool=0;s.att=0;s.dim=0;s.layT=9;
   s.cur={x:CUSH[0],y:CUSH[1]};s.sit=0;s.sitting=false;s.stand=0;s.pass=[0,0,0];s.stirA=0;s.oa=-1.57;s.spoon=null;s.grit=[0,0,0,0,0];s.gritT=-9;s.gritMiss=0;
   s.mu=[];s.slots=Array(12).fill(-1);s.laid=0;s.dried=0;s.said=[0,0];s.sunX=SUN[0]+8;s.sunD=1;
-  s.belled=0;s.pdy=0;s.sp0=null;s.stirT=0;s.cut=[0,0,0,0,0];s.ci=0;s.bw=[];s.nb=0;s.step=0;s.landT=0;s.pauseT=0;s.slideT=0;s.sv=0;s.lt=0;s.bst=0;
+  s.belled=0;s.pdy=0;s.fastN=0;s.sp0=null;s.stirT=0;s.cut=[0,0,0,0,0];s.ci=0;s.bw=[];s.nb=0;s.step=0;s.landT=0;s.pauseT=0;s.slideT=0;s.sv=0;s.lt=0;s.bst=0;
   if(n===1){s.cur={x:BASKET[0],y:BASKET[1]-8};for(let i=0;i<6;i++)s.mu.push({st:0,slot:-1,dry:0,x:BASKET[0]-18+(i%3)*18,y:BASKET[1]-8+((i/3)|0)*10})}
   if(n===2){s.cur={x:GX[0],y:GY[0]};for(let i=0;i<5;i++)s.bw.push({st:0,x:BX[i],y:BY})}}
 function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)} /* stageUp (page) gives the cleared stage's artifact and shows the banner */
 function say(t,who){if(typeof miniSay==="function")try{miniSay(t,200,who)}catch(e){}}
 function tryOn(s){if(s.rushes%4===0&&typeof miniTry==="function")miniTry()}
 /* a hand moving faster than FAST spills: one count, a short cooldown so a long fast drag counts once */
-function rush(s,x,y,k){if(s.rushCool>0)return false;s.rushes++;s.rushCool=.8;s.rushT=.6;s.dim=.3;s.fx.push([k||"splash",x,y]);snd("rush");tryOn(s);return true}
+function rush(s,x,y,k){if(s.rushCool>0){s.rushT=.6;return false}s.rushes++;s.rushCool=.8;s.rushT=.6;s.dim=.3;s.fx.push([k||"splash",x,y]);snd("rush");tryOn(s);return true}
 /* THE SLOW, STEADY HOLD (the Level III boss round copies this): given the hand state h ({down,x,y,v}) it says whether the hand is steady enough.
    v is the hand speed in units/s, averaged over the last 3 steps (.15 s). Above FAST the work spills; resting (v = 0) is always steady. */
 function slowHand(h){return h.v<=FAST}
@@ -84,7 +84,8 @@ function readHand(s,dt,inp){const h=s.h,tp=(inp.taps||[]).filter(t=>t.y<=THUMB).
   s.pa=ka;
   /* speed: touch = how far the finger moved over the last 3 steps; the cursor is always steady */
   let inst=0;if(h.down&&s.src===0){if(s.pp)inst=dist(h.x,h.y,s.pp.x,s.pp.y)/dt;s.pp={x:h.x,y:h.y}}else{s.pp=null;if(h.down&&h.mov)inst=CURV}
-  s.hv.shift();s.hv.push(inst);h.v=(s.hv[0]+s.hv[1]+s.hv[2])/3;if(!h.down&&!h.press)s.hv=[0,0,0];s.v=h.v;return h}
+  if(s.fastN>0)s.fastN--;s.hv.shift();s.hv.push(inst);h.v=(s.hv[0]+s.hv[1]+s.hv[2])/3;h.fast=h.down&&(!slowHand(h)||inst>FAST*1.5);if(h.fast)s.fastN=3; /* fast in any of the last 3 steps */
+  if(!h.down&&!h.press)s.hv=[0,0,0];s.v=h.v;return h}
 /* the Wanderer's x on the walkway: a step is a slow glide that takes STEP_T */
 function wxOf(s){const D=(WX1-WX0)/STEPS;if(s.st!==2||s.ph<3)return WX0;const n=s.step;if(s.landT>0)return WX0+D*(n-1+eio(1-s.landT/STEP_T));return WX0+D*n}
 function nearestSlot(s,x,y){let b=-1,bd=1e9;for(let i=0;i<12;i++){if(s.slots[i]>=0)continue;const d=dist(x,y,SLOTX[i%6],SLOTY[(i/6)|0]);if(d<bd){bd=d;b=i}}return b}
@@ -106,7 +107,7 @@ function stepSit(s,dt,h,inp){
     s.spoon=px==null?null:{x:px,y:py,v};
     if(px!=null){const r=dist(px,py,BASIN[0],BASIN[1]);
       if(r>=STIR_R[0]&&r<=STIR_R[1]){
-        if(v>FAST)rush(s,px,py,"splash")&&(s.stirA=Math.max(0,s.stirA-STIR_TURNS*Math.PI*2*.12));
+        if(v>FAST||h.fast)rush(s,px,py,"splash")&&(s.stirA=Math.max(0,s.stirA-STIR_TURNS*Math.PI*2*.12));
         else if(v>=14&&s.sp0!=null){let da=Math.abs(Math.atan2((py-BASIN[1]),px-BASIN[0])-s.sp0);if(da>Math.PI)da=2*Math.PI-da;s.stirA+=Math.min(da,.5);if((s.stirT=(s.stirT||0)+dt)>=.4){s.stirT=0;snd("stir");s.fx.push(["swirl",px,py])}}
         s.sp0=Math.atan2((py-BASIN[1]),px-BASIN[0])}else s.sp0=null}else s.sp0=null;
     s.att=Math.min(1,s.stirA/(STIR_TURNS*Math.PI*2));
@@ -119,8 +120,9 @@ function stepMush(s,dt,h){
   if(s.layT<9)s.layT+=dt;
   if(h.press&&s.held<0){const d=dist(h.x,h.y,BASKET[0],BASKET[1]-6);if(d<=BASK_HIT){const i=s.mu.findIndex(m=>m.st===0);if(i>=0){s.held=i;s.mu[i].st=1;snd("tick")}}}
   if(s.held>=0){const m=s.mu[s.held];if(h.down||h.rel){m.x=h.x;m.y=h.y-26}
-    if(h.down&&!slowHand(h)){if(rush(s,m.x,m.y,"flip")){m.st=0;m.x=BASKET[0];m.y=BASKET[1]-8;s.held=-1}}
-    else if(h.rel){if(Math.abs(m.x-TRAY[0])<=TRAY_HW&&Math.abs(m.y+10-TRAY[1])<=TRAY_HH){const k=nearestSlot(s,m.x,m.y+8);m.st=2;m.slot=k;s.slots[k]=s.held;const p=slotXY(k);m.x=p[0];m.y=p[1];s.laid++;s.layT=0;snd("pat");s.fx.push(["pat",m.x,m.y]);
+    if(h.fast){rush(s,m.x,m.y,"flip");m.st=0;m.x=BASKET[0];m.y=BASKET[1]-8;s.held=-1}
+    else if(h.rel){if(s.fastN>0){rush(s,m.x,m.y,"flip");m.st=0;m.x=BASKET[0];m.y=BASKET[1]-8}
+      else if(Math.abs(m.x-TRAY[0])<=TRAY_HW&&Math.abs(m.y+10-TRAY[1])<=TRAY_HH){const k=nearestSlot(s,m.x,m.y+8);m.st=2;m.slot=k;s.slots[k]=s.held;const p=slotXY(k);m.x=p[0];m.y=p[1];s.laid++;s.layT=0;snd("pat");s.fx.push(["pat",m.x,m.y]);
           if(s.laid===2&&!s.said[0]){s.said[0]=1;say("Other people are not me.","The old tenzo")}else if(s.laid===4&&!s.said[1]){s.said[1]=1;say("If not now, when?","The old tenzo")}}
       else{m.st=0;m.x=BASKET[0];m.y=BASKET[1]-8}s.held=-1}}
   for(const m of s.mu)if(m.st===2&&sunny(s,m.x,m.y)){m.dry+=dt;if(m.dry>=DRY_T){m.st=3;s.dried++;snd("warm");s.fx.push(["warm",m.x,m.y])}}
@@ -130,16 +132,17 @@ function stepMeal(s,dt,h,inp){
   if(s.ph===0){const k=s.ci;
     if(k<5&&!s.stroke&&h.press&&dist(h.x,h.y,GX[k],GY[0])<=GY_HIT)s.stroke={x:h.x,y:h.y};
     if(s.stroke){const st=s.stroke;if(h.down||h.rel){st.x=h.x;st.y=h.y}
-      if(h.down&&!slowHand(h)){if(rush(s,st.x,st.y,"crooked"))s.stroke=null}
+      if(h.fast){rush(s,st.x,st.y,"crooked");s.stroke=null}
       else if(h.down&&Math.abs(st.x-GX[k])>GX_TOL){s.stroke=null}
-      else if(st.y>=GY[1]-8){s.cut[k]=1;s.ci++;s.stroke=null;snd("chop");s.fx.push(["chop",GX[k],GY[1]-20]);if(s.ci<5){s.cur={x:GX[s.ci],y:GY[0]}}}
+      else if(st.y>=GY[1]-8&&!s.fastN){s.cut[k]=1;s.ci++;s.stroke=null;snd("chop");s.fx.push(["chop",GX[k],GY[1]-20]);if(s.ci<5){s.cur={x:GX[s.ci],y:GY[0]}}}
       else if(h.rel)s.stroke=null}
     s.att=s.ci/5;if(s.ci>=5){s.ph=1;s.bst=s.t;s.cur={x:BX[0],y:BY};s.fx.push(["glow",BOARD[0],BOARD[1]])}return}
   if(s.ph===1){
     if(h.press&&s.held<0){let bi=-1,bd=BOWL_HIT;for(let i=0;i<5;i++)if(s.bw[i].st===0){const d=dist(h.x,h.y,BX[i],BY);if(d<bd){bd=d;bi=i}}if(bi>=0){s.held=bi;s.bw[bi].st=1;snd("tick")}}
     if(s.held>=0){const b=s.bw[s.held];if(h.down||h.rel){b.x=h.x;b.y=h.y-22}
-      if(h.down&&!slowHand(h)){if(rush(s,b.x,b.y,"slide")){b.st=0;b.x=BX[s.held];b.y=BY;s.held=-1}}
-      else if(h.rel){if(Math.abs(b.x-TRAY3[0])<=140&&Math.abs(b.y-TRAY3[1])<=50){b.st=2;b.x=BX[s.held];b.y=SY3;s.nb++;snd("bowl");s.fx.push(["bowl",b.x,b.y])}else{b.st=0;b.x=BX[s.held];b.y=BY}s.held=-1}}
+      if(h.fast){rush(s,b.x,b.y,"slide");b.st=0;b.x=BX[s.held];b.y=BY;s.held=-1}
+      else if(h.rel){if(s.fastN>0){rush(s,b.x,b.y,"slide");b.st=0;b.x=BX[s.held];b.y=BY}
+      else if(Math.abs(b.x-TRAY3[0])<=140&&Math.abs(b.y-TRAY3[1])<=50){b.st=2;b.x=BX[s.held];b.y=SY3;s.nb++;snd("bowl");s.fx.push(["bowl",b.x,b.y])}else{b.st=0;b.x=BX[s.held];b.y=BY}s.held=-1}}
     s.att=s.nb/5;if(s.nb>=5){s.ph=2;s.lt=0}return}
   if(s.ph===2){s.lt+=dt;if(s.lt>=1.6){s.ph=3;s.landT=0}return}
   if(s.ph===3){const up=!!(inp.uTap||inp.swipe==="up"||(inp.dy<0&&s.pdy>=0));s.pdy=inp.dy||0;
@@ -162,7 +165,7 @@ PAINT.game({id:"kitchen",who:"dogen",land:"l3",title:"The Tenzo’s Kitchen",
   lines:[null,"He was old, and the sun was hot. He said: if not now, when?","Evening already. Set each bowl down as if it mattered. It does."],
   win:"It’s only rice and greens. It’s also everything.",
   walk:["Take the cushion. Sitting is not a break from the work.","Take the ladle. Use it tomorrow, the same way.","Take the sandal. Each step is the whole road."],
-  nofl:true,long:true,art:ART,
+  nofl:true,noflLine:"Only rice and greens.",long:true,art:ART,
   init(s){Object.assign(s,{rushes:0,lifts:0,seed:7919,fx:[],h:{x:0,y:0,down:false,press:false,rel:false,v:0,mov:false},td:false,pa:false,src:0,useCur:false});setStage(s,0)},
   toStage(s,n){goStage(s,n)},
   step(s,dt,inp){if(s.won)return"win";s.stT+=dt;const h=readHand(s,dt,inp);
@@ -292,7 +295,7 @@ function viewAll(s,V,t){const O=V.o,rm=P.rm||!!s.rm,st=s.st,ph=s.ph,h=s.h,tt=rm?
   const kn=chop&&(h.down||s.useCur);put(O.knife,kn?(s.stroke?s.stroke.x:(h.down?h.x:s.cur.x)):0,kn?(s.stroke?s.stroke.y:(h.down?h.y:s.cur.y)):0,kn?1:0,1,-Math.PI/2);
   put(O.bench,BENCH[0],BENCH[1],o2&&ph>=1&&ph<=2?y2:0);
   const mealA=!o2?0:ph<=1?1:ph===2?yard:1,carry=o2&&ph>=3,tx=ph===4?SERVE[0]-(rm?0:0):wxOf(s)+30,ty=ph===4?SERVE[1]-14+(rm?0:-6*Math.sin(Math.PI*cl((s.sv)/1.2,0,1))*(s.sv<1.2?1:0)):GAL_Y-34;
-  const slideK=s.slideT>0?Math.sin(s.slideT*14)*7*s.slideT:0;
+  const slideK=s.slideT>0?(rm?4*s.slideT/PAUSE_T:Math.sin(s.slideT*14)*7*s.slideT):0;
   put(O.tray,carry?tx:TRAY3[0],carry?ty:TRAY3[1],o2&&ph>=1?(ph===2?yard:1):0,carry?.5:1,0);
   for(let i=0;i<5;i++){const b=s.bw[i],q=O.bw[i];if(!o2||!b){q.visible=false;continue}
     if(carry)put(q,tx+(i-2)*22+slideK*(i%2?1:-1),ty-12,1,.55);

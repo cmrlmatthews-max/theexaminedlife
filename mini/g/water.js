@@ -8,21 +8,22 @@
    Lanterns: extra = lifts beyond the fewest, over all stages. 2: extra <= 3 and bedrock <= 2. 3: extra 0 and bedrock 0.
    The tap that lifts a loose stone is liftStone(s,i) (tapAt maps a screen tap to a cell and calls it). Art handoff: tools/kits/p52/water.art.md. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={}; /* later: back1, back2, back3 (9:16 paintings), sp (sprite sheet), lz (Laozi on the buffalo, 4 poses), plate */
+const ART={back1:"2e1866cbfe2bba5bdda280be66fc1db5.webp",back2:"868ffb5b974fcf69bb2cfd77a7cd246d.webp",back3:"996272789f0d230068a49edaa269ec46.webp",sp:"a2735317508be0f617b40da288b6143c.png",lz:"7cb665f9fc6a9a1ef75184209dfe4797.png",plate:"39e1899b17100626b6e16e3a439ad87c.webp"}; /* later: back1, back2, back3 (9:16 paintings), sp (sprite sheet), lz (Laozi on the buffalo, 4 poses), plate */
 /* ---- constants (design units 360 x 780) ---- */
-const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y of each back painting (FRAMES-l1.md) */
-const GX=26,GY=258,CS=44,GC=7,GR=9,N=63; /* grid: left x, top y, cell size, columns, rows, cells (play stays above y 654) */
+const COVERS=[[468,832,-54,-26],[524,932,-82,-52],[524,932,-82,-52]]; /* per back painting: node width, height, x, y. Back 1 is the tight cover; backs 2 and 3 are drawn 1.12 x larger and 26 units higher so their slab (shorter than ordered) holds the whole grid */ /* tight cover: node width, height, x, y of each back painting (FRAMES-l1.md) */
+const GX=26,GY=262,CS=44,GC=7,GR=9,N=63; /* grid: left x, top y, cell size, columns, rows, cells (play stays above y 654) */
 const WAKE=[2,.8],TICK=.4,FASTK=2.5,CLAYT=4,FULLT=6,TILT=1,ROLL=2.4; /* water step s, time factor of the hold, clay wear s, full-pool wait s, boulder tilt s, boulder roll s */
 const FEW=[1,2,0]; /* fewest lifts in each stage */
-const LZP=[64,214],LZW=[96,646],LZE=[330,646],LZ_SC=.40; /* Laozi's feet on the knoll, where he wades in, where he walks off; draw scale of the 320 x 256 px pose cells */
-const SHP=[318,206],SHH=[290,158,58,56]; /* shell feet; its tap rectangle x,y,w,h */
+const LZPS=[[64,204],[48,206],[56,208]],LZW=[96,646],LZE=[330,646],LZ_SC=.40; /* Laozi's feet on the knoll, where he wades in, where he walks off; draw scale of the 320 x 256 px pose cells */
+const SHPS=[[318,224],[318,226],[342,234]]; /* shell feet on the ledge of each back painting; its tap rectangle is 60 x 58 around it (shellRect) */
+const shp=s=>SHPS[Math.min(s.st,2)],lzp=s=>LZPS[Math.min(s.st,2)],shellRect=s=>{const p=shp(s);return[p[0]-30,p[1]-52,60,58]};
 const SPH=34; /* the spring's hold zone: half side around its cell centre */
 const ARTP=[[180,628],[GX+6*CS+22,GY+5*CS+28],[GX+5*CS+22,GY+8*CS+8]]; /* where each stage's artifact shows (slips, river stone, bell) */
 const STOUT=[2.2,2.2,3]; /* outro length by stage, s */
 /* tight rects [x,y,w,h] px of each object INSIDE its own 256 px cell of the sprite sheet "sp" (4 x 3 cells, one object per cell, order SPN); game size = GS */
-const R={stone:[48,60,160,152],bedrock:[40,40,176,176],clay:[44,44,168,168],seed:[96,72,64,112],boulder:[20,20,216,216],shell:[40,56,176,148],spring:[28,44,200,168],slips:[20,52,216,148],riverstone:[28,76,200,112],bell:[64,40,128,180]};
-const GS={stone:[40,38],bedrock:[44,44],clay:[42,42],seed:[18,24],boulder:[76,74],shell:[40,34],spring:[52,46],slips:[60,38],riverstone:[46,30],bell:[34,44]}; /* game size (w,h) in units */
-const SPN=["stone","bedrock","clay","seed","boulder","shell","spring","slips","riverstone","bell"]; /* cell order on the sheet (row by row) */
+const R={stone:[34,84,92,72],bedrock:[34,94,92,62],clay:[36,78,88,78],seed:[64,82,32,74],boulder:[0,6,160,150],shell:[40,78,80,78],spring:[26,66,108,90],slips:[18,52,124,104],riverstone:[28,76,104,80],bell:[52,58,56,98]};
+const GS={stone:[46,36],bedrock:[46,31],clay:[44,39],seed:[16,37],boulder:[80,75],shell:[40,39],spring:[54,45],slips:[62,52],riverstone:[52,40],bell:[28,49]}; /* game size (w,h) in units */
+const SC=160,SPN=["stone","bedrock","clay","seed","boulder","shell","spring","slips","riverstone","bell"]; /* cell order on the sheet (row by row) */
 const GOLD=0xF5C66A,LEAD=0x100B15,JADE=0x4F7E3E,SOFT=0xE8C873;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,eo=k=>1-Math.pow(1-k,3),eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 /* cell types */
@@ -70,7 +71,7 @@ function liftStone(s,i){if(s.m[i]!==ST)return false;s.m[i]=OP;s.mv++;s.lifts++;s
 function clank(s,i){s.bedrock++;s.stBed++;if(s.stBed%3===0)tryOnce();s.fx.push(["clank",i]);snd("clank")}
 function actCell(s,i){const t=s.m[i];if(t===ST)liftStone(s,i);else if(t===BD||t===BO)clank(s,i);else{s.fx.push(["tap",i]);snd("tap")}}
 /* a screen tap: the reset shell, or the cell under the finger */
-function tapAt(s,x,y){if(x>=SHH[0]&&x<SHH[0]+SHH[2]&&y>=SHH[1]&&y<SHH[1]+SHH[3]){resetStage(s);return}
+function tapAt(s,x,y){const SHH=shellRect(s);if(x>=SHH[0]&&x<SHH[0]+SHH[2]&&y>=SHH[1]&&y<SHH[1]+SHH[3]){resetStage(s);return}
   if(x<GX||x>=GX+GC*CS||y<GY||y>=GY+GR*CS)return;actCell(s,ci(((x-GX)/CS)|0,((y-GY)/CS)|0))}
 /* the reset shell: the stage layout starts again; lifts, lf and bedrock stay (a reset never clears the counts) */
 function resetStage(s){s.rs=1;loadMap(s,s.st);s.resets++;s.fx.push(["reset",0]);snd("reset");tryOnce()}
@@ -141,13 +142,13 @@ PAINT.game({id:"water",who:"laozi",land:"l3",title:"Be Water",
   /* ---------- view ---------- */
   build(s){const V={T:{},stg:null,bst:-1,bver:-1,pt:0,la:{},sq:{},pool:{}};s.V=V;
     const keys=["back1","back2","back3"].filter(k=>P.tex(k));V.scene=P.scene({land:"l3",layers:(keys.length?keys:["back1"]).map(k=>({key:k,depth:.15,alpha:0})),fallback:{sky:["#cfe0d8","#f3e6c6"]}});
-    V.lay={};for(const L of V.scene.layers){const n=L.node;if(n){n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]}V.lay[L.key]=L}
+    V.lay={};for(const L of V.scene.layers){const n=L.node,cv=COVERS[Math.max(0,+L.key.slice(4)-1)]||COVERS[0];if(n){n.width=cv[0];n.height=cv[1];n.x=cv[2];n.y=cv[3]}V.lay[L.key]=L}
     V.fb=[0,1,2].map(i=>P.sprite(P.make("wa-back"+i,360,780,(c,w,h)=>paintBack(c,w,h,i)),{x:W/2,y:H/2,w:W,h:H,parent:P.world,z:-900,alpha:0}));
     V.grade=P.grade&&P.grade("l3");P.vignette&&P.vignette({strength:.3});V.bloom=P.bloom&&P.bloom({strength:.32});
     V.key=P.light({x:300,y:90,r:300,color:SOFT,intensity:.26,flicker:.15});
     V.mist=P.particles&&P.particles("mist",{x:-20,y:120,w:W+40,h:560,parent:P.over,rate:1.1});
     V.figs=new PIXI.Container();V.figs.zIndex=50;V.figs.sortableChildren=true;P.world.addChild(V.figs);
-    V.lz=laozi(V);V.shell=spr(V,"shell",{x:SHP[0],y:SHP[1],ax:.5,ay:.95,parent:V.figs,z:30});V.shell.bx=V.shell.scale.x;V.shell.by=V.shell.scale.y;V.shL=P.light({x:SHP[0],y:SHP[1]-14,r:34,color:0xFFE6D0,intensity:.25});
+    V.lz=laozi(V);V.shell=spr(V,"shell",{x:shp(s)[0],y:shp(s)[1],ax:.5,ay:.95,parent:V.figs,z:30});V.shell.bx=V.shell.scale.x;V.shell.by=V.shell.scale.y;V.shL=P.light({x:shp(s)[0],y:shp(s)[1]-14,r:34,color:0xFFE6D0,intensity:.25});
     V.cur=new PIXI.Graphics();V.cur.zIndex=60;V.figs.addChild(V.cur);
     V.plate=P.sprite(P.tex("plate")||P.make("wa-plate",90,195,paintPlate),{x:W/2,y:H/2,w:W,h:H,parent:P.ui,alpha:0,z:50});
     P.paperGrain&&P.paperGrain(.08);Object.assign(P.cam,{x:W/2,tx:W/2,y:390,ty:390,k:3});if(P.wash)P.wash("in",{dur:.6})},
@@ -176,16 +177,16 @@ function fxEvent(s,V,e){if(!P.burst)return;const k=e[0],i=e[1],x=cxo(i%GC),y=cyo
   else if(k==="tap"){P.burst(x,y+8,{preset:"dust",n:3,color:0xCDBB9A})}
   else if(k==="tilt"){P.pulse(x,y,{color:0xBFD6E0,r:44,dur:.8})}
   else if(k==="roll"){P.burst(x,y+10,{preset:"dust",n:14,color:0xC8CCD2});P.pulse(x,y+20,{color:0xBFE0EE,r:70,dur:.9})}
-  else if(k==="reset"){V.shq=0;P.pulse(SHP[0],SHP[1]-14,{color:0xFFE6D0,r:40,dur:.5});P.burst(SHP[0],SHP[1]-12,{preset:"dust",n:6,color:0xF0E0D0})}
+  else if(k==="reset"){V.shq=0;P.pulse(shp(s)[0],shp(s)[1]-14,{color:0xFFE6D0,r:40,dur:.5});P.burst(shp(s)[0],shp(s)[1]-12,{preset:"dust",n:6,color:0xF0E0D0})}
   else if(k==="done"){P.pulse(W/2,600,{color:GOLD,r:90,dur:.9})}}
 /* sprite from the sheet (game size = GS) or its code stand-in */
-function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r&&P.tex("sp")?(()=>{const j=SPN.indexOf(n);return P.frameTex("sp",[r[0]+(j%4)*256,r[1]+((j/4)|0)*256,r[2],r[3]])})():null;if(!T)T=fbTex(n);return V.T[n]=T}
+function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r&&P.tex("sp")?(()=>{const j=SPN.indexOf(n);return P.frameTex("sp",[r[0]+(j%4)*SC,r[1]+((j/4)|0)*SC,r[2],r[3]])})():null;if(!T)T=fbTex(n);return V.T[n]=T}
 function spr(V,n,o){const g=GS[n],sc=o.sc||1;return P.sprite(tex(V,n),{x:o.x,y:o.y,ax:o.ax,ay:o.ay,w:g[0]*sc,h:g[1]*sc,parent:o.parent,z:o.z,alpha:o.alpha,tint:o.tint})}
 /* Laozi on his buffalo: pose sheet frames (idle, nod, wadeA, wadeB), or a code buffalo with the toolkit's thinker on its back */
 function laozi(V){const c=new PIXI.Container();c.zIndex=20;V.figs.addChild(c);const o={c,art:!!P.tex("lz"),pose:"idle",dir:1};
   if(o.art){o.f=P.frames({tex:"lz",cols:4,rows:1,count:4,anchor:[.5,.96],clips:{idle:[0,0],nod:[1,1],wadeA:[2,2],wadeB:[3,3]}},{x:0,y:0,scale:LZ_SC,parent:c});o.play=n=>o.f.play(n)}
   else{const g=new PIXI.Graphics();c.addChild(g);paintBuffalo(g);o.g=g;o.fig=P.figure({kind:"thinker",palette:{cloak:"#EDEADF",skin:"#E3CDB4",trim:"#9C9A88"},height:50},{x:-2,y:-58,scale:1,parent:c});o.play=n=>{o.fig.c.rotation=n==="nod"?.14:0}}
-  o.sh=P.shadow&&P.shadow(c,{w:96,h:14,alpha:.35});c.position.set(LZP[0],LZP[1]);return o}
+  o.sh=P.shadow&&P.shadow(c,{w:96,h:14,alpha:.35});c.position.set(LZPS[0][0],LZPS[0][1]);return o}
 function paintBuffalo(g){const dk=0x3E3F48,md=0x565862;g.ellipse(0,-42,46,22).fill({color:dk});g.ellipse(-4,-50,40,14).fill({color:md,alpha:.55});
   for(const x of[-30,-14,16,32])g.roundRect(x-5,-30,10,30,3).fill({color:dk});g.roundRect(-46,-52,12,14,5).fill({color:dk});
   g.ellipse(46,-44,15,12).fill({color:dk});g.ellipse(52,-38,8,6).fill({color:0x6A6C78});
@@ -193,7 +194,7 @@ function paintBuffalo(g){const dk=0x3E3F48,md=0x565862;g.ellipse(0,-42,46,22).fi
   g.circle(36,-30,3.5).fill({color:0xB07A2E});g.circle(36,-30,1.6).fill({color:0xF0C060})}
 const WADE0=[.2,2.4]; /* outro seconds when Laozi leaves the knoll and wades in */
 function lzXY(s,k,rm){ /* Laozi's feet: on the knoll; in Stage III's outro he wades in; in the bloom he walks off */
-  if(s.st<2||(!s.out&&!s.won))return[LZP[0],LZP[1],1,1];
+  const LZP=lzp(s);if(s.st<2||(!s.out&&!s.won))return[LZP[0],LZP[1],1,1];
   const t=s.won?STOUT[2]:s.out.t;
   if(rm){const al=t<1?1:t<1.2?1-(t-1)/.2:t<1.4?(t-1.2)/.2:1;return t>=1.2?[LZW[0],LZW[1],1,al]:[LZP[0],LZP[1],1,al]}
   const f=eio(cl((t-WADE0[0])/(WADE0[1]-WADE0[0]),0,1));
@@ -204,7 +205,7 @@ function viewLaozi(s,V,t,rm,k){const o=V.lz,p=lzXY(s,k,rm),walking=!rm&&s.st===2
   if(o.pose!==pose){o.pose=pose;o.play(pose)}
   o.c.position.set(p[0],p[1]+(walking?Math.sin(t/130)*1.5:0));o.c.scale.set(p[2]);o.c.alpha=p[3]}
 function viewMisc(s,V,t,dt,rm){ /* shell squash after a reset, shell glow, pad cursor */
-  const sh=V.shell;let sc=1;if(V.shq!==undefined&&!rm){V.shq+=dt;const k=cl(V.shq/.35,0,1);sc=1+.18*Math.sin(Math.PI*k)}sh.scale.set(sh.bx*sc,sh.by/sc*1);V.shL.set({intensity:.2+(V.shq!==undefined&&V.shq<.4?.35:0)+.08*(rm?0:Math.sin(t/700))});
+  const sh=V.shell,sp=shp(s);sh.position.set(sp[0],sp[1]);V.shL.set({x:sp[0],y:sp[1]-14});let sc=1;if(V.shq!==undefined&&!rm){V.shq+=dt;const k=cl(V.shq/.35,0,1);sc=1+.18*Math.sin(Math.PI*k)}sh.scale.set(sh.bx*sc,sh.by/sc*1);V.shL.set({intensity:.2+(V.shq!==undefined&&V.shq<.4?.35:0)+.08*(rm?0:Math.sin(t/700))});
   const g=V.cur;g.clear();if(s.pad&&!s.out){const x=GX+s.cur.c*CS,y=GY+s.cur.r*CS;g.roundRect(x+2,y+2,CS-4,CS-4,6).stroke({width:6,color:LEAD,alpha:.35});g.roundRect(x+2,y+2,CS-4,CS-4,6).stroke({width:3,color:GOLD,alpha:.95})}}
 function buildStage(s,V,fade){if(fade){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.prevId=V.bst<0?undefined:backId(V.bst);V.prevSt=V.bst}else if(V.stg){V.stg.destroy({children:true})}
   V.bst=s.st;V.bver=s.ver;V.mv=-1;if(V.ext)for(const x of V.ext)try{x.destroy()}catch(e){}V.ext=[];V.la={};V.sq={};

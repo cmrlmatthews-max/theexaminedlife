@@ -31,7 +31,7 @@ async def run(kit, b, pg, G):
     r = await pg.evaluate("(()=>{" + JS_HELP + """stopMiniLoop();const o={};
       const s=L.mk(0);seatAll(s,['gf','gm','fa','mo','ch','me']);L.run(s,2);o.ph=s.ph;
       pour(s,'fa');o.wrong={order:s.order,cups:s.cup.filter(v=>v===2).length};
-      for(const id of ['gf','gm','fa','mo','ch']){pour(s,id)}L.run(s,.8);o.five={cups:s.cup.filter(v=>v===2).length,ret:s.ret};
+      for(const id of ['gf','gm','fa','mo','ch']){pour(s,id)}o.five={cups:s.cup.filter(v=>v===2).length,ret:s.ret};
       pour(s,'me');o.early={cups:s.cup.filter(v=>v===2).length,self:s.selfPour};   // you are next now: a self-pour is allowed but earns no return
       startMiniLoop();
       stopMiniLoop();const t=L.mk(0);seatAll(t,['gf','gm','fa','mo','ch','me']);L.run(t,2);

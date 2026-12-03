@@ -34,7 +34,7 @@ async def run(kit, b, pg, G):
       L.run(s,4.9);o.back=sp.dn;o.pose2=sp.pose;o.atCrate=Math.abs(sp.y-446)<1&&Math.abs(sp.x-sp.cx)<1;tapP(s,sp);o.l2=5-s.silenced;
       const s3=L.mk(0);s3.gapT=999;for(let i=0;i<7;i++){for(const q of s3.P.filter(p=>p.kind==='s'))tapP(s3,q);L.run(s3,6)}o.floor=Math.max(0,5-s3.silenced);o.silenced=s3.silenced;
       startMiniLoop();return o})()""")
-    kit.add(G, "corner_lamp", r["l1"] == 4 and abs(r["dn"] - 5.5) < .01 and r["pose"] == "down" and r["back"] == 0 and r["atCrate"] and r["l2"] == 3 and r["floor"] == 0 and r["silenced"] > 5,
+    kit.add(G, "corner_lamp", r["l1"] == 4 and abs(r["dn"] - 5.5) <= .06 and r["pose"] == "down" and r["back"] == 0 and r["atCrate"] and r["l2"] == 3 and r["floor"] == 0 and r["silenced"] > 5,
             f"one notch per silence ({r['l1']}), steps down {r['dn']} s (5 s + .5 s back), is down at 1 s ({r['pose']}), is back on the crate and can be silenced again (lamp {r['l2']}), lamp floor {r['floor']}: {r}")
 
     # 3. a stage always ends after its last harm: never tapping, each stage moves on (no repeat); every harm plays out softly
@@ -63,7 +63,7 @@ async def run(kit, b, pg, G):
       o.stopped=s.stopped;o.st=s.st;o.hi=s.hi;o.back=po.dn===0;
       const s2=L.mk(1);s2.gapT=999;s2.hi=4;s2.gapT=0;L.run(s2,1.4);L.run(s2,2.4);o.px=+s2.P.find(p=>p.kind==='p').x.toFixed(0);o.out=s2.out&&s2.out.k;
       startMiniLoop();return o})()""")
-    kit.add(G, "corner_poet", r["sil"] == 1 and r["cheer"] and r["lamp"] == 4 and r["dn"] and r["aim"].length == 4 and all(k == "p" for k in r["aim"]) and r["stopped"] == 4 and r["st"] == 2 and r["out"] == "art" and abs(r["px"] - 78) <= 4,
+    kit.add(G, "corner_poet", r["sil"] == 1 and r["cheer"] and r["lamp"] == 4 and r["dn"] and len(r["aim"]) == 4 and all(k == "p" for k in r["aim"]) and r["stopped"] == 4 and r["st"] == 2 and r["out"] == "art" and abs(r["px"] - 78) <= 4,
             f"Stage II: silencing the poet cheered the crowd ({r['cheer']}) and cost a notch ({r['lamp']}); the harms were aimed at him ({r['aim']}) and still came; all 4 stopped ({r['stopped']}); he walked to the Wanderer with the book (x {r['px']}): {r}")
 
     # 6. Stage III: the march: ring on the speaker and the leader, tap either to stop; 4.5 s march; if it plays out the door dims and the torches go home

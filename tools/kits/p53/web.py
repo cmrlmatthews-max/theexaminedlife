@@ -90,7 +90,7 @@ async def run(kit, b, pg, G):
       p.cur.x=96;p.cur.y=284;L.key(p,'aTap');o.padHeld={kh:p.kh,pad:p.padH,moves:p.moves};L.run(p,.8,()=>{const i=L.inp();i.dy=-1;return i});o.padMoved=Math.round(p.ky[0]);
       L.key(p,'bTap');o.padDrop={kh:p.kh,snaps:p.snaps};L.step(p);o.padMet=p.met[0];
       startMiniLoop();return o})()""")
-    kit.add(G, "web_inputs", r["blind"]["st"] == 0 and r["blind"]["unheard"] >= 1 and r["blind"]["met"] == "00000000" and r["still"]["st"] == 0 and r["full"]["st"] == 1 and r["full"]["unheard"] == 0
+    kit.add(G, "web_inputs", r["blind"]["st"] == 0 and r["blind"]["unheard"] >= 1 and r["blind"]["met"] == "000000000" and r["still"]["st"] == 0 and r["full"]["st"] == 1 and r["full"]["unheard"] == 0
             and r["padListen"] and r["padHeld"] == {"kh": 0, "pad": True, "moves": 1} and r["padMoved"] < 200 and r["padDrop"] == {"kh": -1, "snaps": 0} and r["padMet"] == 1,
             f"no listening: stage not cleared, nothing met, unheard counted {r['blind']}; listening without dragging: {r['still']}; both: {r['full']}; pad: A listens {r['padListen']}, A picks up {r['padHeld']}, arrows move it to y {r['padMoved']}, B drops {r['padDrop']}, home met {r['padMet']}")
 

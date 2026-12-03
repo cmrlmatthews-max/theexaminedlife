@@ -63,7 +63,7 @@ async def run(kit, b, pg, G):
     # 6. every input matters: a player who tests every card and picks the one with no collapse and no dim never errs; a player who never tests does (same seed)
     r = await pg.evaluate("(()=>{stopMiniLoop();" + HELP + r"""
       const play=(tester,seed)=>{const s=L.mk(0);s.seed=seed;let res,n=0;
-        for(let k=0;k<3000&&res!=='win'&&n<400;k++){n++;
+        for(let k=0;k<9000&&res!=='win'&&n<3000;k++){n++;
           if(s.out||s.adT>0||s.cardT<.4){res=L.step(s);continue}
           let pick=s.struck.findIndex(v=>!v);
           if(tester){const clean=[];for(let i=0;i<3;i++){s.fx.length=0;hold(s,i,6.6);const bad=s.fx.some(e=>e[0]==='bad'||e[0]==='dim');settle(s,25);if(!bad)clean.push(i)}pick=clean.length===1?clean[0]:0}

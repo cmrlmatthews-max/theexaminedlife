@@ -183,7 +183,7 @@ PAINT.game({id:"yours",who:"epictetus",land:"l2",title:"Only What’s Yours",
     for(const L of V.scene.layers){const n=L.node;n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]}
     V.grade=P.grade&&P.grade("l2");P.vignette&&P.vignette({strength:.34});V.bloom=P.bloom&&P.bloom({strength:.4});
     V.key=P.light({x:300,y:120,r:240,color:0xFFD9A0,intensity:.3,flicker:.15});
-    V.rain=P.particles&&P.particles("rain",{x:-20,y:0,w:W+40,h:H,parent:P.over,rate:0});
+    V.rain=P.particles&&P.particles(Object.assign({},P.PRESETS.rain,{colors:[0x3E5072,0x52668A,0x32436A],scale:[.42,.75],alpha:[0,.8,.8,.25],angle:[99,105]}),{x:-20,y:0,w:W+40,h:H,parent:P.over,rate:0});
     V.haze=P.particles&&P.particles("dust",{x:0,y:100,w:W,h:520,parent:P.over,rate:5});
     V.bg=new PIXI.Container();V.bg.zIndex=10;V.bg.sortableChildren=true;P.world.addChild(V.bg);
     V.figs=new PIXI.Container();V.figs.zIndex=50;V.figs.sortableChildren=true;P.world.addChild(V.figs);
@@ -203,11 +203,12 @@ PAINT.game({id:"yours",who:"epictetus",land:"l2",title:"Only What’s Yours",
     V.hd=new PIXI.Graphics();V.hd.zIndex=40;V.figs.addChild(V.hd);
     V.hud=new PIXI.Graphics();V.hud.zIndex=15;P.ui.addChild(V.hud);
     V.cool=P.sprite(PIXI.Texture.WHITE,{x:W/2,y:H/2,w:W+40,h:H+40,tint:0x2A4A78,parent:P.ui,alpha:0,z:-6});
-    V.storm=P.sprite(PIXI.Texture.WHITE,{x:W/2,y:H/2,w:W+40,h:H+40,tint:0x1E2C46,parent:P.ui,alpha:0,z:-7});
+    V.storm=P.sprite(P.make("yr-storm",8,128,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"rgba(22,32,58,.6)");g.addColorStop(.37,"rgba(22,32,58,.35)");g.addColorStop(.55,"rgba(22,32,58,.2)");g.addColorStop(1,"rgba(22,32,58,.2)");c.fillStyle=g;c.fillRect(0,0,w,h)}),{x:W/2,y:H/2,w:W+40,h:H+40,parent:P.ui,alpha:0,z:-7});
+    V.sc=[[40,92,1.5,9],[200,150,1.2,6],[330,70,1.7,12]].map(a=>({a,sp:P.sprite(P.make("yr-scloud",256,96,(c,w,h)=>{for(const p of [[.3,.55,.26],[.5,.45,.32],[.72,.55,.26],[.5,.62,.3]]){const r=h*p[2]*1.9,gr=c.createRadialGradient(w*p[0],h*p[1],0,w*p[0],h*p[1],r);gr.addColorStop(0,"rgba(30,40,66,.55)");gr.addColorStop(1,"rgba(30,40,66,0)");c.fillStyle=gr;c.fillRect(0,0,w,h)}}),{x:a[0],y:a[1],w:230*a[2],h:86*a[2],parent:P.ui,alpha:0,z:-6})}));
     V.plate=P.sprite(P.tex("plate")||P.make("yr-plate",90,195,paintPlate),{x:W/2,y:H/2,w:W,h:H,parent:P.ui,alpha:0,z:50});
     P.paperGrain&&P.paperGrain(.08);Object.assign(P.cam,{x:CAM[0],tx:CAM[0],y:CAM[1],ty:CAM[1],zoom:1,tz:1,k:3});if(P.wash)P.wash("in",{dur:.6})},
   view(s,t){const V=s.V;if(!V)return;const rm=P.rm||!!s.rm,w=s.w,bk=V.bk||0,st=s.st;
-    V.storm.alpha=.34*s.storm*(1-bk);V.cool.alpha=.26*s.tk*(rm?.6:1);if(V.rain)V.rain.set({rate:60*s.storm*(1-bk)});
+    V.storm.alpha=s.storm*(1-bk);V.sc.forEach(o=>{o.sp.alpha=.8*s.storm*(1-bk);o.sp.x=rm?o.a[0]:((o.a[0]+60+(t/1000)*o.a[3])%(W+300))-150});V.cool.alpha=.26*s.tk*(rm?.6:1);if(V.rain)V.rain.set({rate:130*s.storm*(1-bk)});
     P.camTo&&P.camTo(CAM[0],CAM[1]);if(P.cam){P.cam.rot=0}
     /* the Wanderer */
     const pz=w.pose;V.hero.c.position.set(w.x,w.y);V.hero.face(w.face);if(V.wa)V.hero.play(pz==="open"?"idle":pz);

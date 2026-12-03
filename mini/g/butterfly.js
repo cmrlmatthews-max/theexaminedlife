@@ -7,17 +7,20 @@
    Stage III The River Hao: lever opens the water gate; become a fish; under the plank bridge, through the gate to the tree; the card; either answer wins. Pot.
    Lanterns: 2 = against < 4 s and refused <= 3; 3 = against < 1 s and refused <= 1. Art handoff: tools/kits/p52/butterfly.art.md. Frame: FRAMES-l1.md (tight cover). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp"}; /* add back1, back2, back3, spr, frm, plate when painted */
+const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp",back1:"7e015819bdd4b0d2cf4bb306b76e125f.webp",back2:"fafda31f72ff3cd68aadd15247f12ea3.webp",back3:"f5ed22eb2ae8ee4f8610e8f83e71f873.webp",spr:"85d15ec3917ffa7184f3823e39c98823.png",frm:"0294cdffec815f1e403bb19072572a08.png",plate:"21dda3837e0db78c79ea0d72b506c811.webp"}; /* painted: three backs (tight cover), props atlas 1024x768, forms 1152x480 (6 x 2 cells of 192 x 240), plate 1080x2340 */
 const COVER=[468,832,-54,-26]; /* tight cover: layer node width, height, x, y; the camera stays at (180,390) */
-const GX0=12,GY0=168,CS=28,NC=12,NR=15; /* grid: left x, top y, cell size, columns, rows (field x 12..348, y 168..588) */
-const ZH=[306,160]; /* Zhuangzi's feet (the terrace above the field) */
-const FRM={cols:6,rows:2,sc:.4167,fsc:.5,an:.96}; /* "frm" sheet: grid, scale of figures (2.4 px per unit), scale of the forms (2 px per unit), feet row of a cell */
+let GX0=12,GY0=168;const CS=28,NC=12,NR=15; /* grid: left x, top y (set per stage by org), cell size, columns, rows */
+const ORG=[[2,174],[13,170],[12,168]]; /* grid origin of each stage: fitted to the painted back (the paintings do not share one grid) */
+const org=n=>{const o=ORG[n]||ORG[0];GX0=o[0];GY0=o[1]};
+const ZHS=[[306,160],[290,192],[322,206]]; /* Zhuangzi's feet by stage (terrace, courtyard, bank) */
+const FRM={cols:6,rows:2,sc:.4167,bsc:.27,fsc:.3,an:.96}; /* "frm" sheet: grid, scale of figures (2.4 px per unit), scale of the butterfly and of the fish, feet row of a cell */
 const SPRN=["hedge","lever-up","lever-down","gate-closed","gate-open","watergate-closed","watergate-open","pier","flower","plank-bridge","knife-block","clay-pot"]; /* "spr" sheet order: 4 columns x 3 rows of 256 px cells */
-const SPR={hedge:[30,32],"lever-up":[24,36],"lever-down":[24,36],"gate-closed":[30,44],"gate-open":[30,44],"watergate-closed":[56,44],"watergate-open":[56,44],pier:[56,40],flower:[28,24],"plank-bridge":[62,40],"knife-block":[36,36],"clay-pot":[28,30]}; /* game size (w,h) of each sprite, units */
+const SPR={hedge:[32,32],"lever-up":[24,36],"lever-down":[30,30],"gate-closed":[56,40],"gate-open":[56,41],"watergate-closed":[112,90],"watergate-open":[112,90],pier:[56,32],flower:[28,22],"plank-bridge":[112,70],"knife-block":[40,26],"clay-pot":[26,30]}; /* game sizes (units) of each prop, from the placed boxes of the atlas */
+const R={hedge:[24,40,207,208],"lever-up":[316,40,136,208],"lever-down":[537,40,205,208],"gate-closed":[792,100,208,148],"gate-open":[24,350,208,154],"watergate-closed":[280,296,207,208],"watergate-open":[536,349,208,155],pier:[792,384,208,120],flower:[24,598,208,162],"plank-bridge":[280,608,208,152],"knife-block":[536,624,208,136],"clay-pot":[807,552,177,208]}; /* "spr" atlas rects (px), drawn at the game size above */
 /* stage maps, 12 columns x 15 rows. . lawn  h hedge  w water  f flower (water, butterfly world only)  x wall  g gate  G water gate  X gap  P stone pier  L lever  B plank bridge  e end  T pool */
-const M=[[".....e......","............","............","wwwwwwwfwwww","wwwwwwwfwwww","............","............","xxxxxxgxxxxx","..........L.","............","hhhhhhhhhhhh","............","............","............","............"],
- ["......e.....","............","............","xxxxxxgxxxxx","............","............","............","XXXXXXXXXXXX","XXXXXXXXXXXX","XXXXXXXXPPLX","XXXXXXXXXXXX","............","............","............","............"],
- ["............","....xx......","....wwww....","....wTTw....",".....ww.....",".....GG.....",".....ww.....",".....ww.....",".....ww.....",".....BB.....",".....ww.....",".....wwhhhhh",".....ww.....",".....ww...L.",".....ww....."]];
+const M=[[".....e......","............","............","............","............","............","wwwwwwwfwwww","............","............","xxxxxxggxxxx","..........L.","hhhhhhhhhhhh","............","............","............"],
+ [".....ee.....","xxxxxggxxxxx","............","............","............","............","............","XXXXXXXXXXXX","XXXXXXXXXXXX","XXXXXXXXPPLX","XXXXXXXXXXXX","............","............","............","............"],
+ ["xxxxxxxxxxxx","xxxxxxxxxxxx","...wwwwwww..","...wwwTTww..","....wwww....","....GGGG....","....wwww....","....wwww....","....wwww....","....BBBB....","....wwww....","....wwwwhhhh","....wwww....","....wwww..L.","....wwww...."]];
 /* wind currents (> < ^ v): Stage II only. Stream 1 (1,13) east, north along column 3, east along row 9 to the pier; stream 2 north from the pier along column 9; a lane west along row 5 in the second room; stream 3 south along column 8 from the second room back to the pier (so the way back never goes against the wind) */
 const CU=[0,0,0].map(()=>Array(NR).fill("............"));
 CU[1]=["............","............","............","............","............","......<<<<<.","........v...","........v^..","........v^..","...>>>>>....","...^........","...^........","...^........",".>>^........","............"];
@@ -65,7 +68,7 @@ function pathTo(R,sc,sr,gc,gr){const out=[];let u=gr*NC+gc;for(let i=0;i<NC*NR&&
 function leverCell(s){const m=M[s.st];for(let r=0;r<NR;r++){const c=m[r].indexOf("L");if(c>=0)return[c,r]}return null}
 const adj=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])===1;
 function setPos(s){const c=s.to?lerp(cx(s.c),cx(s.to[0]),s.sp):cx(s.c),r=s.to?lerp(cyc(s.r),cyc(s.to[1]),s.sp):cyc(s.r);s.x=c;s.y=r+8}
-function setStage(s,n){s.st=n;s.stT=0;s.c=START[n][0];s.r=START[n][1];s.f=0;s.path=[];s.to=null;s.sp=0;s.mul=1;s.act=null;s.rest=0;s.open=0;s.go=0;s.lv=0;s.pullTo=null;s.out=null;s.card=null;s.zh="idle";s.face=1;s.wb=0;s.morphT=0;s.morphF=0;s.tapAt=null;s.edgeK="";s.ai=0;setPos(s)}
+function setStage(s,n){org(n);s.st=n;s.stT=0;s.c=START[n][0];s.r=START[n][1];s.f=0;s.path=[];s.to=null;s.sp=0;s.mul=1;s.act=null;s.rest=0;s.open=0;s.go=0;s.lv=0;s.pullTo=null;s.out=null;s.card=null;s.zh="idle";s.face=1;s.wb=0;s.morphT=0;s.morphF=0;s.tapAt=null;s.edgeK="";s.ai=0;setPos(s)}
 function goStage(s,n){if(typeof stageUp==="function")stageUp(s,n);setStage(s,n)}
 function fxp(s,k,x,y){s.fx.push([k,x,y])}
 function refuse(s,why){s.refused++;if(s.refused%3===0&&typeof miniTry==="function")miniTry();snd("no");fxp(s,"no",s.x,s.y-24)}
@@ -80,7 +83,7 @@ function change(s,to){if(s.act||s.out||s.card)return false;
   s.rest=REST;s.path=[];s.pullTo=null;
   if(!ok){refuse(s);return false}
   s.c=nc;s.r=nr;setPos(s);s.f=tf;s.changes++;s.morphT=.6;s.morphF=tf;snd(tf===1?"up":tf===0?"down":"leap");fxp(s,"morph",s.x,s.y-24);return true}
-function tapGo(s,x,y,quiet){const tc=Math.floor((x-GX0)/CS),tr=Math.floor((y-GY0)/CS);if(tc<0||tr<0||tc>=NC||tr>=NR)return false;
+function tapGo(s,x,y,quiet){org(s.st);const tc=Math.floor((x-GX0)/CS),tr=Math.floor((y-GY0)/CS);if(tc<0||tr<0||tc>=NC||tr>=NR)return false;
   const sc=s.to?s.to[0]:s.c,sr=s.to?s.to[1]:s.r,R=route(s,s.f,sc,sr);let best=-1,bd=1e9;
   for(let r=Math.max(0,tr-4);r<=Math.min(NR-1,tr+4);r++)for(let c=Math.max(0,tc-4);c<=Math.min(NC-1,tc+4);c++){const i=r*NC+c;if(R.d[i]>=1e8)continue;
     const dd=Math.hypot(cx(c)-x,cyc(r)-y)*4+R.d[i]*.01;if(dd<bd){bd=dd;best=i}}
@@ -174,13 +177,13 @@ PAINT.game({id:"butterfly",who:"zhuangzi",land:"l3",title:"Butterfly Dream",
     const art=!!P.tex("walk");
     V.hero=P.frames({tex:"walk",cols:6,rows:4,count:24,fps:13,anchor:[.5,1],clips:{idle:[0,0],walk:[8,23]},style:{kind:"wanderer",height:90}},{x:0,y:0,scale:art?.45:1});V.act.push(V.hero.c);
     if(P.tex("frm")){V.pull=P.frames({tex:"frm",cols:6,rows:2,count:12,anchor:[.5,FRM.an],clips:{pull:[4,4],hand:[5,5]}},{scale:FRM.sc});V.pull.c.visible=false;V.act.push(V.pull.c)}
-    V.zh=P.frames({tex:"frm",cols:6,rows:2,count:12,fps:5,anchor:[.5,FRM.an],clips:{idle:[0,0],smile:[1,1],laugh:[2,2],welcome:[3,3]},style:{kind:"thinker",height:100,palette:{cloak:"#8FAE86",skin:"#E3CDB4",trim:"#4A3020"}}},{x:ZH[0],y:ZH[1],scale:P.tex("frm")?FRM.sc:1});V.act.push(V.zh.c);
-    V.zl=P.light({x:ZH[0],y:ZH[1]-50,r:70,color:GOLD,intensity:.12});V.bf=mkForm(V,"b");V.fi=mkForm(V,"f");V.bx=mkForm(V,"b");V.bx.c.visible=false;
+    V.zh=P.frames({tex:"frm",cols:6,rows:2,count:12,fps:5,anchor:[.5,FRM.an],clips:{idle:[0,0],smile:[1,1],laugh:[2,2],welcome:[3,3]},style:{kind:"thinker",height:100,palette:{cloak:"#8FAE86",skin:"#E3CDB4",trim:"#4A3020"}}},{x:ZHS[0][0],y:ZHS[0][1],scale:P.tex("frm")?FRM.sc:1});V.act.push(V.zh.c);
+    V.zl=P.light({x:ZHS[0][0],y:ZHS[0][1]-50,r:70,color:GOLD,intensity:.12});V.bf=mkForm(V,"b");V.fi=mkForm(V,"f");V.bx=mkForm(V,"b");V.bx.c.visible=false;
     V.sh=new PIXI.Graphics();V.act.push(V.sh);V.fxg=new PIXI.Graphics();V.fxg.blendMode="add";V.act.push(V.fxg);
     V.cardC=buildCard(V);
     V.plate=P.sprite(P.tex("plate")||P.make("bf-plate",90,195,paintPlate),{x:W/2,y:H/2,w:W,h:H,parent:P.ui,alpha:0,z:50});
     P.paperGrain&&P.paperGrain(.08);Object.assign(P.cam,{x:W/2,tx:W/2,y:H/2,ty:H/2,k:3});if(P.wash)P.wash("in",{dur:.6})},
-  view(s,t){const V=s.V;if(!V)return;const rm=P.rm||!!s.rm;
+  view(s,t){const V=s.V;if(!V)return;org(s.st);const rm=P.rm||!!s.rm;
     if(V.bst!==s.st)buildStage(s,V);
     const k=Math.min(1,s.stT/.7);if(V.old){V.old.alpha=1-k;if(k>=1){V.old.destroy({children:true});V.old=null}}V.stg.alpha=V.old?k:1;
     for(let i=1;i<=3;i++){const L=V.lay["back"+i];if(L&&L.node&&L.node.visible!==false)L.node.alpha=s.st===i-1?(V.old?k:1):(V.old&&V.pst===i-1?1-k:0)}
@@ -192,9 +195,9 @@ PAINT.game({id:"butterfly",who:"zhuangzi",land:"l3",title:"Butterfly Dream",
   release(){}});
 
 /* ---------- scripts for auto: [f,form] change; [go,c,r] go to a cell; [lv] pull the lever ---------- */
-const SCRIPT=[[["f",1],["go",2,9],["f",0],["lv"],["go",7,5],["f",1],["go",7,2],["go",5,0]],
-  [["f",1],["go",8,9],["f",0],["lv"],["f",1],["go",9,6],["go",6,4],["go",6,0]],
-  [["go",7,9],["go",8,10],["f",1],["go",8,12],["f",0],["lv"],["go",7,13],["f",2],["go",6,3]]];
+const SCRIPT=[[["f",1],["go",9,10],["f",0],["lv"],["f",1],["go",7,5],["go",5,0]],
+  [["f",1],["go",8,9],["f",0],["lv"],["f",1],["go",9,6],["go",6,2],["go",6,0]],
+  [["go",8,9],["go",9,10],["f",1],["go",9,12],["f",0],["lv"],["go",8,13],["f",2],["go",6,3]]];
 
 /* ---------- view helpers ---------- */
 function fxEvent(V,e,rm){if(!P.burst)return;const x=e[1],y=e[2];
@@ -207,11 +210,11 @@ function fxEvent(V,e,rm){if(!P.burst)return;const x=e[1],y=e[2];
   else if(e[0]==="leap"){P.burst(x,y,{preset:"sparks",n:14,color:0xCFF2F0});P.pulse(x,y,{color:0xCFF2F0,r:50,dur:.6})}
   else if(e[0]==="answer"){P.burst(x,y,{preset:"petals",n:30,color:0xFFE0A8});P.pulse(x,y,{color:GOLD,r:90,dur:.9})}}
 function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const i=SPRN.indexOf(n),sz=SPR[n];let T=null;
-  if(i>=0&&sz){const col=i%4,row=(i/4)|0,w=sz[0]*2,h=sz[1]*2;T=P.frameTex("spr",[col*256+(256-w)/2,row*256+(256-h)/2,w,h])}
+  if(i>=0&&sz&&R[n]&&P.tex("spr"))T=P.frameTex("spr",R[n])
   if(!T)T=fbTex(n);return V.T[n]=T}
 function spr(V,n,o){const sz=SPR[n];return P.sprite(tex(V,n),{x:o.x,y:o.y,ax:.5,ay:o.ay!=null?o.ay:1,w:sz[0],h:sz[1],parent:o.parent,z:o.z!=null?o.z:o.y,alpha:o.alpha})}
 /* the two forms: a frames handle with art, else a code drawing */
-function mkForm(V,kind){if(P.tex("frm")){const h=P.frames({tex:"frm",cols:6,rows:2,count:12,fps:kind==="b"?9:6,anchor:[.5,.5],clips:kind==="b"?{fly:[6,8]}:{swim:[9,10],leap:[11,11]}},{scale:FRM.fsc});h.play(kind==="b"?"fly":"swim");V.act.push(h.c);return{h,c:h.c}}
+function mkForm(V,kind){if(P.tex("frm")){const h=P.frames({tex:"frm",cols:6,rows:2,count:12,fps:kind==="b"?9:6,anchor:[.5,.5],clips:kind==="b"?{fly:[6,8]}:{swim:[9,10],leap:[11,11]}},{scale:kind==="b"?FRM.bsc:FRM.fsc});h.play(kind==="b"?"fly":"swim");V.act.push(h.c);return{h,c:h.c}}
   const g=new PIXI.Graphics();V.act.push(g);return{g,c:g}}
 function drawB(g,x,y,fl,sc,a,c1,c2){const w=(Math.abs(Math.cos(fl))*8+1.5)*sc;g.ellipse(x-w*.9,y-2*sc,w,6*sc).fill({color:c1,alpha:a});g.ellipse(x+w*.9,y-2*sc,w,6*sc).fill({color:c1,alpha:a});
   g.ellipse(x-w*.6,y+4*sc,w*.7,4*sc).fill({color:c2,alpha:a});g.ellipse(x+w*.6,y+4*sc,w*.7,4*sc).fill({color:c2,alpha:a});g.rect(x-.8*sc,y-6*sc,1.6*sc,12*sc).fill({color:0x2A2018,alpha:a})}
@@ -224,18 +227,18 @@ function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.pst=V.bst;V.o
   const O=V.o={objs:[],fl:[],lv:[],gt:[],cur:[],wat:[]},art=!!P.tex("back"+(s.st+1)),bt=P.tex("back"+(s.st+1))||P.make("bf-back"+s.st,360,780,paintBack(s.st));
   if(!art)P.sprite(bt,{x:W/2,y:H/2,w:W,h:H,parent:C,z:-100});
   O.alt=P.sprite(bt,{x:art?180:W/2,y:art?390:H/2,w:art?COVER[0]:W,h:art?COVER[1]:H,parent:C,z:-90,alpha:0,tint:0xB9A6FF});
-  const m=M[s.st];
-  for(let r=0;r<NR;r++){const row=m[r];for(let c=0;c<NC;c++){const t=row[c],x=cx(c),yb=GY0+CS*(r+1);
+  const m=M[s.st];org(s.st);
+  for(let r=0;r<NR;r++){const row=m[r];for(let c=0;c<NC;c++){const t=row[c],x=cx(c),yb=GY0+CS*(r+1),zt=yb-CS,start=row[c-1]!==t;let n=1;while(row[c+n]===t&&n<NC)n++;const mx=GX0+CS*(c+n/2); /* a run of equal cells (gate, water gate, pier, bridge) is one prop at its middle; z is the top of the cell so the figures draw above it */
     if(t==="h")O.objs.push(spr(V,"hedge",{x,y:yb+1,parent:C}));
     else if(t==="f")O.fl.push(spr(V,"flower",{x,y:cyc(r)+8,parent:C,z:cyc(r)-2,alpha:0}));
     else if(t==="L"){O.lv=[spr(V,"lever-up",{x,y:yb,parent:C}),spr(V,"lever-down",{x,y:yb,parent:C,alpha:0})]}
-    else if(t==="g"){O.gt=[spr(V,"gate-closed",{x,y:yb,parent:C}),spr(V,"gate-open",{x,y:yb,parent:C,alpha:0})]}
-    else if(t==="G"&&row[c-1]!=="G"){const gx=cx(c)+CS/2;O.gt=[spr(V,"watergate-closed",{x:gx,y:yb,parent:C}),spr(V,"watergate-open",{x:gx,y:yb,parent:C,alpha:0})]}
-    else if(t==="P"&&row[c-1]!=="P")O.objs.push(spr(V,"pier",{x:cx(c)+CS/2,y:yb+2,parent:C}));
-    else if(t==="B"&&row[c-1]!=="B")O.objs.push(spr(V,"plank-bridge",{x:cx(c)+CS/2,y:yb+2,parent:C,z:yb+2}));
+    else if(t==="g"&&start){O.gt=[spr(V,"gate-closed",{x:mx,y:yb,parent:C,z:zt}),spr(V,"gate-open",{x:mx,y:yb,parent:C,alpha:0,z:zt})]}
+    else if(t==="G"&&start){O.gt=[spr(V,"watergate-closed",{x:mx,y:yb,parent:C,z:zt}),spr(V,"watergate-open",{x:mx,y:yb,parent:C,alpha:0,z:zt})]}
+    else if(t==="P"&&start)O.objs.push(spr(V,"pier",{x:mx,y:yb+2,parent:C,z:zt}));
+    else if(t==="B"&&start){O.objs.push(spr(V,"plank-bridge",{x:mx,y:yb+2,parent:C,z:zt}));O.bz=zt}
     if(t==="w"||t==="T"||t==="f"||t==="G")O.wat.push([x,cyc(r)]);
     if(DV[CU[s.st][r][c]])O.cur.push([x,cyc(r),DV[CU[s.st][r][c]]])}}
-  if(s.st===1)O.kn=spr(V,"knife-block",{x:cx(6),y:GY0+CS,parent:C});
+  if(s.st===1)O.kn=spr(V,"knife-block",{x:GX0+CS*6,y:GY0+CS,parent:C});
   if(s.st===2)O.pot=spr(V,"clay-pot",{x:250,y:262,parent:C,alpha:0});
   O.pg=new PIXI.Graphics();O.pg.zIndex=4;C.addChild(O.pg);
   V.endL=P.light({r:50,color:GOLD,intensity:0});V.ext.push(V.endL);V.levL=P.light({r:40,color:GOLD,intensity:0});V.ext.push(V.levL)}
@@ -245,16 +248,16 @@ function viewStage(s,V,t,rm){const O=V.o,f=s.f;if(!O)return;
   const hv=f===0&&!(pulling&&V.pull);V.hero.c.visible=hv;V.hero.c.position.set(s.x,s.y);V.hero.c.zIndex=s.y;V.hero.face(face);V.hero.play(moving?"walk":"idle");if(pulling&&!V.pull)V.hero.squash(.25);
   if(V.pull){V.pull.c.visible=f===0&&!!pulling&&!s.out;V.pull.c.position.set(s.x,s.y);V.pull.c.zIndex=s.y;V.pull.face(face);V.pull.play("pull")}
   const hov=rm?0:Math.sin(s.t*4)*2,push=s.edgeK==="against"&&s.to&&!rm?Math.sin(s.t*30)*2:0;
-  placeForm(V.bf,s.x+push,s.y-20+hov,face,s.t,1,f===1?1:0,"b");V.bf.c.zIndex=s.y+1;
-  placeForm(V.fi,s.x,s.y-2+(rm?0:Math.sin(s.t*3)),face,s.t,1,f===2?1:0,"f");V.fi.c.zIndex=s.y;
+  placeForm(V.bf,s.x+push,s.y-20+hov,face,s.t,1,f===1?1:0,"b");V.bf.c.zIndex=s.y+CS;
+  placeForm(V.fi,s.x,s.y-2+(rm?0:Math.sin(s.t*3)),face,s.t,1,f===2?1:0,"f");{const nc=s.to&&s.sp>.5?s.to:[s.c,s.r];V.fi.c.zIndex=O.bz!=null&&ch(s,nc[0],nc[1])==="B"?O.bz-1:s.y}
   const sh=V.sh;sh.clear();sh.zIndex=s.y-1;if(f!==2)sh.ellipse(s.x,s.y,f===1?9:15,f===1?3:4.5).fill({color:0x1A2A1A,alpha:f===1?.22:.32});
   /* Zhuangzi: calm; a smile or laugh at the ends */
-  const zp=s.zh;V.zh.play(zp);V.zh.c.zIndex=ZH[1];V.zl.set({intensity:zp==="idle"?.12:zp==="smile"?.4:.55});
+  const zp=s.zh,zz=ZHS[s.st];V.zh.play(zp);V.zh.c.position.set(zz[0],zz[1]);V.zh.c.zIndex=zz[1];V.zl.set({x:zz[0],y:zz[1]-50,intensity:zp==="idle"?.12:zp==="smile"?.4:.55});
   /* worlds: the butterfly's world is a colour-shifted copy plus its flowers */
   O.alt.alpha=.42*s.wb;for(const q of O.fl)q.alpha=s.wb;
   if(O.lv.length){O.lv[0].alpha=1-s.go;O.lv[1].alpha=s.go}if(O.gt.length){O.gt[0].alpha=1-s.go;O.gt[1].alpha=s.go}
   const lv=leverCell(s);if(lv)V.levL.set({x:cx(lv[0]),y:cyc(lv[1])-12,intensity:s.lv?0:.35+(rm?0:.12*Math.sin(s.t*3))});
-  V.endL.set({x:s.st===0?cx(5):cx(6),y:s.st===2?cyc(3):cyc(0),intensity:(s.st===0?.4:s.st===1?(s.out?.9:.2*s.go+.1):s.out?.7:.25+.1*Math.sin(s.t*2))});
+  V.endL.set({x:s.st===0?cx(5):s.st===1?GX0+CS*6:GX0+CS*7,y:s.st===2?cyc(3):cyc(0),intensity:(s.st===0?.4:s.st===1?(s.out?.9:.2*s.go+.1):s.out?.7:.25+.1*Math.sin(s.t*2))});
   /* water glints and wind petals */
   const g=O.pg;g.clear();
   for(let i=0;i<O.wat.length;i++){const w=O.wat[i],ph=rm?0:s.t*(s.st===2?.8:.4)+i*1.7;g.moveTo(w[0]-8+Math.sin(ph)*3,w[1]+Math.sin(ph*1.3)*4).lineTo(w[0]+6+Math.sin(ph)*3,w[1]+Math.sin(ph*1.3)*4).stroke({width:1.4,color:0xFFFFFF,alpha:.2+.12*Math.sin(ph+i)})}
@@ -314,16 +317,12 @@ function paintBack(st){return(c,w,h)=>{const R=P.rng(11+st);let g=c.createLinear
   c.fillStyle="rgba(255,255,255,.035)";for(let r=0;r<NR;r++)for(let q=0;q<NC;q++)if((r+q)%2)c.fillRect(GX0+q*CS,GY0+r*CS,CS,CS);
   const wall=(y)=>{for(const[x0,x1]of[[0,180],[208,360]]){g=c.createLinearGradient(0,y,0,y+CS);g.addColorStop(0,"#cfc8b4");g.addColorStop(1,"#8a8574");c.fillStyle=g;c.fillRect(x0,y,x1-x0,CS);c.fillStyle="rgba(70,120,60,.5)";for(let i=0;i<7;i++){c.beginPath();c.ellipse(x0+R()*(x1-x0),y+4+R()*8,7,4,0,0,7);c.fill()}}};
   const water=(x0,y0,x1,y1)=>{g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,"#8cc4bc");g.addColorStop(1,"#4f8f8e");c.fillStyle=g;c.fillRect(x0,y0,x1-x0,y1-y0)};
-  if(st===0){c.fillStyle="#cfc7b4";c.fillRect(230,128,130,40);c.fillStyle="#6a4a30";c.fillRect(62,72,10,70);for(let i=0;i<14;i++){c.fillStyle=`rgba(243,${(190+R()*30)|0},${(205+R()*20)|0},.8)`;c.beginPath();c.arc(70+(R()-.5)*100,86+(R()-.5)*50,14+R()*10,0,7);c.fill()}
-    water(0,252,w,308);c.strokeStyle="rgba(80,110,60,.6)";c.lineWidth=2;for(const y of[252,308]){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}wall(364)}
-  else if(st===1){g=c.createLinearGradient(0,168,0,252);g.addColorStop(0,"#e4dcc4");g.addColorStop(1,"#c9bfa4");c.fillStyle=g;c.fillRect(0,168,w,84);c.strokeStyle="rgba(120,108,84,.35)";c.lineWidth=1;for(let i=0;i<13;i++){c.beginPath();c.moveTo(i*28+12,168);c.lineTo(i*28+12,252);c.stroke()}
-    wall(252);g=c.createLinearGradient(0,364,0,476);g.addColorStop(0,"#e6ede4");g.addColorStop(.5,"#bdd0c8");g.addColorStop(1,"#efe6c4");c.fillStyle=g;c.fillRect(0,364,w,112);
-    for(let i=0;i<40;i++){c.fillStyle="rgba(255,255,255,.18)";c.beginPath();c.ellipse(R()*w,368+R()*104,20+R()*30,6+R()*8,0,0,7);c.fill()}
-    c.fillStyle="rgba(60,90,50,.4)";c.fillRect(0,362,w,4);c.fillRect(0,474,w,4);c.strokeStyle="rgba(210,200,170,.5)";c.lineWidth=3;c.beginPath();c.arc(68,534,42,0,7);c.stroke()}
-  else{c.fillStyle="#cfc7b4";c.fillRect(230,128,130,40);water(152,252,208,780);c.fillStyle="#5f9490";c.beginPath();c.ellipse(180,254,58,30,0,0,7);c.fill();
-    c.fillStyle="#5a4030";c.beginPath();c.moveTo(166,205);c.quadraticCurveTo(160,150,176,100);c.lineTo(194,100);c.quadraticCurveTo(204,150,196,205);c.fill();
-    for(let i=0;i<30;i++){c.fillStyle=`rgba(243,${(190+R()*30)|0},${(205+R()*20)|0},.85)`;c.beginPath();c.arc(180+(R()-.5)*190,100+(R()-.5)*70,16+R()*14,0,7);c.fill()}
-    c.fillStyle="#bdb7a4";c.beginPath();c.ellipse(60,520,16,8,0,0,7);c.fill()}
+  org(st);const m=M[st];c.fillStyle="#cfc7b4";c.fillRect(230,128,130,40);
+  if(st!==1){c.fillStyle="#6a4a30";c.fillRect(st===0?62:170,72,10,70);for(let i=0;i<14;i++){c.fillStyle=`rgba(243,${(190+R()*30)|0},${(205+R()*20)|0},.8)`;c.beginPath();c.arc((st===0?70:180)+(R()-.5)*100,86+(R()-.5)*50,14+R()*10,0,7);c.fill()}}
+  for(let r=0;r<NR;r++)for(let q=0;q<NC;q++){const t=m[r][q],x=GX0+q*CS,y=GY0+r*CS;
+    if(t==="w"||t==="T"||t==="f"||t==="G"||t==="B"){g=c.createLinearGradient(0,y,0,y+CS);g.addColorStop(0,"#8cc4bc");g.addColorStop(1,"#4f8f8e");c.fillStyle=g;c.fillRect(x,y,CS,CS)}
+    else if(t==="x"){g=c.createLinearGradient(0,y,0,y+CS);g.addColorStop(0,"#cfc8b4");g.addColorStop(1,"#8a8574");c.fillStyle=g;c.fillRect(x,y,CS,CS)}
+    else if(t==="X"||t==="P"){c.fillStyle=t==="X"?"#e6ede4":"#d6d0bc";c.fillRect(x,y,CS,CS)}}
   for(let i=0;i<18;i++){c.fillStyle=`rgba(40,70,40,.5)`;c.beginPath();c.arc(R()<.5?R()*10:350+R()*10,168+R()*430,10+R()*10,0,7);c.fill()}
   g=c.createLinearGradient(0,596,0,780);g.addColorStop(0,"rgba(20,32,22,0)");g.addColorStop(1,"rgba(20,32,22,.55)");c.fillStyle=g;c.fillRect(0,596,w,184)}}
 function paintPlate(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#cfe0d0");g.addColorStop(.45,"#f0e0a8");g.addColorStop(.5,"#6aa09c");g.addColorStop(1,"#26403c");c.fillStyle=g;c.fillRect(0,0,w,h);

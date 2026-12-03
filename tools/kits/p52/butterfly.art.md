@@ -52,3 +52,14 @@ The Wanderer walks and idles with the SHARED walk sheet (a/722a3398001272ffef273
 
 ## 5. Constants the lead changes when art arrives (top of mini/g/butterfly.js)
 COVER (the tight cover [468,832,-54,-26]), GX0, GY0, CS (grid), the stage maps M1 M2 M3 (cells), ZH (Zhuangzi's feet), R (atlas rects for "spr" and "frm"), SPR (game size of each sprite), HEDGE_Y/lever/gate/pier positions come from the maps, and ART (add back1, back2, back3, spr, frm, plate; the Wanderer walk sheet key "walk" is already listed).
+
+## 6. Fit (as built, after the paintings arrived)
+Files in a/ (ART keys): back1 7e015819bdd4b0d2cf4bb306b76e125f.webp, back2 fafda31f72ff3cd68aadd15247f12ea3.webp, back3 f5ed22eb2ae8ee4f8610e8f83e71f873.webp, spr 85d15ec3917ffa7184f3823e39c98823.png (1024 x 768 atlas), frm 0294cdffec815f1e403bb19072572a08.png (1152 x 480), plate 21dda3837e0db78c79ea0d72b506c811.webp. Total 1.37 MB; each layer under 150 KB.
+The three backs do not share one grid and back 1 is painted lower than ordered, so each stage has its own grid origin (ORG, applied through org(stage)): Stage I [2,174], Stage II [13,170], Stage III [12,168]. Cell size stays 28. Zhuangzi stands at ZHS = [306,160], [290,192], [322,206].
+The maps follow the paintings (rules, lantern results and pace are unchanged):
+- Stage I: stream row 6 (flower at column 7), ivy wall row 9 with the gate at columns 6-7, lever (10,10), hedge row 11 across the whole width, end cell (5,0), start (2,13).
+- Stage II: end cells (5,0) and (6,0), wall with the gate at row 1 (columns 5-6), gap rows 7-10, pier columns 8-9 row 9, lever (10,9). Currents unchanged.
+- Stage III: wall rows 0-1, river columns 4-7, pool (6-7,3), water gate row 5 (4 cells), plank bridge row 9 (4 cells), hedge row 11 columns 8-11, lever (10,13).
+Props are drawn from the atlas rects R at the game sizes in SPR (watergate-closed and -open 112 x 90, plank-bridge 112 x 70 are drawn a little squashed to fit four cells). A run of equal cells (gate, water gate, pier, bridge) is one prop at the middle of the run; its z is the top of its row so the Wanderer and the butterfly draw above it, and the fish below the bridge.
+Forms: Zhuangzi and the Wanderer poses at scale 0.4167 (2.4 px per unit), butterfly 0.27, fish 0.30 (FRM.bsc, FRM.fsc), centred cells.
+If the stand-in art is blocked, the code stand-ins draw the stage from the maps.

@@ -30,7 +30,9 @@ const DEV={
   lights:{who:"aquinas",land:"l4",title:"Two Lights, One Window",stages:["Objection and Reply","Beyond Reason’s Reach","The Rose Window"],pad:true,ab:true,bloomT:3.4},
   rule:{who:"kant",land:"l4",title:"If Everyone Did It",stages:["Clockwork Town","Ends, Not Means","The Kingdom of Ends"],pad:true,ab:true,bloomT:3.4},
   corner:{who:"mill",land:"l4",title:"Speakers’ Corner",stages:["The Corner","The Crowd","The Door"],pad:true,ab:true,bloomT:3},
-  web:{who:"gilligan",land:"l4",title:"The Web",stages:["Listening","Needs Change","Your Own Home"],pad:true,ab:true,bloomT:3.4}
+  web:{who:"gilligan",land:"l4",title:"The Web",stages:["Listening","Needs Change","Your Own Home"],pad:true,ab:true,bloomT:3.4},
+  boss_b3:{who:"b3",land:"l3",boss:"b3",nofl:true,title:"Open Hands",stages:["Full Hands","Heavy Things","Open"],pad:true,ab:true,bloomT:3},
+  boss_b4:{who:"b4",land:"l4",boss:"b4",nofl:true,title:"The Three Lenses",stages:["The Late Delivery","The Broken Promise","Waiting for Each Other"],pad:true,ab:true,bloomT:3}
 };if(/[?&]dev\b/.test(location.search)||window.__KIT_DEV)Object.assign(LIST,DEV);
 for(const id in LIST)paintStub(id,LIST[id])})();
 /* Test link (Phase 47): add ?paintdemo to the game's address to open the Paint Demo from the title screen. It returns to the title. */

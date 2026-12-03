@@ -8,8 +8,9 @@ const cellP=(s,i)=>{const m=s.Q.mir[i];return [T.cx(m[0]),T.cy(m[1])]};
 const setBits=(s,bits)=>{for(let i=0;i<bits.length;i++)if(s.bits[i]!==bits[i]){const p=cellP(s,i);L.tap(s,p[0],p[1])}};
 const cfgs=(Q)=>{const n=Q.mir.length,a=[];for(let m=0;m<(1<<n);m++){const bits=Q.mir.map((_,i)=>(m>>i)&1);a.push({bits,R:T.solve(Q,bits)})}return a};
 const rk=(s,k,n)=>{for(let i=0;i<(n||1);i++)L.key(s,k)};
-const toRing=(s,sol)=>{for(let i=0;i<3;i++){let g=0;while(s.sel<i&&g++<4)L.key(s,'rTap');g=0;while(s.sel>i&&g++<4)L.key(s,'lTap');
-  let d=(sol[i]-s.rot[i]+16)%16,k=0;while(d!==0&&k++<20){if(d<=8){L.key(s,'uTap');d=(d+15)%16}else{L.key(s,'dTap');d=(d+1)%16}}}};
+const toOne=(s,sol,i,dt)=>{let g=0;while(s.sel<i&&g++<4)L.key(s,'rTap');g=0;while(s.sel>i&&g++<4)L.key(s,'lTap');
+  let d=(sol[i]-s.rot[i]+16)%16,k=0;while(d!==0&&k++<20){if(d<=8){L.key(s,'uTap');d=(d+15)%16}else{L.key(s,'dTap');d=(d+1)%16}if(dt)L.run(s,dt)}};
+const toRing=(s,sol)=>{for(let i=0;i<3;i++)toOne(s,sol,i,0)};
 """
 
 async def ev(pg, js):
@@ -47,8 +48,8 @@ async def run(kit, b, pg, G):
         for(;d<=30;d++){if(fr.some(r=>T.ringPass(r).ok)){o.rbfs=d;break}const nx=[];for(const r of fr)for(let i=0;i<3;i++)for(const dd of [1,15]){const c=r.slice();c[i]=(c[i]+dd)%16;const k=c.join(",");if(!seen[k]){seen[k]=1;nx.push(c)}}fr=nx}}
       const s=L.mk(0);o.sw=s.fw.slice();o.swr=s.fwR;
       """)
-    ok = not r["err"] and r["fw"] == [4, 6, 4, 6] and r["bfs"] == [4, 6, 4, 6] and r["ring"] == 18 and r["rbfs"] == 18 and r["sw"] == [4, 6, 4, 6] and r["swr"] == 18
-    kit.add(G, "lights_fewest", ok, f"search values {r['fw']} and ring {r['ring']}; breadth-first {r['bfs']} and ring {r['rbfs']}; in the state {r['sw']} / {r['swr']} (want 4,6,4,6 and 18) {r['err']}")
+    ok = not r["err"] and r["fw"] == [4, 6, 5, 6] and r["bfs"] == [4, 6, 5, 6] and r["ring"] == 18 and r["rbfs"] == 18 and r["sw"] == [4, 6, 5, 6] and r["swr"] == 18
+    kit.add(G, "lights_fewest", ok, f"search values {r['fw']} and ring {r['ring']}; breadth-first {r['bfs']} and ring {r['rbfs']}; in the state {r['sw']} / {r['swr']} (want 4,6,5,6 and 18) {r['err']}")
 
     # 4. lights_block: the objection block opens only when both beams strike it; one beam shows "?"; every solution needs it (neither beam can avoid it)
     r = await ev(pg, """
@@ -80,13 +81,13 @@ async def run(kit, b, pg, G):
         for(let k=1;k<=n;k++){const q=pt(a0+k*deg*Math.PI/180/n),ii=L.inp();ii.down={x:q.x,y:q.y};ii.drag={x:q.x,y:q.y,dx:1,dy:0};L.step(s2,ii)}const ie=L.inp();ie.ups=[{x:0,y:0,t:300}];L.step(s2,ie)};
       {const s2=L.mk(2);drag(s2,128,50,10);o.dragCw=[s2.rot[0],s2.steps,s2.sel]}
       {const s2=L.mk(2);drag(s2,88,-70,14);o.dragCcw=[s2.rot[1],s2.steps,s2.sel]}
-      {const s2=L.mk(2);drag(s2,54,22,4);o.dragIn=[s2.rot[2],s2.steps,s2.sel]}
+      {const s2=L.mk(2);drag(s2,54,30,4);o.dragIn=[s2.rot[2],s2.steps,s2.sel]}
       {const s2=L.mk(2);drag(s2,20,90,6);o.dragCentre=[s2.steps]}
       const s3=L.mk(2),sol=T.ringFewest().sol;toRing(s3,sol);o.solSteps=s3.steps;o.okNow=s3.RP.ok;L.run(s3,.5);o.mid=s3.ph;L.run(s3,.5);o.after=s3.ph;o.fw=s3.fwDone;
       {const s4=L.mk(2);toRing(s4,sol);L.key(s4,'uTap');o.off=s4.RP.ok;L.run(s4,3);o.offPh=s4.ph} /* one step off: never solved */
       """)
     ok = (not r["err"] and r["start"] == [6, 4, 1] and r["gi0"] == 0 and r["up"] == [7, 1] and r["down"] == [6, 2] and r["a"] == [7, 3] and r["sel"] == 1 and r["selMax"] == 2 and r["selL"] == 1 and r["wrap"] == 0
-          and r["dragCw"] == [8, 2, 0] and r["dragCcw"] == [2, 2, 1] and r["dragIn"][0] == 2 and r["dragIn"][2] == 2 and r["dragCentre"] == [0]
+          and r["dragCw"] == [8, 2, 0] and r["dragCcw"] == [1, 3, 1] and r["dragIn"] == [2, 1, 2] and r["dragCentre"] == [0]
           and r["solSteps"] == 18 and r["okNow"] and r["mid"] == "play" and r["after"] in ("solved", "out") and r["fw"] == 18 and not r["off"] and r["offPh"] == "play")
     kit.add(G, "lights_ring", ok, f"up/down/A turn the selected ring ({r.get('up')},{r.get('down')},{r.get('a')}); left/right select ({r.get('sel')},{r.get('selMax')},{r.get('selL')}); wrap {r.get('wrap')}; drags cw {r.get('dragCw')} ccw {r.get('dragCcw')} inner {r.get('dragIn')} centre {r.get('dragCentre')}; searched solution in {r.get('solSteps')} steps, held .5 s -> {r.get('mid')}, 1 s -> {r.get('after')}; one step off stays {r.get('offPh')} {r['err']}")
 
@@ -134,8 +135,8 @@ async def run(kit, b, pg, G):
           L.run(s,1.2)}
         stageT[st]=+(s.t-t0).toFixed(1)}
       {const s=L.mk(2),sol=T.ringFewest().sol;const t0=s.t;L.run(s,6);let g=0;
-        for(let i=0;i<3;i++){while(s.sel<i&&g++<9)L.key(s,'rTap');L.run(s,2.5);for(let k=0;k<16;k++){L.key(s,'uTap');L.run(s,.4)}toRing(s,sol);L.run(s,.35*0)}
-        let r2=null;for(let k=0;k<200&&r2!=="win";k++)r2=L.run(s,.5);stageT[2]=+(s.t-t0+ (18/0.35)*0 ).toFixed(1);o.won=s.won;o.stepsRing=s.steps}
+        for(let i=0;i<3;i++){while(s.sel<i&&g++<9)L.key(s,'rTap');L.run(s,2.5);for(let k=0;k<16;k++){L.key(s,'uTap');L.run(s,.5)}toOne(s,sol,i,.5);L.run(s,1)}
+        let r2=null;for(let k=0;k<200&&r2!=="win";k++)r2=L.run(s,.5);stageT[2]=+(s.t-t0).toFixed(1);o.won=s.won;o.stepsRing=s.steps}
       o.t=stageT;
       """)
     t = r.get("t") or [0, 0, 0]
@@ -150,6 +151,15 @@ async def run(kit, b, pg, G):
       o.bad=bad;o.gy=T.GY0;o.top=T.cy(0)-T.CW/2;
       """)
     kit.add(G, "lights_clear", not r["err"] and not r["bad"] and r["gy"] >= 246, f"objects out of the banner band (y 215 to 245), the top strip and the lower corners: {r.get('bad')} (grid top {r.get('gy')}); Aquinas feet y 212 (Stage I, II) and 596 (Stage III, above the pad) {r['err']}")
+
+    # 14. lights_no_stray_line: the hold ring starts at its own first point (no line from the corner of the world)
+    r = await ev(pg, """
+      const bd=(g)=>{const b=g.getLocalBounds();return [b.minX,b.minY,b.maxX,b.maxY].map(v=>+v.toFixed(1))};
+      o.nave=[];for(const pi of [0,2]){const s=load(pi),f=T.fewest(s.Q);setBits(s,f.sol);L.run(s,.4);L.g.view(s,0);o.nave.push([pi,+s.hold.toFixed(2),bd(s.V.o.src)])}
+      {const s=L.mk(2),sol=T.ringFewest().sol;toRing(s,sol);L.run(s,.4);L.g.view(s,0);o.rose=[+s.hold.toFixed(2),bd(s.V.o.sel)]}
+      """)
+    ok = not r["err"] and all(h > 0 and b[1] >= 240 and b[0] >= 0 and (b[2] - b[0]) < 400 for _, h, b in r["nave"]) and r["rose"][0] > 0 and r["rose"][1][0] >= 20 and r["rose"][1][1] >= 100 and r["rose"][1][2] <= 340
+    kit.add(G, "lights_no_stray_line", ok, f"graphics that hold the hold ring stay near their circles (nave src bounds {r.get('nave')}; window sel bounds {r.get('rose')}; nave top must be at or below y 240, window within the ring) {r['err']}")
 
     # 13. draw every path once: view after a wrong move, a clash, a one-beam block, a screen halt, a blocked ring beam, the outros and the bloom
     r = await ev(pg, """

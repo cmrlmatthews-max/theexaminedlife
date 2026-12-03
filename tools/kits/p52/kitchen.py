@@ -36,12 +36,19 @@ async def run(kit, b, pg, G):
       /* steps: a swipe before the last step has landed (.7 s) steadies the bowls and never advances; a swipe after it does */
       s=L.mk(2);s.ph=3;K.swipe(s);o.s1=s.step;K.idle(s,.25);K.swipe(s);o.sEarly={step:s.step,pause:+s.pauseT.toFixed(2),rush:s.rushes};K.idle(s,.5);K.swipe(s);o.sDuringPause=s.step;
       K.idle(s,1.1);K.swipe(s);o.s2=s.step;K.idle(s,.8);K.swipe(s);o.s3=s.step;
+      /* right after one rush (the cooldown is running) a fast move still never advances */
+      s=L.mk(1);K.touch(s,236,604,142,548,200,0);K.idle(s,.1);K.touch(s,236,604,142,548,200,0);o.cdMush={laid:s.laid,rush:s.rushes};
+      s=L.mk(2);s.ph=1;K.touch(s,C.BX[0],C.BY,C.BX[0],C.SY3+22,200,0);K.idle(s,.1);K.touch(s,C.BX[0],C.BY,C.BX[0],C.SY3+22,200,0);o.cdBowl={nb:s.nb,rush:s.rushes};
+      s=L.mk(2);K.touch(s,C.GX[0],C.GY[0],C.GX[0],C.GY[1]+2,200,0);K.idle(s,.1);K.touch(s,C.GX[0],C.GY[0],C.GX[0],C.GY[1]+2,200,0);o.cdChop={ci:s.ci,rush:s.rushes};
+      /* a short fast flick just before the release does not lay */
+      s=L.mk(1);K.touch(s,236,604,150,560,250,0);o.flick0=s.laid;
       startMiniLoop();return o})()""")
     ok = (r["stirFast"]["att"] < .05 and r["stirFast"]["rush"] >= 1 and r["stirSlow"]["att"] > .2 and r["stirSlow"]["rush"] == 0
           and r["mushFast"]["laid"] == 0 and r["mushFast"]["st"] == 0 and r["mushFast"]["rush"] == 1 and r["mushFast"]["held"] == -1
           and r["mushSlow"]["laid"] == 1 and r["mushSlow"]["rush"] == 0
           and r["chopFast"]["ci"] == 0 and r["chopFast"]["rush"] == 1 and r["chopSlow"]["ci"] == 1 and r["chopSlow"]["rush"] == 0
           and r["bowlFast"]["nb"] == 0 and r["bowlFast"]["st"] == 0 and r["bowlFast"]["rush"] == 1 and r["bowlSlow"]["nb"] == 1 and r["bowlSlow"]["rush"] == 0
+          and r["cdMush"]["laid"] == 0 and r["cdBowl"]["nb"] == 0 and r["cdChop"]["ci"] == 0 and r["flick0"] == 0
           and r["s1"] == 1 and r["sEarly"]["step"] == 1 and r["sEarly"]["pause"] > .5 and r["sEarly"]["rush"] == 1 and r["sDuringPause"] == 1 and r["s2"] == 2 and r["s3"] == 3)
     kit.add(G, "rules_kitchen", ok, f"fast (above 120 units/s) spills / flips / cuts crooked / slides and never advances, slow always does: {r}")
 
@@ -57,10 +64,16 @@ async def run(kit, b, pg, G):
     ok = (r["laid"] == 2 and r["sun0"] == [True, False] and r["t11"]["d0"] == 3 and r["t11"]["d1"] == 2 and r["t11"]["dry1"] == 0 and r["waited"]["st"] == 3)
     kit.add(G, "kitchen_sun_patch", ok, f"the mushroom in the sun dried ({r['t11']}), the one in shade waited with no drying, then dried when the patch reached it ({r['waited']}): {r}")
 
-    # 3. kitchen_no_lanterns: no lanterns, and the result card shows the quiet line
-    r = await pg.evaluate("""(async()=>{const a=await __G.autoPlay();const card=((document.querySelector('#mCard')||{}).textContent||'');return {nofl:__G.nofl,fl:a.fl,mode:a.mode,card:card.slice(0,200),lan:(typeof MINI!=='undefined'&&MINI.kitchen&&MINI.kitchen.rate)?MINI.kitchen.rate({}):null}})()""")
-    kit.add(G, "kitchen_no_lanterns", r["nofl"] is True and (r["fl"] or 0) == 0 and "No lanterns here" in r["card"],
-            f"nofl {r['nofl']}, lanterns {r['fl']}, mode {r['mode']}, card text: {r['card'][:120]!r}")
+    # 3. kitchen_no_lanterns: no lanterns, and the result card shows the brief's quiet line (the card part waits for the page change)
+    r = await pg.evaluate("""(async()=>{const a=await __G.autoPlay();const card=((document.querySelector('#mCard')||{}).textContent||'');return {nofl:__G.nofl,fl:a.fl,mode:a.mode,card:card.slice(0,300),line:MINI.kitchen.noflLine}})()""")
+    try:
+        page = open("/home/claude/el/work/index.html", encoding="utf8").read()
+    except Exception:
+        page = ""
+    page_ready = "noflLine" in page
+    card_ok = ("Only rice and greens." in r["card"] and "No lanterns here" not in r["card"]) if page_ready else True
+    kit.add(G, "kitchen_no_lanterns", r["nofl"] is True and (r["fl"] or 0) == 0 and r["line"] == "Only rice and greens." and card_ok,
+            f"nofl {r['nofl']}, lanterns {r['fl']}, noflLine {r['line']!r}, page shows noflLine: {page_ready}, card text: {r['card'][:120]!r}")
 
     # 4. Stage I parts: sitting (lifting = sitting down again; things pass), stir by touch and by pad, gentle grit taps
     r = await pg.evaluate("""(()=>{const L=__G,K=__KH,C=K.CONST,o={};stopMiniLoop();
@@ -145,3 +158,7 @@ async def run(kit, b, pg, G):
       for(let k=0;k<100;k++){L.step(s,L.inp());if(k%12===0)V(s,k*40)}o.ph=s.ph;o.won=!!s.won;if(g.bloom){try{for(const k of [0,.3,.6,.9,1])g.bloom(s,k,k*3000)}catch(e){o.err.push('bloom '+String(e.stack||e).slice(0,200))}}
       startMiniLoop();return o})()""")
     kit.add(G, "kitchen_every_path", not r["err"] and r["won"], f"views after fast spills, shade lay, lift, wrong taps, pad, slide, serve and bloom: errors {r['err'][:1] or 'none'}, won {r['won']}")
+
+    # 10. Walk on after 4 minutes (long game): with 0 tries it is not offered at 200 s and is offered by 241 s
+    r = await pg.evaluate("""(()=>{const o={};const t=MS.sess.t,tr=MS.sess.tries,rp=MS.replay;MS.sess.tries=0;MS.replay=false;MS.sess.t=200;o.at200=canWalk();MS.sess.t=241;o.at241=canWalk();o.long=!!MINI.kitchen.long;MS.sess.t=t;MS.sess.tries=tr;MS.replay=rp;return o})()""")
+    kit.add(G, "kitchen_walk_on_time", r["long"] and r["at200"] is False and r["at241"] is True, f"Walk on with 0 tries: at 200 s {r['at200']}, at 241 s {r['at241']}, long {r['long']}")

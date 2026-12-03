@@ -14,7 +14,7 @@ CH.rules_lute=L=>{const o={};
   // a fast flick overshoots; a slow drag of the same length does not; plucking never moves the peg
   const run=(sec)=>{const s=L.mk(0);s.p[1]=s.n[1]-8;L.drag(s,180,420,180,280,sec);L.run(s,3);return +E(s,1).toFixed(1)};
   o.flick=run(.1);o.slow=run(1.5);o.mid=run(.5);
-  {const s=L.mk(1);const p0=s.p.slice();for(let i=0;i<30;i++){L.tap(s,170,[446,490,534][i%3])}for(let i=0;i<10;i++)L.key(s,'aTap');o.pluckMove=s.p.some((v,i)=>Math.abs(v-p0[i])>1e-9)}
+  {const s=L.mk(1);const p0=s.p.slice();for(let i=0;i<30;i++){L.tap(s,170,[506,522,539][i%3])}for(let i=0;i<10;i++)L.key(s,'aTap');o.pluckMove=s.p.some((v,i)=>Math.abs(v-p0[i])>1e-9)}
   {const s=L.mk(0);s.p[1]=s.n[1]+30;const e0=E(s,1);L.drag(s,180,300,180,420,.8);L.run(s,2);const dn=E(s,1);L.drag(s,180,420,180,300,.8);L.run(s,2);const up=E(s,1);o.dir=[+e0.toFixed(1),+dn.toFixed(1),+up.toFixed(1)]}
   const ok=o.setNear[0]===0&&o.setNear[1]===1&&!o.far&&o.reset[0]===0&&o.reset[1]===0&&o.unset[0].join('')==='111'&&o.unset[1][0]===0&&o.unset[1][1]===1&&o.flick>20&&Math.abs(o.slow)<8&&Math.abs(o.mid)<14&&!o.pluckMove&&o.dir[1]<o.dir[0]&&o.dir[2]>o.dir[1];
   return{ok,note:`set at 3.9 held 1.85 s ${o.setNear[0]} then after 2.15 s ${o.setNear[1]}; at -4.6 for 6 s set=${o.far}; a break resets the timer (${o.reset}); a set string pushed to +9 unsets (${o.unset[1]}); a flick of 140 units in .1 s ends ${o.flick} past the note, the same drag in 1.5 s ends ${o.slow}, in .5 s ${o.mid}; 40 plucks moved the peg: ${o.pluckMove}; drag down lowers, up raises (${o.dir})`}};
@@ -44,22 +44,22 @@ CH.lute_far=L=>{const s=L.mk(0);s.p[1]=s.n[1]+30;s.sel=1;L.run(s,2);const a=s.fa
 CH.lute_lanterns=L=>{const g=L.g,f=(a,b)=>g.rate({farT:a,ov3:b});const r=[f(0,0),f(5.9,20),f(6,0),f(5,21),f(17.9,0),f(18,0),f(40,0)];
   return{ok:JSON.stringify(r)==='[3,3,2,2,2,1,1]',note:`rate for farT/overshoot 0/0, 5.9/20, 6/0, 5/21, 17.9/0, 18/0, 40/0 = ${r} (want 3,3,2,2,2,1,1)`}};
 CH.lute_inputs=L=>{const o={};
-  {const s=L.mk(1);s.sel=0;L.tap(s,48,490);o.peg=s.sel===1;L.tap(s,48,534);const a=s.sel===2;L.tap(s,48,446);o.peg=o.peg&&a&&s.sel===0}
+  {const s=L.mk(1);s.sel=0;L.tap(s,36,518);o.peg=s.sel===1;L.tap(s,24,520);const a=s.sel===2;L.tap(s,50,516);o.peg=o.peg&&a&&s.sel===0}
   {const s=L.mk(1);s.sel=0;L.key(s,'rTap');const a=s.sel;L.key(s,'rTap');const b=s.sel;L.key(s,'rTap');const c=s.sel;L.key(s,'lTap');o.pick=[a,b,c,s.sel]}
   {const s=L.mk(1);s.sel=2;L.key(s,'aTap');o.a=s.pl[2].t<.1&&s.plucks===1}
-  {const s=L.mk(1);s.sel=0;L.tap(s,200,490);o.tapStr=s.pl[1].t<.1&&s.sel===1}
+  {const s=L.mk(1);s.sel=0;L.tap(s,200,524);o.tapStr=s.pl[1].t<.1&&s.sel===1}
   {const s=L.mk(1);const e=E(s,0);s.sel=0;L.drag(s,60,150,60,260,.6);L.run(s,1.5);o.dragAny=Math.abs(E(s,0)-e)>3}
   {const s=L.mk(1);const e=E(s,0);s.sel=0;L.run(s,1,()=>{const i=L.inp();i.dy=-1;return i});o.key=E(s,0)>e+3}
   {const s=L.mk(1);s.sel=0;L.tap(s,200,700);o.thumb=s.plucks===0}
   // drag that starts on a string does not pluck it
-  {const s=L.mk(1);s.sel=0;L.drag(s,200,490,200,380,.5);o.noPluckOnDrag=s.plucks===0}
+  {const s=L.mk(1);s.sel=0;L.drag(s,200,524,200,420,.5);o.noPluckOnDrag=s.plucks===0}
   const ok=o.peg&&o.pick.join()==='1,2,2,1'&&o.a&&o.tapStr&&o.dragAny&&o.key&&o.thumb&&o.noPluckOnDrag;
   return{ok,note:`tap a peg picks it (${o.peg}); right/left keys pick (${o.pick}); A plucks (${o.a}); a tap on a string plucks and picks it (${o.tapStr}); a drag anywhere turns (${o.dragAny}); held up/down turns (${o.key}); a tap in the thumb zone does nothing (${o.thumb}); a drag that begins on a string does not pluck (${o.noPluckOnDrag})`}};
 // the pluck matters: the same seeds, a player who reads the rings against one who never plucks
 CH.lute_pluck_matters=L=>{const rng=sd=>{let x=sd;return()=>{x=x*16807%2147483647;return x/2147483647}};const res={a:[],b:[]};
   for(let seed=1;seed<=6;seed++){for(const mode of ['a','b']){const R=rng(seed*31+(mode==='a'?1:2)),s=L.mk(0);s.seed=seed*977+11;L.g.toStage(s,0);let t0=s.t,done=false;
     for(let k=0;k<30&&!done;k++){
-      if(mode==='a'){L.tap(s,170,490);L.run(s,1.4);const e=s.pl[1].e,ae=Math.abs(e);if(ae>4){const need=Math.min(ae,45),sp=need<9?150:need<20?220:320,vv=.065*sp*(1+sp*sp/202500),dur=Math.max(.12,Math.min(1.4,need/vv));L.drag(s,180,300,180,300+(e>0?1:-1)*sp*dur,dur);L.run(s,.5)}else L.run(s,2.2)}
+      if(mode==='a'){L.tap(s,170,522);L.run(s,1.4);const e=s.pl[1].e,ae=Math.abs(e);if(ae>4){const need=Math.min(ae,45),sp=need<9?150:need<20?220:320,vv=.065*sp*(1+sp*sp/202500),dur=Math.max(.12,Math.min(1.4,need/vv));L.drag(s,180,300,180,300+(e>0?1:-1)*sp*dur,dur);L.run(s,.5)}else L.run(s,2.2)}
       else{const d=R()<.5?1:-1,sp=220,dur=.4;L.drag(s,180,300,180,300+d*sp*dur,dur);L.run(s,.8)}
       if(s.st>0||s.out)done=true;if(s.t-t0>60)break}
     res[mode].push(done?+(s.t-t0).toFixed(1):99)}}
@@ -83,8 +83,8 @@ CH.lute_pace=L=>{const rng=sd=>{let x=sd;return()=>{x=x*16807%2147483647;return 
       else{if(!q.length){const uns=live().filter(i=>!s.set[i]),off=uns.filter(i=>Math.abs(E(s,i))>4);
           if(!off.length)q.push({k:'wait',d:.4});else{uns.forEach((i,j)=>{q.push({k:'pluck',i});if(j<uns.length-1)q.push({k:'wait',d:.35})});q.push({k:'wait',d:1.5});q.push({k:'snap',L:uns})}}
         const a=q.shift();
-        if(a.k==='wait')w=a.d;else if(a.k==='pluck'){inp.taps=[{x:170,y:[446,490,534][a.i]}];inp.ups=[{x:170,y:[446,490,534][a.i],t:50}]}
-        else if(a.k==='peg'){inp.taps=[{x:48,y:[446,490,534][a.i]}];inp.ups=[{x:48,y:[446,490,534][a.i],t:50}]}
+        if(a.k==='wait')w=a.d;else if(a.k==='pluck'){inp.taps=[{x:170,y:[506,522,539][a.i]}];inp.ups=[{x:170,y:[506,522,539][a.i],t:50}]}
+        else if(a.k==='peg'){inp.taps=[{x:[50,36,24][a.i],y:[516,518,520][a.i]}];inp.ups=[{x:[50,36,24][a.i],y:[516,518,520][a.i],t:50}]}
         else if(a.k==='drag')drag={dy:a.dy,steps:Math.max(1,Math.round(a.d/.05)),n:0};
         else if(a.k==='snap'){let cs=s.sel;a.L.slice().sort((x,y)=>Math.abs(E(s,y))-Math.abs(E(s,x))).forEach(i=>{if(Math.abs(E(s,i))>4){if(i!==cs){q.push({k:'peg',i});q.push({k:'wait',d:.3});cs=i}plan(i)}})}}
       r=L.step(s,inp);if(r==='win'||s.st>st&&st<2||s.out&&st<2&&s.out.t>2.4){done=true}}
@@ -108,14 +108,14 @@ CH.lute_mash_long=L=>{const rng=sd=>{let x=sd;return()=>{x=x*16807%2147483647;re
 // every path once, drawn: dormant string, each ring class, flick, unset, the three outros, all four seasons, the bloom (1, 2 and 3 lanterns), with and without Reduce Motion
 CH.lute_paths=L=>{const g=L.g,o={err:[],n:0};const V=(s,tag,t)=>{o.n++;try{g.view(s,t||0)}catch(e){o.err.push(tag+': '+String(e&&e.message||e).slice(0,100))}};
   for(const rm of [false,true]){const tg=rm?'rm ':'';
-    {const s=L.mk(0);s.rm=rm;V(s,tg+'init');L.tap(s,170,446);V(s,tg+'dormant');L.tap(s,48,446);V(s,tg+'dormant peg');
-      s.p[1]=s.n[1]+22;L.tap(s,170,490);for(let k=0;k<8;k++){L.run(s,.35);V(s,tg+'tight rings '+k,k*350)}
-      s.p[1]=s.n[1]-22;L.tap(s,170,490);for(let k=0;k<10;k++){L.run(s,.4);V(s,tg+'loose rings '+k)}
-      s.p[1]=s.n[1]+1;L.tap(s,170,490);for(let k=0;k<8;k++){L.run(s,.4);V(s,tg+'clear ring '+k)}
+    {const s=L.mk(0);s.rm=rm;V(s,tg+'init');L.tap(s,170,506);V(s,tg+'dormant');L.tap(s,50,516);V(s,tg+'dormant peg');
+      s.p[1]=s.n[1]+22;L.tap(s,170,522);for(let k=0;k<8;k++){L.run(s,.35);V(s,tg+'tight rings '+k,k*350)}
+      s.p[1]=s.n[1]-22;L.tap(s,170,522);for(let k=0;k<10;k++){L.run(s,.4);V(s,tg+'loose rings '+k)}
+      s.p[1]=s.n[1]+1;L.tap(s,170,522);for(let k=0;k<8;k++){L.run(s,.4);V(s,tg+'clear ring '+k)}
       s.p[1]=s.n[1]+30;L.drag(s,180,420,180,280,.1);for(let k=0;k<6;k++){L.run(s,.3);V(s,tg+'flick '+k)}
       s.p[1]=s.n[1]+2;L.run(s,1);V(s,tg+'set arc');L.run(s,1.2);V(s,tg+'set');for(let k=0;k<10;k++){L.run(s,.3);V(s,tg+'leaf '+k)}
       s.p[1]=s.n[1]+9;V(s,tg+'pushed out')}
-    {const s=L.mk(1);s.rm=rm;V(s,tg+'II init');L.key(s,'rTap');L.key(s,'rTap');L.run(s,.8,()=>{const i=L.inp();i.dy=-1;return i});V(s,tg+'II turning');L.tap(s,48,446);V(s,tg+'II peg');
+    {const s=L.mk(1);s.rm=rm;V(s,tg+'II init');L.key(s,'rTap');L.key(s,'rTap');L.run(s,.8,()=>{const i=L.inp();i.dy=-1;return i});V(s,tg+'II turning');L.tap(s,50,516);V(s,tg+'II peg');
       for(let i=0;i<3;i++)s.p[i]=s.n[i]+1;for(let k=0;k<26;k++){L.run(s,.15);V(s,tg+'bowl '+k)}L.run(s,1.2);V(s,tg+'bowl end')}
     {const s=L.mk(2);s.rm=rm;V(s,tg+'III init');L.run(s,2.3);V(s,tg+'III set');
       for(let k=0;k<600&&!s.out;k++){L.run(s,.25);if(k%4===0)V(s,tg+'III '+k,k*250);

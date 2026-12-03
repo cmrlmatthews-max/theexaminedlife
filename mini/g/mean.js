@@ -9,12 +9,12 @@
 (function(){const P=window.PAINT,W=360,H=780;
 const ART={walk:"722a3398001272ffef27395bfcc9f0e9.webp",back:"7ffbcf2d622ddb96b41d413b06315d3c.webp",cr:"53530a087032d246a572315398084d19.webp",pr:"cd81de9b2eda599dd9432919778b927b.webp",ar:"9c6b4a8e8c91cb2ad39cc8fc788a274e.webp",plate:"ad6e9d5504f171617d65a7a848293408.webp"}; /* shared walk sheet; back painting (far + play in one, no near layer); creatures, props, Aristotle sheets; plate */
 /* ---- constants (design units 360 x 780) ---- */
-const COVER=[468,832,-54,-26]; /* tight cover: node width, height, x, y of each layer (FRAMES-l1.md) */
-const BEAM_Y=484,BEAM_X0=20,BEAM_X1=344,BEAM_T=14; /* beam top surface y, its x range, its thickness */
+const COVER=[468,832,-54,-52]; /* tight cover: node width, height, x, y of each layer (FRAMES-l1.md) */
+const BEAM_Y=458,BEAM_X0=20,BEAM_X1=344,BEAM_T=14; /* beam top surface y, its x range, its thickness */
 const W_X0=84,W_X1=294; /* the Wanderer's start and end x (feet on BEAM_Y) */
-const ARI=[30,484],ITEM=[328,484],ICON=[330,408],LIFT=2; /* Aristotle's feet (on the beam's left end), the item spot (on the beam's right end), the situation icon centre, how far the item sinks into the plank */
-const ROCK=[[84,650],[290,650]]; /* feet of the left and right creature (left rock faces right, right rock faces left) */
-const HORIZON=327,SUN=[370,140]; /* sea horizon y and sun glow (stand-in painting) */
+const ARI=[30,458],ITEM=[328,458],ICON=[330,382],LIFT=2; /* Aristotle's feet (on the beam's left end), the item spot (on the beam's right end), the situation icon centre, how far the item sinks into the plank */
+const ROCK=[[84,624],[290,624]]; /* feet of the left and right creature (left rock faces right, right rock faces left) */
+const HORIZON=301,SUN=[370,114]; /* sea horizon y and sun glow (stand-in painting) */
 const DIAL=[180,152,62]; /* lean dial: centre x, y, radius (upper half circle) */
 const PILL=[60,176,240,36]; /* situation pill: x, y, w, h */
 const SPEED=[4.5,4.4,4.5]; /* forward units per second over the gold, by stage */
@@ -133,7 +133,7 @@ PAINT.game({id:"mean",who:"aristotle",land:"l2",title:"The Golden Mean",
     V.scene=P.scene({land:"l2",layers:P.tex("near")?[{key:"back",depth:.15},{key:"near",depth:1}]:[{key:"back",depth:.15}],fallback:{sky:["#8fd0d4","#f6dcae"]}});
     V.lay={};for(const L of V.scene.layers){const n=L.node;if(n){n.width=COVER[0];n.height=COVER[1];n.x=COVER[2];n.y=COVER[3]}V.lay[L.key]=L}
     V.grade=P.grade&&P.grade("l2");P.vignette&&P.vignette({strength:.3});V.bloom=P.bloom&&P.bloom({strength:.4});
-    V.key=P.light({x:300,y:100,r:240,color:0xFFD9A0,intensity:.26,flicker:.15});
+    V.key=P.light({x:300,y:74,r:240,color:0xFFD9A0,intensity:.26,flicker:.15});
     if(!P.tex("back")){V.fb=P.sprite(P.make("mn-back",360,780,paintBack),{x:W/2,y:H/2,w:W,h:H,parent:P.world,z:1})}
     V.mist=P.particles&&P.particles("dust",{x:0,y:HORIZON-20,w:W,h:200,parent:P.over,rate:5});
     V.beam=new PIXI.Graphics();V.beam.zIndex=8;P.world.addChild(V.beam); /* the glow under his feet, the gold bridge */
@@ -236,8 +236,8 @@ function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const r=R[n];let T=r?P.fra
    2 lanterns add light shafts, 3 add gold motes. In the last second the plate fades in and holds. */
 function bloomView(s,V,k){const O=V.o,fl=s._fl||1,rm=P.rm||!!s.rm;
   if(!V.bl){V.bl={g:new PIXI.Graphics(),lights:[0,1,2].map(()=>P.light({r:50,color:GOLD,intensity:0}))};V.bl.g.blendMode="add";V.bl.g.zIndex=9;P.world.addChild(V.bl.g);
-    if(fl>=2&&P.shafts)V.bl.sh=P.shafts({x:290,y:-200,angle:18,count:5,length:900,width:80,color:GOLD,alpha:0});
-    if(fl>=3&&P.particles)V.bl.mo=P.particles("fireflies",{x:30,y:240,w:300,h:420,parent:P.fx,rate:9});
+    if(fl>=2&&P.shafts)V.bl.sh=P.shafts({x:290,y:-226,angle:18,count:5,length:900,width:80,color:GOLD,alpha:0});
+    if(fl>=3&&P.particles)V.bl.mo=P.particles("fireflies",{x:30,y:214,w:300,h:420,parent:P.fx,rate:9});
     V.hero.c.zIndex=30}
   const B=V.bl,g=B.g;g.clear();const wide=rm?1:eo(cl(k/.4,0,1));
   const hg=V.beam;hg.clear();bridgeDraw(hg,{out:1,x:W_X1},wide,1);
@@ -279,9 +279,9 @@ function paintBack(c,w,h){const lg=(y0,y1,a,b)=>{const g=c.createLinearGradient(
   g=c.createLinearGradient(SUN[0]-30,HORIZON,SUN[0]+20,h);g.addColorStop(0,"rgba(255,230,170,.5)");g.addColorStop(1,"rgba(255,230,170,0)");c.fillStyle=g;c.beginPath();c.moveTo(SUN[0]-20,HORIZON);c.lineTo(SUN[0]+30,HORIZON);c.lineTo(SUN[0]+90,h);c.lineTo(SUN[0]-60,h);c.fill();
   c.strokeStyle="rgba(255,255,255,.12)";c.lineWidth=2;for(let i=0;i<14;i++){const y=HORIZON+16+i*i*2.2;c.beginPath();c.moveTo(20+(i*53)%90,y);c.lineTo(80+(i*53)%90+i*4,y);c.stroke()}
   const pil=(x0,x1)=>{g=c.createLinearGradient(x0,0,x1,0);g.addColorStop(0,"#f4eee2");g.addColorStop(.6,"#d8cfbc");g.addColorStop(1,"#8aa0a4");c.fillStyle=g;c.fillRect(x0,BEAM_Y,x1-x0,230);c.fillStyle="rgba(120,130,130,.25)";for(let x=x0+10;x<x1-4;x+=18)c.fillRect(x,BEAM_Y+8,3,220);c.fillStyle="#fbf6ea";c.fillRect(x0-2,BEAM_Y-3,x1-x0+4,8);
-    c.fillStyle="rgba(255,255,255,.55)";c.fillRect(x0-6,690,x1-x0+12,12)};
+    c.fillStyle="rgba(255,255,255,.55)";c.fillRect(x0-6,664,x1-x0+12,12)};
   pil(-30,22);pil(342,w+30);
-  const rock=(x0,x1)=>{g=c.createLinearGradient(0,646,0,716);g.addColorStop(0,"#9c9a96");g.addColorStop(1,"#4a5058");c.fillStyle=g;c.beginPath();c.moveTo(x0,646);c.lineTo(x1,646);c.lineTo(x1+14,706);c.lineTo(x0-14,706);c.fill();c.fillStyle="rgba(255,255,255,.5)";c.fillRect(x0-18,696,x1-x0+36,10)};
+  const rock=(x0,x1)=>{g=c.createLinearGradient(0,620,0,690);g.addColorStop(0,"#9c9a96");g.addColorStop(1,"#4a5058");c.fillStyle=g;c.beginPath();c.moveTo(x0,620);c.lineTo(x1,620);c.lineTo(x1+14,680);c.lineTo(x0-14,680);c.fill();c.fillStyle="rgba(255,255,255,.5)";c.fillRect(x0-18,670,x1-x0+36,10)};
   rock(0,126);rock(250,360);
   g=c.createLinearGradient(0,BEAM_Y,0,BEAM_Y+BEAM_T);g.addColorStop(0,"#7a5430");g.addColorStop(1,"#3e2814");c.fillStyle=g;c.fillRect(BEAM_X0,BEAM_Y,BEAM_X1-BEAM_X0,BEAM_T);c.fillStyle="rgba(255,226,170,.4)";c.fillRect(BEAM_X0,BEAM_Y,BEAM_X1-BEAM_X0,2)}
 function paintPlate(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#5a7aa0");g.addColorStop(.42,"#f0a860");g.addColorStop(.5,"#d8884a");g.addColorStop(1,"#1c3a48");c.fillStyle=g;c.fillRect(0,0,w,h);

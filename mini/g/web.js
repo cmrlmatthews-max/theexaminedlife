@@ -223,7 +223,7 @@ function viewAll(s,V,bk){const rm=P.rm||!!s.rm,N=nh(s),tt=s.t,o=s.out,gold=o&&o.
       else{const h=e-1,w=WIN[h];thread(g,kx,ky,w[0]+ATT[h][0],w[1]+ATT[h][1],s.td[i],s,NC[k],gl,rm)}}}
   /* knots */
   for(let k=0;k<4;k++){const K=V.kn[k],held=s.kh===k,loose=s.kl[k]>0,wob=rm?0:Math.sin(tt*2+k)*.03;K.c.position.set(s.kx[k],s.ky[k]+(loose?8:0));
-    const sq=held?1.18:1;K.c.scale.set(sq,sq);K.c.rotation=loose?.5:wob;K.halo.alpha=loose?.1:held?.9:.5;K.body.alpha=loose?.75:1;K.ic.alpha=loose?.4:1;
+    const sq=held?1.18:1;K.c.scale.set(sq,sq);K.c.rotation=loose?.5:wob;K.halo.alpha=loose?.1:held?.9:.5;K.body.alpha=loose?.75:1;K.ic.alpha=loose?.4:Math.hypot(s.kx[k]-SRC[k][0],s.ky[k]-SRC[k][1])<24?0:1;
     V.kl[k].set({x:s.kx[k],y:s.ky[k],intensity:loose?.08:held?.7:.38})}
   /* the Weaver: listen, lift, set, or idle */
   const p=bk!=null?2:o&&o.k==="spool"?2:o&&o.k==="gold"?3:s.look>0?1:0;if(V.wv.pp!==p){V.wv.pp=p;V.wv.texture=wvTex(V,p)}

@@ -1,12 +1,25 @@
 # Be Water (water): rule checks of the painted-game kit (tools/PAINT-KIT.md). Fresh states from __G.mk(stage), driven with step/tap/key/hold/run.
-# Cell (c,r) centre = x 26+44c+22, y 258+44r+22. Stage I map: gate stone (0,4), bedrock (1,2) (1,4) (4,4) (4,6)... clay (6,6). Stage II gates (0,2) (6,2), decoy (1,4), field F (6,7).
+# Cell (c,r) centre = x 26+44c+22, y 262+44r+22. Stage I map: gate stone (0,4), bedrock (1,2) (1,4) (4,4) (4,6)... clay (6,6). Stage II gates (0,2) (6,2), decoy (1,4), field F (6,7).
 import re, os
 
 PLAN = "/mnt/user-data/uploads/the-examined-life/MD FILES/examined-life-build-plan-6.md"
-HELP = """const L=__G,CX=c=>26+c*44+22,CY=r=>258+r*44+22,ci=(c,r)=>r*7+c,I=()=>L.inp(),
+HELP = """const L=__G,CX=c=>26+c*44+22,CY=r=>262+r*44+22,ci=(c,r)=>r*7+c,I=()=>L.inp(),
   tapc=(s,c,r)=>L.tap(s,CX(c),CY(r)),sh=(s,n)=>{for(let i=0;i<n;i++)L.step(s,I(),.05)},wetN=s=>s.wet.reduce((a,b)=>a+b,0);"""
 
 async def run(kit, b, pg, G):
+    # 0. review shot only (env WATER_FIT_SHOTS=<dir>): Stage III at the moment the boulder rolls; no check, no effect on the others
+    sd = os.environ.get("WATER_FIT_SHOTS")
+    if sd:
+        try:
+            os.makedirs(sd, exist_ok=True)
+            await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const g=MS.g,s=L.mk(2);MS.s=s;miniPlay(false);miniPips();let tOpen=-1;
+              for(let i=0;i<2600;i++){L.step(s,I(),.05);if(tOpen<0&&s.bo&&s.bo.open)tOpen=s.t;if(tOpen>=0&&s.t>=tOpen+.5)break;if(i%2===0){g.view(s,performance.now());PAINT.frame(.05)}}
+              for(let i=0;i<6;i++){g.view(s,performance.now());PAINT.frame(.05)}PAINT.render()})()""")
+            await pg.wait_for_timeout(200)
+            await pg.screenshot(path=os.path.join(sd, "water_boulder.png"))
+            await pg.evaluate("(()=>{closeMini();return __G.open()})()")
+        except Exception as e:
+            kit.add(G, "water_review_shot", None, f"review shot not taken: {str(e)[:120]}")
     # 1. rules_water: bedrock never changes when tapped; clay wears away after 4 s of water against it; a loose stone lifts and counts
     r = await pg.evaluate("(()=>{" + HELP + """stopMiniLoop();const o={};
       {const s=mk0();function mk0(){return L.mk(0)}
