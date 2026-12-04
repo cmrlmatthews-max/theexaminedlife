@@ -2922,7 +2922,7 @@ return true})()"""
           const same={};rows.forEach(([k,t])=>{const n=VO.norm(t);(same[n]=same[n]||[]).push(k)});
           rows.forEach(([k,t,sp])=>{out.n++;const who=k.split('.')[1];const f=VO.find(t,who);if(f!==k&&!(same[VO.norm(t)].includes(f)&&same[VO.norm(t)].every(x=>x.split('.')[1]!==who||x===k)))out.bad.push(k+' -> '+f)});
           out.total=vals.length;return out}""", rows)
-        ok = not r.get("err") and not r["miss"] and not r["extra"] and not r["badId"] and not r["dupIds"] and not r["bad"] and r["total"] == len(L) == 1015
+        ok = not r.get("err") and not r["miss"] and not r["extra"] and not r["badId"] and not r["dupIds"] and not r["bad"] and r["total"] == len(L) == 842  # Phase 55V step 3: the 173 lines of the cut games left the table (1015 - 173); new clips of Phase 55V raise this number
         self.add("p44", "voice_map_complete", ok, f"{r.get('total')} clip ids in VOICE_MAP for {len(L)} approved keys (missing {r.get('miss',[])[:3]}, extra {r.get('extra',[])[:3]}, bad ids {r.get('badId',[])[:2]}, duplicate ids {r.get('dupIds')}); the text index finds {r.get('n',0)-len(r.get('bad',[]))} of {r.get('n')} lines (wrong: {r.get('bad',[])[:3] or 'none'}) {r.get('err','')}")
         # 2) the game's own text reaches every clip
         same = {}
