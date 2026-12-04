@@ -1677,7 +1677,7 @@ function merge(d){
   }else if(dts.reset===P.ts.reset){ // same journey: combine progress
     const c=d.c||{};for(const k in c){const v=+c[k]||0;if(v>(P.c[k]||0))P.c[k]=v}
     const f=d.f||{};for(const k in f)if(f[k])P.f[k]=1;
-    const gl=d.g||{};for(const k in gl){const v=gl[k];if(v&&(!P.g[k]||(v.fl||0)>(P.g[k].fl||0)))P.g[k]=v} // lanterns: keep the brighter (addendum)
+    const gl=d.g||{};for(const k in gl){const v=gl[k],o=P.g[k],pv=p6Ok(k,v),po=p6Ok(k,o);if(v&&(!o||(pv!==po?pv:(v.fl||0)>(o.fl||0))))P.g[k]=v} // lanterns: keep the brighter (addendum); Phase 55: a painted entry beats a stale one
     if(d.intro)P.intro=true;
     if(dts.w>P.ts.w){P.w=Object.assign({},d.w||{});P.ts.w=dts.w;if(d.lastLevel)P.lastLevel=d.lastLevel}
     else if(dts.w===P.ts.w&&!Object.keys(P.w).length&&d.w)P.w=Object.assign({},d.w);
@@ -1685,12 +1685,19 @@ function merge(d){
   if(dts.a>P.ts.a){P.a=Object.assign({},d.a||{});P.ts.a=dts.a}
   else if(dts.a===P.ts.a){const a=d.a||{};for(const k in a)if(!P.a[k])P.a[k]=a[k]}
   // best mini-game results aren't reset by a new journey (F6): keep the higher best and plays, won if either side has it, and the newer time
-  const mm=d.m||{};for(const k in mm){const a=P.m[k]||{},b=mm[k]||{};P.m[k]={best:Math.max(a.best||0,b.best||0),plays:Math.max(a.plays||0,b.plays||0),won:!!(a.won||b.won),at:Math.max(a.at||0,b.at||0)}}
+  const mm=d.m||{};for(const k in mm){const a=P.m[k]||{},b=mm[k]||{},pa=p6Ok(k,P.m[k]),pb=p6Ok(k,mm[k]);if(k in P6_SINCE&&pa!==pb){if(pb)P.m[k]=b;continue} /* Phase 55: a painted entry beats a stale one */
+    P.m[k]={best:Math.max(a.best||0,b.best||0),plays:Math.max(a.plays||0,b.plays||0),won:!!(a.won||b.won),at:Math.max(a.at||0,b.at||0)};if(pa&&(a.v===6||b.v===6))P.m[k].v=6}
   // reflections aren't reset by a new journey (E1): merge per thinker by whichever entry is newer
   const r=d.r||{};for(const k in r){const dr=r[k];if(dr&&(!P.r[k]||dr.at>P.r[k].at))P.r[k]=dr}
   if(d.done&&dts.reset>=P.ts.reset)P.done=true; // the ending stays reached across devices within the same journey
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+/* Phase 55 (WP5): a painted game kept the id of the old game it replaced, so an old P.g/P.m entry of that id is stale. An entry counts only
+   if it is painted: v:6, or saved (at, ms) at or after the push of the release that made the id live. Cut ids are not in the table: never touched. */
+const P6_SINCE=(()=>{const o={},T={"2026-11-09T21:12:00Z":"leap","2026-12-03T10:31:41Z":"idols sisyphus doors cages rose boss_b1","2026-12-03T20:06:36Z":"gadfly mean garden thieves yours above boss_b2",
+  "2026-12-03T21:26:47Z":"lute water butterfly shared kitchen boss_b3","2026-12-04T13:19:09Z":"lights rule corner web boss_b4"};for(const t in T)for(const id of T[t].split(" "))o[id]=Date.parse(t);return o})();
+const p6Ok=(id,e)=>!!e&&(!(id in P6_SINCE)||e.v===6||(e.at||0)>=P6_SINCE[id]),p6Tag=(id,e)=>{if(id in P6_SINCE)e.v=6;return e},
+  gRec=id=>p6Ok(id,P.g[id])?P.g[id]:null,mRec=id=>p6Ok(id,P.m[id])?P.m[id]:null,mNew=id=>mRec(id)||(P.m[id]=p6Tag(id,{best:0,plays:0,won:false,at:0}));
 function persist(){saveLocal();if(dbRef)dbRef.set({c:P.c,a:P.a,w:P.w,f:P.f,r:P.r,m:P.m,g:P.g,intro:!!P.intro,done:!!P.done,ts:P.ts,lastLevel:P.lastLevel,updated:Date.now()}).catch(()=>{})}
 (async()=>{
   try{
@@ -2693,7 +2700,7 @@ function startTalk(n,opt){opt=opt||{};const won=n.boss&&cleared(n.id)&&!opt.rema
     steps.push({t:"say",who:"",text:CUR.bossTalk.bye,narr:true});steps.push({t:"end"});
   }else if(cleared(id)){
     steps.push({t:"say",who:who,text:TALK[id].back});
-    steps.push({t:"choice",who:who,text:"What would you like?",opts:[{l:"Talk it all through again",a:"replay"},...gamesOf(id).filter(g=>{const i=ARTI[id]?ARTI[id].items.findIndex(x=>x.g===g):-1;return i>=0&&P.f[id+":"+i]}).map(g=>({l:"Play "+MINI[g].title+(P.m[g]&&P.m[g].plays?" again":""),a:"mini",g})),{l:"Remind me of something to practice",a:"prac"},{l:"Show me your card",a:"card"},{l:"Farewell",a:"bye"}]});
+    steps.push({t:"choice",who:who,text:"What would you like?",opts:[{l:"Talk it all through again",a:"replay"},...gamesOf(id).filter(g=>{const i=ARTI[id]?ARTI[id].items.findIndex(x=>x.g===g):-1;return i>=0&&P.f[id+":"+i]}).map(g=>({l:"Play "+MINI[g].title+(mRec(g)&&mRec(g).plays?" again":""),a:"mini",g})),{l:"Remind me of something to practice",a:"prac"},{l:"Show me your card",a:"card"},{l:"Farewell",a:"bye"}]});
   }else{
     TALK[id].intro.forEach(x=>steps.push({t:"say",who:who,text:x}));
     TALK[id].q.forEach(q=>steps.push({t:"ask",who:who,text:q.say,q}));
@@ -2845,7 +2852,7 @@ const LANTERN_WORDS=["Your lantern is lit.","The lantern burns brighter.","The l
 function lanternRow(n,cls){return `<span class="mlan ${cls||""}">${[0,1,2].map(i=>LANTERN_SVG.replace("<svg",`<svg class="${i<n?"on":""}"`)).join("")}<span class="sr">${n} of 3 lanterns</span></span>`}
 /* Phase 38: a thinker's games in load order (full games first, then short games) */
 const gamesOf=who=>Object.keys(MINI).filter(g=>MINI[g].who===who&&!MINI[g].boss&&!MINI[g].hidden);
-function miniTotals(){const ids=Object.keys(MINI).filter(id=>!MINI[id].nofl&&!MINI[id].hidden);return {got:ids.reduce((n,id)=>n+((P.g[id]&&P.g[id].fl)||0),0),of:ids.length*3}}
+function miniTotals(){const ids=Object.keys(MINI).filter(id=>!MINI[id].nofl&&!MINI[id].hidden);return {got:ids.reduce((n,id)=>n+((gRec(id)&&gRec(id).fl)||0),0),of:ids.length*3}}
 const artLabel=a=>isFound(a)?"Look again":(a.g&&MINI[a.g]?"Play":"Examine");
 /* Art helpers: draw on a mini canvas from the land atlases. Each returns false until the image has loaded, so games can draw a simple shape instead. */
 function mTile(c,land,name,x,y){const e=ATLAS_IMG[land],A=ATLAS[land];if(!e||!e.ok||!A)return false;const p=A.tiles[name];if(!p)return false;const T=A.tile||16;c.drawImage(e.img,p[0]*T,p[1]*T,T,T,Math.round(x),Math.round(y),16,16);return true}
@@ -2915,14 +2922,14 @@ function miniClearInput(){for(const k in MK)delete MK[k];for(const k in MT)delet
 const canWalk=()=>!!MS&&!MS.replay&&(MS.sess.tries>=2||MS.sess.t>=(MS.boss||MS.g.short?120:MS.g.long?240:180)); /* Phase 38: short games 2 minutes */ /* Phase 29 (G8): 3 minutes, 4 for the long games; boss rounds keep 2 */
 function miniPlay(fresh){if(fresh){MS.s=newMiniState(MS.g);MS.practice=0;if(MS.paint)paintStartStage()}MS.mode="play";MS.res=null;MS.bk=0;miniClearInput();miniSayClear();
   {const g=MS.g,st=(MS.s&&MS.s.st)||0,nm=(g.stages||[])[st];if(nm){miniBanner(stageLabel(g,st));if(g.lines&&g.lines[st]&&st>0)miniSay(g.lines[st],1500)}} /* Phase 30: the stage you start (or restart) on is named too */
-  if(!MS.boss&&!MS.g.hidden){const m=P.m[MS.id]||(P.m[MS.id]={best:0,plays:0,won:false,at:0});m.plays=(m.plays||0)+1;saveLocal()}miniCard()}
+  if(!MS.boss&&!MS.g.hidden){const m=mNew(MS.id);m.plays=(m.plays||0)+1;saveLocal()}miniCard()}
 function miniTry(){if(MS&&MS.mode==="play")MS.sess.tries++} /* Phase 45B: a game with no "end" (it never stops you) reports a missed attempt here, so Walk on can come after 2 */
 function miniHowHTML(g){return g.goal&&g.ctl?`<p class="mhow"><b>Goal</b>${esc(g.goal)}</p><p class="mhow"><b>Controls</b>${esc(g.ctl)}</p>`:esc(g.how||"")} /* Phase 45B: the instruction card (goal in one sentence, controls in one sentence) */
 function miniHelp(){if(!MS)return;if(MS.mode==="help"){miniResume();return}if(MS.mode!=="play"&&MS.mode!=="pause")return;if(MS.mode==="play")MS.prev="play";MS.mode="help";miniClearInput();miniSayClear();miniCard()}
 function miniEnd(){if(!MS)return;MS.sess.tries++;MS.mode="over";miniSayClear();sfx("end");miniCard()}
-function saveMiniResult(id,fl,won){const g=MINI[id];if(g&&(g.boss||g.hidden))return; /* Plan 6: a hidden test game saves nothing */ /* a boss round is never saved */if(MS&&MS.id===id&&MS.practice>0)return; /* Phase 36: a practice run (from Stage II or III) changes no lanterns and no best; its play was already counted */const now=Date.now(),m=P.m[id]||(P.m[id]={best:0,plays:0,won:false,at:0});
+function saveMiniResult(id,fl,won){const g=MINI[id];if(g&&(g.boss||g.hidden))return; /* Plan 6: a hidden test game saves nothing */ /* a boss round is never saved */if(MS&&MS.id===id&&MS.practice>0)return; /* Phase 36: a practice run (from Stage II or III) changes no lanterns and no best; its play was already counted */const now=Date.now(),m=mNew(id);
   if(won){m.won=true;m.best=Math.max(m.best||0,g&&g.nofl?1:fl)}m.at=now;
-  const cur=P.g[id];if(won){if(!cur||(cur.fl||0)<fl||cur.walk)P.g[id]={fl,at:now}}else if(!cur)P.g[id]={fl:0,at:now,walk:1};
+  const cur=gRec(id);if(won){if(!cur||(cur.fl||0)<fl||cur.walk)P.g[id]=p6Tag(id,{fl,at:now})}else if(!cur)P.g[id]=p6Tag(id,{fl:0,at:now,walk:1});
   persist()}
 function miniAwardArt(){const A=MS&&MS.art;if(!A||MS.replay||isFound(A))return;P.f[A.id+":"+A.i]=1;MS.awarded=true;saveLocal();persist()}
 function miniWin(){if(!MS)return;if(MS.paint)for(let i=0;i<=((MS.s&&MS.s.st)||0);i++)paintAward(i);miniSayClear();const g=MS.g,s=MS.s,fl=g.nofl?0:Math.max(1,Math.min(3,Math.round(g.rate?g.rate(s):1)));sfx("win");
@@ -2998,7 +3005,7 @@ function miniCard(){const el=$("#mCard");if(!MS){el.classList.add("hide");el.cla
   else if(m==="pause")h=box(esc(g.title),"Paused.","narr")+`<div class="mbtns"><button class="reply" data-act="mresume" data-main>Resume</button><button class="reply" data-act="mrestart">Start over</button><button class="reply soft" data-act="sound">Sound: ${SND_ON?"On":"Off"}</button><button class="reply soft" data-act="voice">Voice: ${VOICE_ON?"On":"Off"}</button>${walkBtn}${g.boss?"":`<button class="reply soft" data-act="mleave">${lv}</button>`}</div>`;
   else if(m==="over")h=box(who,esc(g.again||"Once more?"),nc)+`<div class="mbtns"><button class="reply" data-act="mtry" data-main>Try again</button>${walkBtn}${g.boss?"":`<button class="reply soft" data-act="mleave">${lv}</button>`}</div>`;
   else if(m==="walked")h=`<p class="mhead">${MS.art?"✦ Artifact earned: "+esc(MS.art.n):"✦ "+esc(g.title)}</p>`+box(who,esc(walkLine(g,MS.walkSt)),nc)+`<div class="mbtns"><button class="reply" data-act="mcontinue" data-main>Continue</button></div>`;
-  else if(m==="result"){const fl=MS.res.fl,sv=(P.g[MS.id]&&P.g[MS.id].fl)||0,shown=g.nofl?0:(MS.practice>0?fl:Math.max(fl,sv)),pr=MS.practice>0?`<p class="mnexthint">A practice run from Stage ${ROMAN[MS.practice]}. Lanterns are earned from Stage I.</p>`:""; /* Phase 38: a practice run shows its own rating ("This run"), and saves nothing */
+  else if(m==="result"){const fl=MS.res.fl,sv=(gRec(MS.id)&&gRec(MS.id).fl)||0,shown=g.nofl?0:(MS.practice>0?fl:Math.max(fl,sv)),pr=MS.practice>0?`<p class="mnexthint">A practice run from Stage ${ROMAN[MS.practice]}. Lanterns are earned from Stage I.</p>`:""; /* Phase 38: a practice run shows its own rating ("This run"), and saves nothing */
     const head=MS.art&&!MS.replay?`✦ Artifact earned: ${esc(MS.art.n)}`:`✦ ${esc(g.title)}`;
     const lan=g.boss?"":`<div class="mres">`+(g.nofl?`<p class="mwords">${esc(g.noflLine||"No lanterns here. Just the doing.")}</p>${pr}`:`<div class="mlanwrap">${lanternRow(0,"big")}</div><p class="mwords">${MS.practice>0?"This run: "+esc((LANTERN_WORDS[shown-1]||"").replace(/^./,ch=>ch.toLowerCase())):esc(LANTERN_WORDS[shown-1]||"")}</p>${pr||(shown<3&&g.flNext&&g.flNext[shown-1]?`<p class="mnexthint">${esc(g.flNext[shown-1])}</p>`:"")}`)+`</div>`;
     h=`<p class="mhead">${head}</p>`+box(who,esc(g.win),nc)+lan+`<div class="mbtns"><button class="reply" data-act="mcontinue" data-main>Continue</button>${g.boss?"":`<button class="reply soft" data-act="magain">Play again</button>`}</div>`;
@@ -3069,17 +3076,17 @@ function gameIcon(id,won){const it=artOfGame(id);if(!it||typeof mArtIconCanvas!=
     return ICONS[key]={url:c.toDataURL(),w:c.width,h:c.height}}catch(err){return ""}}
 function plateThumb(id,cls){const T=PLATE_THUMBS,i=T.order.indexOf(id);if(i<0)return "";const c=T.cols,r=Math.ceil(T.order.length/c);
   return `<span class="pth ${cls||""}" aria-hidden="true" style="background-image:url(${BLOB(T.id)});background-size:${c*100}% ${r*100}%;background-position:${(i%c)/(c-1)*100}% ${r>1?Math.floor(i/c)/(r-1)*100:0}%"></span>`}
-function galState(id){const m=P.m[id];return m&&m.won?"won":(m&&m.plays>0?"played":"locked")}
-function galBest(id){const g=MINI[id];if(g.nofl)return "Best: the meal was served.";const w=LANTERN_WORDS[Math.max(1,Math.min(3,(P.m[id]&&P.m[id].best)||1))-1];return "Best: "+w.charAt(0).toLowerCase()+w.slice(1)}
+function galState(id){const m=mRec(id);return m&&m.won?"won":(m&&m.plays>0?"played":"locked")}
+function galBest(id){const g=MINI[id];if(g.nofl)return "Best: the meal was served.";const w=LANTERN_WORDS[Math.max(1,Math.min(3,(mRec(id)&&mRec(id).best)||1))-1];return "Best: "+w.charAt(0).toLowerCase()+w.slice(1)}
 function galCover(id,st){const g=MINI[id],L=LEVELS.find(x=>x.id===g.land),lc=L?L.lc:"var(--l1)";
   if(g.short){const u=gameIcon(id,st==="won");return `<span class="gcov gshort" style="--lc:${lc}">${u?`<img class="${st==="won"?"gicon":"gsil"}" src="${u.url}" width="${u.w}" height="${u.h}" alt="">`:`<span class="gq" aria-hidden="true">?</span>`}</span>`}
   const u=silhouette(g.who);
   return `<span class="gcov" style="--lc:${lc}">${u?`<img class="gsil" src="${u.url}" width="${u.w}" height="${u.h}" alt="">`:`<span class="gq" aria-hidden="true">?</span>`}${st==="won"?plateThumb(id,"gpl"):""}</span>`}
-function galCard(id){const g=MINI[id],st=galState(id),r=P.g[id];let ex="";
+function galCard(id){const g=MINI[id],st=galState(id),r=gRec(id);let ex="";
   if(st==="won")ex=(g.nofl?"":`<span class="gl">${lanternRow((r&&r.fl)||0,"sm")}</span>`)+`<span class="gwords">${esc(galBest(id))}</span>`;
   else if(st==="played")ex=`<span class="gwords">Not finished yet.</span>`;
   return `<button class="gcard ${st}" data-g="${id}" ${st==="locked"?`data-act="glocked" aria-disabled="true"`:`data-act="ggame" data-id="${id}"`}>${galCover(id,st)}<span class="gcap">${esc(st==="locked"?speakerName(g.who):g.title)}</span>${ex}</button>`}
-function gameSheetHTML(){const id=gsId,g=MINI[id],st=galState(id),r=P.g[id];
+function gameSheetHTML(){const id=gsId,g=MINI[id],st=galState(id),r=gRec(id);
   let h=`<div class="topbar"><button class="link" data-act="gallery">‹ Mini-games</button></div><div class="gsheet"><div>${galCover(id,st)}</div><div><h2 style="font-size:26px;margin:0">${esc(g.title)}</h2><p class="muted" style="margin:4px 0 0">${esc(speakerName(g.who))}</p>`;
   if(st==="won")h+=(g.nofl?"":`<p style="margin:12px 0 0">${lanternRow((r&&r.fl)||0,"sm")}</p>`)+`<p class="small muted" style="margin:8px 0 0">${esc(galBest(id))}</p>`;
   else h+=`<p class="small muted" style="margin:12px 0 0">Not finished yet.</p>`;
@@ -3133,8 +3140,8 @@ function renderPanel(){
     lands.forEach(L=>{h+=`<h2 style="font-size:23px;margin:22px 2px 2px">Level ${L.num} · ${esc(REGIONS[L.id])}</h2>`;
     L.ph.forEach(id=>{const A=ARTI[id];if(!A)return;const c=foundCount(id);
       h+=`<h3 class="studio-h">${esc(PH[id].n)} <span class="small muted" style="font-family:var(--f-story)">· ${c} of 3${cleared(id)?" · card earned":""}</span></h3>`;
-      A.items.forEach((it,i)=>{const got=P.f[id+":"+i],G=it.g&&MINI[it.g],won=G&&P.g[it.g];h+=got?`<div class="sec"><h4>${esc(it.n)}</h4>${it.text.map(x=>`<p>${esc(x)}</p>`).join("")}${won&&(won.fl||(G.nofl&&!won.walk))?`<p class="wonin">Won in ${esc(G.title)}.</p>`:""}</div>`:`<div class="sec" style="opacity:.55"><h4>Not yet found</h4><p>Look for a glowing object near ${esc(PH[id].n)}.</p></div>`});
-      gamesOf(id).forEach(g=>{const G=MINI[g],r=P.g[g],n=(r&&r.fl)||0;
+      A.items.forEach((it,i)=>{const got=P.f[id+":"+i],G=it.g&&MINI[it.g],won=G&&gRec(it.g);h+=got?`<div class="sec"><h4>${esc(it.n)}</h4>${it.text.map(x=>`<p>${esc(x)}</p>`).join("")}${won&&(won.fl||(G.nofl&&!won.walk))?`<p class="wonin">Won in ${esc(G.title)}.</p>`:""}</div>`:`<div class="sec" style="opacity:.55"><h4>Not yet found</h4><p>Look for a glowing object near ${esc(PH[id].n)}.</p></div>`});
+      gamesOf(id).forEach(g=>{const G=MINI[g],r=gRec(g),n=(r&&r.fl)||0;
         const wn=r&&(r.fl||(G.nofl&&!r.walk)),ic=wn&&G.short?gameIcon(g,true):"";h+=`<div class="sec${wn?" gfr":""}">${wn?(G.short?(ic?`<img class="jic" src="${ic.url}" alt="">`:""):plateThumb(g,"jt")):""}<h4>Mini-game: ${esc(G.title)}</h4>${G.nofl?`<p><i>${esc(G.noflLine||"No lanterns here. Just the doing.")}</i></p>`:`<p>${lanternRow(n,"sm")}${r?"":` <span class="small muted">Not played yet on this journey</span>`}</p>`}</div>`});
       if(TALK[id]&&TALK[id].reflect&&P.r[id]&&P.r[id].t){h+=`<div class="sec"><h4>Your reflection</h4><p><i>${esc(TALK[id].reflect)}</i></p><p>${esc(P.r[id].t)}</p><p class="small muted">${esc(new Date(P.r[id].at).toLocaleDateString())}</p><div class="stack" style="margin-top:8px"><button class="btn sm" data-act="reflectedit" data-id="${id}">Edit</button><button class="btn sm" data-act="reflectclear" data-id="${id}">Clear</button></div></div>`}
     });});

@@ -3954,7 +3954,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(60);P.g={sisyphus:{fl:2,at:1}};P.f['camus:1']=1;openPanel('journal','world');await sleep(30);
+        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(60);P.g={sisyphus:{fl:2,at:1,v:6}};P.f['camus:1']=1;openPanel('journal','world'); /* Phase 55 WP5: a painted entry (v:6); an old one with at:1 is stale */await sleep(30);
           const b=document.querySelector('#panelBody'),t=b.innerText;const sr=[...b.querySelectorAll('.sr')].map(x=>x.textContent);
           return {line:t.includes('Mini-game: Sisyphus\\u2019s Hill'),sr,head:t.includes('Lanterns: 2 of '+(Object.keys(MINI).filter(k=>!MINI[k].nofl).length*3)),won:t.includes('Won in Sisyphus\\u2019s Hill.'),lit:b.querySelectorAll('.mlan svg.on').length}})()""")
         self.add("addendum", "journal_shows_lanterns", r["line"] and "2 of 3 lanterns" in r["sr"] and r["head"] and r["won"] and r["lit"] == 2,
