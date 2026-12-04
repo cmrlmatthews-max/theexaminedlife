@@ -2893,6 +2893,7 @@ function startMini(id,opt){opt=opt||{};const g=MINI[id];if(!g)return;
   loadMiniArt(id);miniPlateReset();$("#mBanner").classList.add("hide");$("#mTitle").textContent=g.title;$("#mini").style.setProperty("--lc",(LEVEL_DEFS[g.land]&&LEVEL_DEFS[g.land].accent)||"var(--l1)");
   $("#mpad").classList.toggle("hide",!g.pad);$("#mab").classList.toggle("hide",!g.ab);$("#mPause").classList.remove("glow");
   if(opt.replay)MS.i=g.setup.length; /* replays skip straight to the controls line */
+  if(opt.from)MS.from=opt.from;if(opt.stage!=null){const n=opt.stage|0;MS.practice=n;if(n>0&&g.toStage){MS.s=newMiniState(g);g.toStage(MS.s,n)}} /* Phase 55: opt.stage (0-2) and opt.from ("gallery", "arcade", "title") are applied here, once MS exists, so they also reach a painted game that paintOpen loads first */
   show("mini");fitMini();miniPips();miniCard();startMiniLoop()}
 function startMiniLoop(){cancelAnimationFrame(mraf);mlast=performance.now();mraf=requestAnimationFrame(miniLoop)}
 function stopMiniLoop(){cancelAnimationFrame(mraf)}
@@ -3094,8 +3095,7 @@ function galleryHTML(back){
       h+=`<h3 class="grow-h">${esc(speakerName(who))}</h3><div class="ggrid" data-who="${who}">${ids.map(galCard).join("")}</div>`})});
   return h}
 /* Starts a replay from the gallery. n = the stage to start on (0 = Stage I). A run from Stage II or III is a practice run: it saves no lantern and no best (see saveMiniResult). */
-function galleryPlay(id,n){const g=MINI[id];if(!g)return;galFrom=panelFrom;startMini(id,{replay:true});if(!MS)return;MS.from="gallery";MS.practice=n||0;
-  if(n>0&&g.toStage){MS.s=newMiniState(g);g.toStage(MS.s,n);miniPips()}}
+function galleryPlay(id,n){const g=MINI[id];if(!g)return;galFrom=panelFrom;startMini(id,{replay:true,stage:n||0,from:"gallery"})}
 function openPanel(v,from){panelView=v;panelFrom=from;show("panel");renderPanel();$("#panel").scrollTop=0}
 function closePanel(){const f=panelFrom;panelView=null;if(f==="world")show("world");else{refreshTitle();show("title")}}
 function renderPanel(){

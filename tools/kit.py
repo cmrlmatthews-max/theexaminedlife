@@ -2836,6 +2836,42 @@ return true})()"""
                      f"top bar bottom {r['hud']} px; {len(r['out'])} painted games, longest stage line each: box tops {sorted(set(x['top'] for x in r['out']))}, lowest bottom {max(x['bottom'] for x in r['out']) if r['out'] else None} of {r['vh']}; under the bar or off screen: {bad or 'none'}")
             await ctx.close()
 
+    async def p55(self, b):
+        """Phase 55: every module in tools/kits/p55/*.py (async def run(kit, b, pg, G)), each on a fresh live page, with the hang guard
+        of the painted groups. A later package adds a check file here without an edit of kit.py. --mini-ids limits the modules by file name."""
+        G = "p55"
+        here = os.path.join(os.path.dirname(os.path.realpath(__file__)), "kits", G)
+        mods = sorted(glob.glob(os.path.join(here, "*.py")))
+        only = [x for x in getattr(self.args, "mini_ids", "").split(",") if x]
+        if only:
+            mods = [m for m in mods if os.path.splitext(os.path.basename(m))[0] in only]
+        if not mods:
+            return self.add(G, "p55_modules", None, f"no module in tools/kits/{G}/")
+        self._live = G
+        try:
+            for f in mods:
+                name = os.path.splitext(os.path.basename(f))[0]
+                self._paint_pages, self._last_check = [], None
+                ctx, pg, errs = await self.page(self.browser)
+                self.paint_guard(ctx, pg)
+                ns = dict(globals())
+                try:
+                    exec(compile(open(f, encoding="utf-8").read(), f, "exec"), ns)
+                    try:
+                        await asyncio.wait_for(ns["run"](self, self.browser, pg, G), self.mini_timeout())
+                    except asyncio.TimeoutError:
+                        raise KitHang(self.mini_timeout())
+                except KitHang as h:
+                    await self.paint_hang(G, name, h.secs)
+                    continue
+                except Exception as e:
+                    self.add(G, f"module_{name}", False, f"tools/kits/{G}/{name}.py raised: {str(e)[:200]}")
+                if errs:
+                    self.add(G, f"{name}_page_errors", False, f"page errors: {errs[:2]}")
+                await ctx.close()
+        finally:
+            self._live = None
+
     async def p40(self, b): await self.land_group(b, "p40")
     async def p41(self, b): await self.land_group(b, "p41")
     async def p42(self, b): await self.land_group(b, "p42")
@@ -4303,7 +4339,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
                 self.add("info", "dump_world", None, f"Level I world saved to {self.args.dump_world}")
             core = [self.check_data, self.check_balance, self.check_map, self.check_play,
                     self.check_reveal_text, self.check_layout_se, self.check_builtin_art]
-            phases = {"p0": self.p0, "p1": self.p1, "p2": self.p2, "p3": self.p3, "p4": self.p4, "p5": self.p5, "p6": self.p6, "p7": self.p7, "p9": self.p9, "p11": self.p11, "p13": self.p13, "p15": self.p15, "p16": self.p16, "p18": self.p18, "p19": self.p19, "p20": self.p20, "p21": self.p21, "p22": self.p22, "p23": self.p23, "p24": self.p24, "p25": self.p25, "p26": self.p26, "p28": self.p28, "addendum": self.addendum, "p29": self.p29, "p30": self.p30, "p31": self.p31, "p32": self.p32, "p33": self.p33, "p34": self.p34, "p35": self.p35, "p36": self.p36, "p38": self.p38, "p39": self.p39, "p40": self.p40, "p41": self.p41, "p42": self.p42, "p43": self.p43, "p44": self.p44, "p45": self.p45, "p47": self.p47, "p49": self.p49, "p49g": self.p49g, "p50": self.p50, "p51": self.p51, "p52": self.p52, "p53": self.p53, "p54": self.p54}
+            phases = {"p0": self.p0, "p1": self.p1, "p2": self.p2, "p3": self.p3, "p4": self.p4, "p5": self.p5, "p6": self.p6, "p7": self.p7, "p9": self.p9, "p11": self.p11, "p13": self.p13, "p15": self.p15, "p16": self.p16, "p18": self.p18, "p19": self.p19, "p20": self.p20, "p21": self.p21, "p22": self.p22, "p23": self.p23, "p24": self.p24, "p25": self.p25, "p26": self.p26, "p28": self.p28, "addendum": self.addendum, "p29": self.p29, "p30": self.p30, "p31": self.p31, "p32": self.p32, "p33": self.p33, "p34": self.p34, "p35": self.p35, "p36": self.p36, "p38": self.p38, "p39": self.p39, "p40": self.p40, "p41": self.p41, "p42": self.p42, "p43": self.p43, "p44": self.p44, "p45": self.p45, "p47": self.p47, "p49": self.p49, "p49g": self.p49g, "p50": self.p50, "p51": self.p51, "p52": self.p52, "p53": self.p53, "p54": self.p54, "p55": self.p55}
             for fn in core:
                 if want and fn.__name__.replace("check_", "") not in want and "core" not in want:
                     continue
