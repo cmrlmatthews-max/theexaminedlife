@@ -913,7 +913,10 @@ class Kit:
                 for n in ("wired", "runs", "winnable"):
                     self.add(group, f"mini_{id}_{n}", False, f"MINI.{id} is not defined")
                 continue
-            self.add(group, f"mini_{id}_wired", not a["lacks"] and a["whoOk"],
+            if not a["lacks"] and not a["owners"] and not id.startswith("boss_"):  # Phase 55 WP3: a cut game (Plan 6 Appendix B) has no artifact spot; its thinker's spots open the painted game
+                self.add(group, f"mini_{id}_wired", None, f"cut: {id} has no artifact spot since Phase 55 WP3 (Plan 6 Appendix B); its thinker's spots open the painted game")
+            else:
+              self.add(group, f"mini_{id}_wired", not a["lacks"] and a["whoOk"],
                      f"missing fields: {a['lacks'] or 'none'}; ARTI items with g='{id}': {a['owners']} (" + ("want none: a boss round earns no artifact; boss id matches, no lanterns)" if id.startswith('boss_') else "want exactly one, belonging to its who)"))
             ok = a.get("runs") and c.get("runs") and not e0 and not e1
             self.add(group, f"mini_{id}_runs", bool(ok),
@@ -1491,7 +1494,7 @@ class Kit:
             out.late={ph:ph2,dive:s.dive,commit:s.commit,cm:s.cm[0]};out.lateOk=ph2==='fly'&&s.dive===0&&s.commit==null&&s.cm[0]===0;
             s=S('goalkeeper');out.again=run('goalkeeper',s,20,()=>{})==='end'&&s.st===0}
           /* ---- having: removed in Phase 45B (Cade, October 8, 2026) ---- */
-          out.havingGone=typeof MINI.having==='undefined'&&ARTI.fromm.items.every(it=>it.g!=='having')&&ARTI.fromm.items.some(it=>it.n==='A Spilled Purse of Coins'&&!it.g);
+          out.havingGone=typeof MINI.having==='undefined'&&ARTI.fromm.items.every(it=>it.g!=='having'); /* Phase 55 WP3: the Purse is ported below (it opens rose now) */
           /* ---- cages ---- */
           if(MINI.cages.engine==='paint')out.cagesRetired=true;else{const g=MINI.cages,T=g._t;let s=S('cages');const m0=s.mask;const pos=MINI_ART.cages.ring;const p=pos[2];run('cages',s,.1,(s,inp,i)=>{if(i<2)inp.taps=[{x:p[0],y:p[1]-15}]});/* 45B: tap once to select, tap again to turn */run('cages',s,.5);
             out.ring=(m0^s.mask)===((1<<1)|(1<<2)|(1<<3));
@@ -1516,7 +1519,13 @@ class Kit:
         self.add("p31", "goal_tells_unreliable", .25 <= r["tellRate"] <= .42, f"over 300 shots the tell matched the kick {r['tellRate']*100:.0f}% of the time (want 25-42%)")
         self.add("p31", "goal_saves_ignored", r["r16"] == 3 and r["r14"] == 2 and r["r13"] == 1, f"16 commitments, 0 saves -> {r['r16']} lanterns (want 3); 14 -> {r['r14']} (want 2); 13 with 16 saves -> {r['r13']} (want 1)")
         self.add("p31", "goal_late_dive_not_commit", r["lateOk"] and r["again"], f"a dive after the kick: {r['late']} (dives, but isn't a commitment)={r['lateOk']}; committing on none of a stage's shots repeats it (the only try over)={r['again']}")
-        self.add("p31", "having_removed", r["havingGone"], f"Phase 45B: no MINI.having, and A Spilled Purse of Coins is a plain Examine read={r['havingGone']}")
+        # Phase 55 WP3: Having or Being stays gone, and the Purse (fromm:0) now opens the painted Rose (its Stage I awards fromm:0)
+        q = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);
+          const a=arts.find(x=>x.id==='fromm'&&x.n==='A Spilled Purse of Coins');delete P.f['fromm:0'];const o={i:a&&a.i,g:a&&a.g,label:a&&artLabel(a)};
+          if(signState)closeSign();interactTarget={t:'art',a};pressA();for(let k=0;k<300&&!(MS&&MS.id==='rose'&&MS.s);k++)await sleep(50);
+          o.open=!!(MS&&MS.id==='rose');o.st=MS&&MS.s?MS.s.st:null;o.sign=!document.querySelector('#signbox').classList.contains('hide');o.found=!!P.f['fromm:0'];if(MS)closeMini();return o})()""")
+        ok = r["havingGone"] and q["i"] == 0 and q["g"] == "rose" and q["label"] == "Play" and q["open"] and q["st"] == 0 and not q["sign"] and not q["found"]
+        self.add("p31", "having_removed", ok, f"Phase 45B: no MINI.having={r['havingGone']}; Phase 55: the Purse spot (fromm:{q['i']}) has g={q['g']!r}, says {q['label']!r}, pressA opens rose={q['open']} at stage {q['st']}, no plain read={not q['sign']}, fromm:0 not given by the touch alone={not q['found']}")
         if r.get("cagesRetired"):  # Plan 6: cages is painted
             for n in ('cages_turn_toggles_linked', 'cages_always_solvable', 'cages_yours_last', 'cages_gate_needs_both', 'cages_more_people_pull_faster'):
                 self.retire("p31", n, "cages")
