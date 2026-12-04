@@ -233,7 +233,9 @@ async def run(kit, b, pg, G):
     vals = [re.search(r"“(.*)”\s*$", p.strip()).group(1) for p in ln.split(" · ") if "“" in p]
     want = {"setup": [vals[0]], "how": vals[1], "goal": vals[7], "ctl": vals[8], "stages": ["The Late Delivery", "The Broken Promise", "Waiting for Each Other"], "lines": [vals[2], vals[3], vals[4]], "win": vals[5], "walk": [vals[6]] * 3}
     bad = [k for k in want if r[k] != want[k]]
-    old = open("/home/claude/theexaminedlife/mini/boss.js", encoding="utf-8").read()
+    import os
+    _ob = "/home/claude/theexaminedlife/mini/boss.js"  # Phase 55: the old boss script moved to mini/_retired/
+    old = open(_ob if os.path.exists(_ob) else "/home/claude/theexaminedlife/mini/_retired/boss.js", encoding="utf-8").read()
     solve = re.findall(r'"([^"]*)"', re.search(r"const SOLVE=\[(.*?)\];", old).group(1))
     src = open("/home/claude/theexaminedlife/mini/g/boss_b4.js", encoding="utf-8").read()
     badsv = [x for x in solve if '"' + x + '"' not in src]
