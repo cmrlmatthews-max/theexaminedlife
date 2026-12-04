@@ -9,7 +9,7 @@
    its thread stretched past a limit dims your window and shrinks every reach; four more needs change; all met and held 5 s: the web glows gold (a notebook).
    Lanterns: 2 = snaps 0 and moves < 26; 3 = snaps 0, moves < 18, unheard 0. Art handoff: tools/kits/p53/web.art.md (back, atl, wv, plate). */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={back:"0e889d6c64bd7d6034c949b028ff7d6a.webp",atl:"8bea06452015ed90c7d313a6e2330719.webp"}; /* back (1280 x 2293 night courtyard), atl (8 lit-window busts + book, spool, notebook, knot, 988 x 120 px, drawn at .5). Later, one entry each: plate:"<md5>.webp", wv:"<md5>.webp" (Weaver poses, WV_CELL) */
+const ART={back:"0e889d6c64bd7d6034c949b028ff7d6a.webp",atl:"8bea06452015ed90c7d313a6e2330719.webp",plate:"09555add9cb6f475c7475a524a92782e.webp",wv:"cff1eee9828b38144ca61b9d2bb214d9.webp"}; /* back (1280 x 2293 night courtyard), atl (8 lit-window busts + book, spool, notebook, knot, 988 x 120 px, drawn at .5). Later, one entry each: plate:"<md5>.webp", wv:"<md5>.webp" (Weaver poses, WV_CELL) */
 const COV0=[468,832,-54,-26]; /* tight cover of the code stand-in back painting: node w,h,x,y in units (FRAMES-l1.md) */
 const COVA=[372,832,-6,-46]; /* the painted back: its homes stand at x/360 of the picture, so it is shown 372 wide (x -6..366) and 20 up; then the top windows land on the order (52,139,226,313 at y 128) */
 const WIN=[[52,128],[139,128],[226,128],[313,128],[42,360],[318,360],[52,600],[312,600],[181,549]]; /* window centres: parent, student, elder, worker, old man, musician, child, family, YOURS */

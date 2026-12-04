@@ -6,15 +6,15 @@
    Stage III: the rose window, three rings of 16 steps. Gold from the top, silver from the left; every ring needs an opening where each beam meets it.
    Lanterns: x = turns + ring steps - the fewest for every puzzle (found by search). 3 lanterns: x <= 2; 2: x <= 8. Every turn counts. */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={back1:"5ba751834dd555fdd7809bd032d818f9.webp",back2:"b229194ad767485b7847d3cd6527c1b6.webp",atl:"f549b28a2a2f72bdb1f9f072eccc8eea.webp",aq:"3317a974bebe0d7eeccfca1fc64c5944.png",plate:"b6410d90090c55b148dbec8fc481b54c.webp"}; /* back1 and back2 (1280 x 2293, one layer each, no near), atl (one atlas, 2x game size, drawn at 0.5), aq (4 poses, 160 x 220 px cells), plate */
+const ART={back1:"5eb5e23f71c4b74b5234abfe793907ee.webp",back2:"b229194ad767485b7847d3cd6527c1b6.webp",atl:"f549b28a2a2f72bdb1f9f072eccc8eea.webp",aq:"3317a974bebe0d7eeccfca1fc64c5944.png",plate:"b6410d90090c55b148dbec8fc481b54c.webp"}; /* back1 and back2 (1280 x 2293, one layer each, no near), atl (one atlas, 2x game size, drawn at 0.5), aq (4 poses, 160 x 220 px cells), plate */
 /* ---- constants (design units 360 x 780; atlas rects R are [x,y,w,h] px in "atl", drawn at half size = game size) ---- */
-const COV1=[468,832,-54,-52],COV2=[468,832,-54,0]; /* tight cover of back 1 and back 2: node width, height, x, y. Back 1 is painted 0.16 low (key line at fy .497, ordered .332): shifted up the full 26 (to the top of the cover); back 2 window sits 0.06 high: shifted down 26 */
+const COV1=[468,832,-54,-52],COV2=[468,832,-54,0]; /* tight cover of back 1 and back 2: node width, height, x, y. Back 1 (v2): key line at fy .371 (ordered .332): shifted up the full 26 (to the top of the cover), so the key line lies at y 257, 7 units under the grid top (the grid starts on the lowest step edge and the nave floor); back 2 window sits 0.06 high: shifted down 26 */
 const CAM=[180,390]; /* fixed camera */
 const GX0=26,GY0=250,CW=44,GC=7,GR=8; /* grid corner (x, y), cell size, columns, rows */
 const ALTC=[3,0],ALT_DY=-8; /* altar cell; lamp sprite foot offset inside the cell */
 const SCRY=GY0+3*CW; /* the stone screen: y of the line between row 2 and row 3 */
 const SCRS=[308,38.5],SCRH=38.5; /* screen sprite game size */
-const THK=[70,250],THK3=[236,640]; /* feet: Stages I, II (at the painted wall base, above the grid); Stage III (in front of the painted altar, clear of the pad ring and the A button) */ /* Aquinas feet: Stages I, II; Stage III */
+const THK=[46,234],THK3=[236,640]; /* feet: Stages I, II (at the painted wall base, above the grid); Stage III (in front of the painted altar, clear of the pad ring and the A button) */ /* Aquinas feet: Stages I, II; Stage III */
 const AQ_CELL=[160,220],AQ_SC=.5; /* pose sheet cell px; draw scale */
 const RWC=[178,260],RRO=[150,106,70],RRI=[108,72,38],RCEN=36; /* rose window centre; ring outer radii; ring inner radii; centre disc radius */
 const NSTEP=16,STEP=Math.PI*2/NSTEP; /* ring steps */

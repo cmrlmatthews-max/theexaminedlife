@@ -6,15 +6,18 @@
    Lanterns: 12 harms. 2 = stopped >= 8 and the lamp at 4 notches or more. 3 = stopped >= 11 and silenced = 0. Pad and keys: left and right move a highlight among people, A taps it. */
 (function(){const P=window.PAINT,W=360,H=780;
 /* ART: folk = the shared townsfolk sheet (6 cells 80 x 130, from cages); walk = the Wanderer. The lead adds back, atl, bk, ml, pp and plate when the paintings arrive (see the art order). */
-const ART={folk:"8d71803d8af648c046a650f2e2d8c565.webp",walk:"722a3398001272ffef27395bfcc9f0e9.webp",back:"c97db49f3e4bef674cfd24237da9af49.webp",atl:"2611febbad234a9ab279e5b991e7f6d9.webp",ml:"80f60d5f3417654075b907d9aaaacbb4.webp",plate:"4443330da48013087c09c1c336ec8239.webp"}; /* back (1280 x 2293), atl (props, 872 x 324 px), ml (Mill, 4 cells of 160 x 240), plate; pp and bk are not made (code figures and code books, scroll and lanterns) */
+const ART={folk:"8d71803d8af648c046a650f2e2d8c565.webp",walk:"722a3398001272ffef27395bfcc9f0e9.webp",back:"c97db49f3e4bef674cfd24237da9af49.webp",atl:"2611febbad234a9ab279e5b991e7f6d9.webp",ml:"80f60d5f3417654075b907d9aaaacbb4.webp",plate:"4443330da48013087c09c1c336ec8239.webp",pp:"f5fe6156e2ef82bb7d5f7dabaa26d293.webp",bk:"9a87169d7612993f146c4c93fb46cfba.webp"}; /* back (1280 x 2293), atl (props, 872 x 324 px), ml (Mill, 4 cells of 160 x 240), plate, pp (12 townsfolk, 1260 x 660 px), bk (books, scroll, lanterns, 415 x 118 px); the code figures, books, scroll and lanterns stay as the fallback */
 const COVER=[468,832,-54,-26]; /* tight cover: back painting node w,h,x,y in units (FRAMES-l1.md) */
 const BACKDY=-26; /* the painting is lower than ordered (canal edge y 466 to 440 instead of 345, plinth foot y 457 at x 300): shifted up by the most the cover allows; the code stand-in back keeps COVER */
 const GROUND1=345,GROUND2=395; /* key lines of the painting: canal edge, shop plinth (used by the code stand-in scenery) */
 /* atlas "atl" (props 1) and "bk" (props 2) rects [x,y,w,h] in px; drawn at scale .5 (game size = rect / 2) */
 const R={lamp:[2,2,50,320],door:[54,2,120,188],crate:[605,2,112,71],stone:[827,2,40,26],purse:[719,2,48,48],whistle:[769,2,56,26],torch:[176,2,17,96],iClock:[277,2,80,80],iCats:[195,2,80,80],iPigeon:[441,2,80,80],iCorn:[359,2,80,80],iPoem:[523,2,80,80]}; /* atlas "atl" (art v2): each rect is the painted sprite at 2x its game size, aspect kept; crate = the flat soapbox (top face 5 units down); iClock is the tower on a tile like the other icons */
-const RB={bookLib:[2,2,100,76],bookPoem:[106,2,100,76],scroll:[210,2,96,64],lampOff:[310,2,40,56],lampOn:[354,2,40,56]};
+const RB={bookLib:[2,2,120,108],bookPoem:[126,2,108,114],scroll:[238,2,81,96],lampOff:[323,2,42,90],lampOn:[369,2,42,90]},BKS=3; /* atlas "bk" (art v2): 3 px per unit, aspect kept: books 40 x 36 and 36 x 38, scroll 27 x 32, lanterns 14 x 30 units */
 const ML={cols:4,sc:.5,clips:{idle:[0,0],gesture:[1,1],nod:[2,2],offer:[3,3]}}; /* Mill sheet "ml": 4 cells 160 x 240 px, drawn at .5 */
-const PPC={cw:140,ch:220,cols:6,cell:{talk:0,point:1,down:2,throw:3,pick:4,shove:5,poet:6,pet:7,sign:8,signw:9,march:10,lead:11}}; /* people sheet "pp": 140 x 220 px cells; figure 65 units tall at scale 1 */
+const PPC={cw:210,ch:330,k:3,cols:6,cell:{talk:0,point:1,down:2,throw:3,pick:4,shove:5,poet:6,pet:7,sign:8,signw:9,march:10,lead:11}}; /* people sheet "pp" (art v2): 12 cells of 210 x 330 px (70 x 110 units at 3 px per unit); every figure faces right, feet at the bottom centre (y 320 of 330, anchor .97), each cut to its own height (a standing man 65 units, the pickpocket 55); the signer woman is mirrored in the sheet */
+const HAND={throw:[-9.7,-70],pick:[21,-30],shove:[23,-35],march:[10.7,-68],lead:[20,-54]}; /* the hand of each doer pose, units from the feet centre at scale 1 (x toward the facing side): the stone, the reach, the arrows, the torch */
+const SPF={corn:"talk",clock:"lead",pigeon:"march",cats:"point"}; /* the speaker's painted figure by topic (a woman keeps "point"); the poet has his own */
+const PM={m:["down","talk","fm"],w:["point","fw","fw"]}; /* crowd idle: painted figures of the sheet, and the shared folk sheet for the rest (fm, fw) */
 const FOLK={cw:80,ch:130,cell:{stand:0,cheer:1,lean:2}}; /* folk cells (a woman = +3) */
 const FMAP={stand:"stand",cheer:"cheer",lean:"lean",talk:"cheer",point:"cheer",down:"stand",throw:"cheer",pick:"lean",shove:"lean",poet:"stand",pet:"stand",sign:"lean",march:"cheer",lead:"lean"}; /* pose -> folk or code pose */
 const SPY=446,CRATE_TOP=5,CRATE_H=35.5,CRATE_B=SPY-CRATE_TOP+CRATE_H; /* speaker feet on the crate top; crate top surface offset in its sprite; crate height; crate base y (475) */
@@ -26,7 +29,7 @@ const ICON={clock:"iClock",cats:"iCats",pigeon:"iPigeon",corn:"iCorn",poet:"iPoe
 const SC=[[["stone","clock"],["purse"],["shove"],["stone","pigeon"],["purse"]],[["stone","poet"],["shove","poet"],["purse","poet"],["stone","poet"]],[["stone","cats"],["purse"],["mob","corn"]]]; /* harms by stage: kind, target speaker */
 const WARN=3,MARCH=4.5,SDOWN=5; /* warning s; the torch march s; a silenced speaker steps down s */
 const GAPS=[9,11.5,10],INTRO=[6,9,7]; /* s between harms; s before the first harm (sets a first play at 50 to 70 s) */
-const GARL=[40,258,404],NSIGN=12; /* garland of signer lamps: x from, x to, y; signers */
+const GARL=[40,258,332],NSIGN=12; /* garland of signer lanterns: x from, x to, y of the hooks (above the heads and the bubbles, below the petition banner: the 14 x 30 lanterns hang to y 365); signers */
 const SIGN=[206,498],QSTEP=13; /* where a signer stands; queue spacing to the left */
 const MOBD=[[290,462],[256,458],[322,462],[244,470],[274,474]]; /* mob destinations at the door: the leader first */
 const THUMB=660,SPK_H=62; /* taps below y 660 are the thumb zone; speaker height */
@@ -94,11 +97,11 @@ function endHarm(s,stopped){const H=s.H,d=s.P[H.doer],t=s.P[H.tgt];
   s.hi++;s.H=null;s.gapT=GAPS[s.st]}
 /* start the next harm: pick a doer (a crowd person, seeded), a target, a pose */
 function startHarm(s){const def=SC[s.st][s.hi],k=def[0];const cand=s.P.filter(p=>p.kind==="c"&&p.mode==="on"&&!p.role&&!p.mv);
-  const d=cand[(rnd(s)*cand.length)|0];let t=def[1]?spkOf(s,def[1]):null;
+  const men=cand.filter(p=>!p.w),pool=men.length?men:cand,d=pool[(rnd(s)*pool.length)|0]; /* the painted doers are men (the sheet has no woman thrower, thief or shover) */let t=def[1]?spkOf(s,def[1]):null;
   if(!t&&k!=="mob"){let b=1e9;for(const p of cand)if(p!==d){const q=Math.hypot(p.x-d.x,(p.y-d.y)*1.6);if(q<b){b=q;t=p}}}
   s.stone=null;s.pur=null;const H=s.H={k,doer:d.id,tgt:t?t.id:-1,spk:-1,t:0,o:0,ph:"warn",tk:1,mob:null};
   d.role=k;d.face=t?(sgn(t.x-d.x)||d.face):d.face;d.po=k==="stone"?"throw":k==="purse"?"pick":k==="shove"?"shove":"lead";
-  if(k==="mob"){const c=spkOf(s,def[1]);H.spk=c.id;const near=cand.filter(p=>p!==d).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y)).slice(0,4);
+  if(k==="mob"){const c=spkOf(s,def[1]);H.spk=c.id;const near=cand.filter(p=>p!==d).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)+(a.w?400:0)-Math.hypot(b.x-d.x,b.y-d.y)-(b.w?400:0)).slice(0,4);
     H.mob=[d.id].concat(near.map(p=>p.id));H.mob.forEach((id,i)=>{const p=s.P[id];p.role=i?"torch":"lead";p.po=i?"march":"lead";p.x0=p.x;p.y0=p.y;p.face=1})}
   snd("warn",0);if(s.padUsed)padNear(s,d)}
 /* pad: the highlight jumps to a bystander two places from the doer, so a few arrow presses still matter */
@@ -113,7 +116,7 @@ function stepHarm(s,dt){if(s.out)return;const H=s.H,N=SC[s.st].length;
     if(H.t<MARCH&&((H.t*2)|0)!==(((H.t-dt)*2)|0))snd("drum")}
   if(H.ph==="warn"){while(H.t>=.5*H.tk&&H.tk<6){snd("warn",H.tk);H.tk++}
     if(H.t>=WARN){H.ph="out";H.o=H.t-WARN;
-      if(H.k==="stone"){const ty=Math.max(t.y,CRATE_B)+8;s.stone={t:0,l:0,f:0,x0:d.x+d.face*8,y0:d.y-hOf(d)*.9,x1:t.x,y1:ty}}
+      if(H.k==="stone"){const ty=Math.max(t.y,CRATE_B)+8;s.stone={t:0,l:0,f:0,x0:d.x+d.face*HAND.throw[0]*d.sc,y0:d.y+HAND.throw[1]*d.sc,x1:t.x,y1:ty}}
       else if(H.k==="purse"){s.pur={x:t.x+t.face*9,y:t.y-hOf(t)*.4,vy:-70,t:0,l:0};snd("purse");t.sq=.2}
       else if(H.k==="shove"){snd("shove");s.fx.push(["dust",t.x,t.y-8])}}
     return}
@@ -224,22 +227,36 @@ PAINT.game({id:"corner",who:"mill",land:"l4",title:"Speakers’ Corner",
 /* ---------- view helpers ---------- */
 /* atlas sprite (game size = rect / 2) or a code-painted stand-in */
 function tex(V,n){if(V.T[n]!==undefined)return V.T[n];const sh=R[n]?"atl":"bk",r=R[n]||RB[n];let T=P.frameTex(sh,r);if(!T)T=fbTex(n);return V.T[n]=T}
-function spr(V,n,o){const r=R[n]||RB[n],sc=o.sc||1;return P.sprite(tex(V,n),{x:o.x,y:o.y,ax:o.ax,ay:o.ay,w:r[2]/2*sc,h:r[3]/2*sc,parent:o.parent,z:o.z,alpha:o.alpha,tint:o.tint})}
+function spr(V,n,o){const r=R[n]||RB[n],sc=o.sc||1;return P.sprite(tex(V,n),{x:o.x,y:o.y,ax:o.ax,ay:o.ay,w:r[2]/(R[n]?2:BKS)*sc,h:r[3]/(R[n]?2:BKS)*sc,parent:o.parent,z:o.z,alpha:o.alpha,tint:o.tint})}
 /* a person's picture for a pose: the people sheet (special poses), else the folk sheet, else a code figure; returns {t,key,w,h} (w,h = game size at scale 1) */
-function look(V,p,po){const w=p.w?1:0;let key,t,cw,ch;
-  if(V.pp&&(po in PPC.cell)){const c=po==="sign"&&w?PPC.cell.signw:PPC.cell[po];key="p"+c;cw=PPC.cw;ch=PPC.ch;t=V.T[key]||(V.T[key]=P.frameTex("pp",[(c%PPC.cols)*cw,((c/PPC.cols)|0)*ch,cw,ch]))}
-  else if(V.fk){const f=FMAP[po]||"stand",c=FOLK.cell[f]+(w?3:0);key="f"+c;cw=FOLK.cw;ch=FOLK.ch;t=V.T[key]||(V.T[key]=P.frameTex("folk",[c*cw,0,cw,ch]))}
+const lkOf=p=>(((p.hx*73856093)^(p.hy*19349663)^((p.tint&0xFFFF)*83492791))>>>0); /* a crowd person's fixed pick among the idle figures (no random draw, so the seeded play is unchanged) */
+const dark=c=>{const f=v=>(v*.68)|0;return f(c>>16&255)<<16|f(c>>8&255)<<8|f(c&255)}; /* the grey folk figures next to the painted ones: darker */
+const soft=c=>{const f=v=>(v+(255-v)*.6)|0;return f(c>>16&255)<<16|f(c>>8&255)<<8|f(c&255)}; /* the painted figures take 40% of the code tint */
+/* which painted figure a person shows: a name of the people sheet, or fm / fmc / fw / fwc (a folk cell) */
+function ppName(V,p,po){const w=p.w?1:0;
+  if(isSpk(p)){if(po==="down")return w?"signw":"down";return p.kind==="p"?"poet":(SPF[p.topic]||(w?"point":"talk"))}
+  if(p.kind==="q")return"pet";
+  if(po==="sign")return w?"signw":"sign";
+  if(po==="throw"||po==="pick"||po==="shove"||po==="march"||po==="lead")return po;
+  const L=PM[w?"w":"m"],k=L[lkOf(p)%L.length],ch=po==="cheer";
+  if(k==="fm"||k==="fw")return V.fk?k+(ch?"c":""):(w?"point":"talk");
+  return ch?(w?"point":"talk"):k}
+/* a person's picture for a pose: the people sheet (all poses of the sheet and the idle crowd), else the folk sheet, else a code figure; returns {t,key,w,h,pp} (w,h = game size at scale 1) */
+function look(V,p,po){const w=p.w?1:0;let key,t,cw,ch,pp=false;
+  const nm=V.pp?ppName(V,p,po):null;
+  if(nm&&nm in PPC.cell){const c=PPC.cell[nm];pp=true;key="p"+c;cw=PPC.cw;ch=PPC.ch;t=V.T[key]||(V.T[key]=P.frameTex("pp",[(c%PPC.cols)*cw,((c/PPC.cols)|0)*ch,cw,ch]))}
+  else if(V.fk){const c=nm?{fm:0,fmc:1,fw:3,fwc:4}[nm]:FOLK.cell[FMAP[po]||"stand"]+(w?3:0);key="f"+c;cw=FOLK.cw;ch=FOLK.ch;t=V.T[key]||(V.T[key]=P.frameTex("folk",[c*cw,0,cw,ch]))}
   else{const f=FMAP[po]||"stand";key="c"+f+w;cw=80;ch=130;t=V.T[key]||(V.T[key]=figTex(f,w))}
-  return V.T["L"+key]||(V.T["L"+key]={t,key,w:cw/2,h:ch/2,tw:t.orig.width,th:t.orig.height})}
+  const u=pp?PPC.k:2;return V.T["L"+key]||(V.T["L"+key]={t,key,w:cw/u,h:ch/u,tw:t.orig.width,th:t.orig.height,pp})}
 function mkFig(V,p){const sp=P.sprite(null,{ax:.5,ay:.97,parent:V.stg,z:0}),sh=P.sprite(shTex(),{x:0,y:0,w:36,h:10,parent:V.stg,z:-1,alpha:.32,tint:0x14102A});return V.pf[p.id]={sp,sh,k:"",L:null}}
 function shTex(){return P.make("co-sh",64,16,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,1,w/2,h/2,w/2);g.addColorStop(0,"rgba(255,255,255,.9)");g.addColorStop(1,"rgba(255,255,255,0)");c.save();c.scale(1,h/w);c.fillStyle=g;c.fillRect(0,0,w,w);c.restore()})}
 function upFig(s,V,p,f,t,rm){const vis=p.al>.02;f.sp.visible=vis;if(!vis){f.sh.visible=false;return}
-  let po=p.pose;if(po==="talk"&&(((s.t/1.7+p.id)|0)&1))po="point";if(V.cheer&&p.kind==="c"&&po==="stand")po="cheer";
+  let po=p.pose;if(po==="talk"&&!V.pp&&(((s.t/1.7+p.id)|0)&1))po="point";if(V.cheer&&p.kind==="c"&&po==="stand")po="cheer";
   const L=look(V,p,po);if(f.k!==L.key){f.k=L.key;f.L=L;f.sp.texture=L.t}
-  const sc=p.sc,sq=p.sq,br=rm?0:Math.sin(t*.0021+p.id*1.7)*.012,sp=f.sp;
+  const sc=p.sc,sq=p.sq,br=rm?0:Math.sin(t*.0021+p.id*1.7)*.012+(isSpk(p)&&p.dn<=.5?Math.max(0,Math.sin(t*.013+p.id*2))*.014:0),sp=f.sp; /* a speaker talks: a small lift in rhythm */
   sp.scale.set(L.w*sc*(1+sq*.2)/L.tw*(p.face<0?-1:1),L.h*sc*(1-sq*.28+br)/L.th);
   const onC=(isSpk(p)||p.kind==="q")&&p.dn<=.5&&!p.mv&&p.y<=SPY+1,bob=p.mvg&&!rm?-Math.abs(Math.sin(t*.012+p.id))*3:0;
-  sp.position.set(p.x+p.ox,p.y+bob);sp.rotation=p.rot+(p.mood==="j"&&!rm?Math.sin(t*.016+p.id)*.06:0);sp.zIndex=onC?CRATE_B+1:p.y+p.id*.001;sp.tint=p.tint;sp.alpha=p.al;
+  sp.position.set(p.x+p.ox,p.y+bob);sp.rotation=p.rot+(p.mood==="j"&&!rm?Math.sin(t*.016+p.id)*.06:0);sp.zIndex=onC?CRATE_B+1:p.y+p.id*.001;sp.tint=L.pp?soft(p.tint):(V.pp?dark(p.tint):p.tint);sp.alpha=p.al;
   f.sh.visible=!onC;f.sh.position.set(p.x+p.ox,p.y+1);f.sh.alpha=.32*p.al;f.sh.scale.set(sc*.6)}
 function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.bst=s.st;const C=V.stg=new PIXI.Container();C.sortableChildren=true;C.zIndex=10;P.world.addChild(C);
   for(const x of V.ext)try{x.destroy()}catch(e){}V.ext=[];V.pf={};const O=V.o={};V.pp=!!P.tex("pp");V.fk=!!P.tex("folk");
@@ -248,10 +265,10 @@ function buildStage(s,V){if(V.old)V.old.destroy({children:true});V.old=V.stg;V.b
   O.lamp=spr(V,"lamp",{x:LAMP[0],y:LAMP[1],ax:.5,ay:1,parent:C,z:LAMP[1]});O.lampL=P.light({x:LAMP[0],y:LAMP[1]-LAMP[2]+14,r:130,color:0xFFC870,intensity:.5,flicker:.4});V.ext.push(O.lampL);
   O.ic={};for(const p of s.P)if(isSpk(p)){const q=spr(V,ICON[p.topic],{x:p.cx,y:SPY-88,parent:V.top,z:3,sc:.8});V.ext.push(q);O.ic[p.id]=q}
   O.stone=spr(V,"stone",{x:0,y:0,parent:V.top,z:5,alpha:0});O.purse=spr(V,"purse",{x:0,y:0,parent:V.top,z:5,alpha:0,sc:.8});O.whi=spr(V,"whistle",{x:0,y:0,parent:V.top,z:6,alpha:0});O.book=spr(V,s.st===0?"bookLib":"bookPoem",{x:0,y:0,parent:V.top,z:6,alpha:0});
-  V.ext.push(O.stone,O.purse,O.whi,O.book);
+  V.ext.push(O.stone,O.purse,O.whi,O.book);O.bkS=RB[s.st===0?"bookLib":"bookPoem"].slice(2).map(v=>v/BKS);
   O.tors=[];for(let i=0;i<5;i++){const q=spr(V,"torch",{x:0,y:0,ax:.5,ay:1,parent:V.top,z:4,alpha:0,sc:.75});V.ext.push(q);O.tors.push(q)}
-  if(s.st===2){O.door=spr(V,"door",{x:DOOR[0],y:DOOR[1],ax:.5,ay:1,parent:C,z:DOOR[1]});O.scr=new PIXI.Graphics();O.scr.zIndex=CRATE_B+2;C.addChild(O.scr);
-    O.gl=[];for(let i=0;i<NSIGN;i++){const q=spr(V,"lampOff",{x:GARL[0]+(GARL[1]-GARL[0])*i/(NSIGN-1),y:GARL[2]+3*Math.sin(Math.PI*i/(NSIGN-1))+2,ax:.5,ay:0,parent:V.top,z:2,sc:.7,alpha:0});V.ext.push(q);O.gl.push(q)}}}
+  if(s.st===2){O.door=spr(V,"door",{x:DOOR[0],y:DOOR[1],ax:.5,ay:1,parent:C,z:DOOR[1]});O.scr=new PIXI.Graphics();O.scr.zIndex=CRATE_B+2;C.addChild(O.scr);V.bk=!!P.tex("bk");O.scS=spr(V,"scroll",{x:PETX-21,y:SPY-1,ax:.5,ay:.9,parent:C,z:CRATE_B+2,alpha:0});O.scB=RB.scroll.slice(2).map(v=>v/BKS*.62); /* a rolled scroll 17 x 20 units on the crate, growing with each signature */
+    O.gl=[];for(let i=0;i<NSIGN;i++){const q=spr(V,"lampOff",{x:GARL[0]+(GARL[1]-GARL[0])*i/(NSIGN-1),y:GARL[2]+3*Math.sin(Math.PI*i/(NSIGN-1))+2,ax:.5,ay:0,parent:V.top,z:2,alpha:0});V.ext.push(q);O.gl.push(q)}}}
 const gx=i=>GARL[0]+(GARL[1]-GARL[0])*i/(NSIGN-1);
 function viewStage(s,V,t,rm){const O=V.o,g=V.rg,gl=V.gl,H=s.H;g.clear();gl.clear();
   for(const p of s.P){let f=V.pf[p.id];if(!f)f=mkFig(V,p);upFig(s,V,p,f,t,rm)}
@@ -274,15 +291,15 @@ function viewStage(s,V,t,rm){const O=V.o,g=V.rg,gl=V.gl,H=s.H;g.clear();gl.clear
       g.ellipse(cx,cy,25+pu,h*.55+5+pu).stroke({width:6,color:LEAD,alpha:.55});g.ellipse(cx,cy,25+pu,h*.55+5+pu).stroke({width:3.2,color:WARNC,alpha:.95});
       g.moveTo(cx,cy-h*.55-21);g.arc(cx,cy-h*.55-12,9,-Math.PI/2,-Math.PI/2+(1-kk)*Math.PI*2).stroke({width:3.5,color:0xFFF0C8,alpha:.95});gl.circle(cx,cy,h*.5).fill({color:WARNC,alpha:.07+.06*kk})}
     const d=s.P[H.doer];
-    if(H.k==="stone"){const st=O.stone;st.alpha=1;st.rotation=0;st.position.set(d.x+d.face*9,d.y-hOf(d)-4+(rm?0:Math.sin(t*.012)*2))}
-    else if(H.k==="purse"){const tp=s.P[H.tgt],pu=O.purse;pu.alpha=.95;pu.position.set(tp.x+tp.face*9,tp.y-hOf(tp)*.4);g.moveTo(d.x+d.face*14,d.y-hOf(d)*.45).lineTo(pu.x-d.face*6,pu.y).stroke({width:2,color:WARNC,alpha:.8})}
-    else if(H.k==="shove"){const x=d.x+d.face*28,y=d.y-hOf(d)*.55;for(const o of [0,9])g.poly([x+d.face*o,y-7,x+d.face*(o+8),y,x+d.face*o,y+7]).fill({color:WARNC,alpha:.9}).stroke({width:1.6,color:LEAD})}}
+    if(H.k==="stone"){const st=O.stone;st.alpha=1;st.rotation=0;st.position.set(d.x+d.ox+d.face*HAND.throw[0]*d.sc,d.y+HAND.throw[1]*d.sc-5+(rm?0:Math.sin(t*.012)*1.5))}
+    else if(H.k==="purse"){const tp=s.P[H.tgt],pu=O.purse;pu.alpha=.95;pu.position.set(tp.x+tp.face*9,tp.y-hOf(tp)*.4);g.moveTo(d.x+d.face*HAND.pick[0]*d.sc,d.y+HAND.pick[1]*d.sc).lineTo(pu.x-d.face*6,pu.y).stroke({width:2,color:WARNC,alpha:.8})}
+    else if(H.k==="shove"){const x=d.x+d.face*(HAND.shove[0]+6)*d.sc,y=d.y+HAND.shove[1]*d.sc;for(const o of [0,9])g.poly([x+d.face*o,y-7,x+d.face*(o+8),y,x+d.face*o,y+7]).fill({color:WARNC,alpha:.9}).stroke({width:1.6,color:LEAD})}}
   else{O.stone.alpha=0;O.purse.alpha=0;
     if(s.stone){const st=s.stone,k=st.t;O.stone.alpha=st.l?Math.max(0,1-st.f/.5):1;O.stone.position.set(lerp(st.x0,st.x1,k),lerp(st.y0,st.y1,k)-4*46*k*(1-k));O.stone.rotation=k*7}
     if(s.pur){const pr=s.pur;O.purse.alpha=Math.max(0,1-Math.max(0,pr.t-.9)/.6);O.purse.position.set(pr.x,pr.y)}}
   /* the torch march: five torches and their flames (the door dims if it plays out) */
   const mob=H&&H.k==="mob"&&H.mob;for(let i=0;i<5;i++){const q=O.tors&&O.tors[i];if(!q)break;
-    if(mob&&i<H.mob.length&&s.P[H.mob[i]].role){const p=s.P[H.mob[i]];q.alpha=1;q.position.set(p.x+8,p.y-hOf(p)*.86);const fl=rm?1:1+Math.sin(t*.02+i*2)*.15;gl.circle(q.x,q.y-34,14*fl).fill({color:0xFFB050,alpha:.4});gl.circle(q.x,q.y-34,6*fl).fill({color:0xFFE8A0,alpha:.8})}else q.alpha=0}
+    if(mob&&i<H.mob.length&&s.P[H.mob[i]].role){const p=s.P[H.mob[i]];const hd=HAND[p.role==="lead"?"lead":"march"];q.alpha=1;q.position.set(p.x+p.face*(hd[0]-(p.role==="lead"?3:0))*p.sc,p.y+(hd[1]+(p.role==="lead"?2:7))*p.sc);const fl=rm?1:1+Math.sin(t*.02+i*2)*.15;gl.circle(q.x,q.y-34,14*fl).fill({color:0xFFB050,alpha:.4});gl.circle(q.x,q.y-34,6*fl).fill({color:0xFFE8A0,alpha:.8})}else q.alpha=0}
   if(O.door){O.door.tint=s.door?0x6A6680:0xFFFFFF;if(!s.door&&s.out)gl.circle(DOOR[0]-22,DOOR[1]-70,14).fill({color:0xFFC870,alpha:.3})}
   /* whistle and the cursor */
   const w=O.whi;if(s.wh){const k=s.wh.t/1.1;w.alpha=Math.max(0,1-Math.max(0,k-.6)/.4);w.position.set(s.wh.x,s.wh.y-(rm?0:14*eo(Math.min(1,k*2))))}else w.alpha=0;
@@ -291,8 +308,11 @@ function viewStage(s,V,t,rm){const O=V.o,g=V.rg,gl=V.gl,H=s.H;g.clear();gl.clear
   for(const p of s.P)if(p.kind==="c"&&p.mood==="j"&&p.al>.5){const x=p.x,y=p.y-hOf(p)-4;for(const o of [-6,6]){g.moveTo(x+o-3,y).quadraticCurveTo(x+o,y-6,x+o+3,y).stroke({width:1.8,color:0xE8D8B8,alpha:.8})}}
   if(s.out&&s.out.k==="art")artOut(s,V,t,rm);
   if(O.gl){const n=s.sig;for(let i=0;i<NSIGN;i++){const on=i<n,q=O.gl[i];q.alpha=s.out&&s.out.k==="pet"?Math.min(1,s.out.t/1.2):0;q.texture=tex(V,on?"lampOn":"lampOff");
-      if(on&&q.alpha>.5){gl.circle(q.x,q.y+12,13).fill({color:GOLD,alpha:.3});gl.circle(q.x,q.y+12,5).fill({color:0xFFF4D6,alpha:.7})}}
-    const sc=O.scr;sc.clear();const q=s.out&&s.out.k==="pet"?s.P[s.out.qid]:null;if(q&&q.mode==="on"&&!q.mv){const L=34+s.sig*5;sc.roundRect(PETX-26,SPY-26,22,L,3).fill({color:0xEFE2BE}).stroke({width:1.5,color:0x6A5030});
+      if(on&&q.alpha>.5){gl.circle(q.x,q.y+19,11).fill({color:GOLD,alpha:.13})}}
+    if(O.gl[0].alpha>.02){g.moveTo(O.gl[0].x,O.gl[0].y+1);for(let i=1;i<NSIGN;i++)g.lineTo(O.gl[i].x,O.gl[i].y+1);g.stroke({width:1.2,color:0x2A1E18,alpha:.55*O.gl[0].alpha})} /* the cord the lanterns hang from */
+    const sc=O.scr;sc.clear();const q=s.out&&s.out.k==="pet"?s.P[s.out.qid]:null,ok=!!(q&&q.mode==="on"&&!q.mv);O.scS.alpha=V.bk&&ok?1:0;
+    if(V.bk&&ok){const m=1+.025*s.sig+(s.sg>0&&!rm?.04*Math.sin(Math.min(1,s.sg/.55)*Math.PI):0);O.scS.width=O.scB[0]*m;O.scS.height=O.scB[1]*m;O.scS.rotation=-.08}
+    if(!V.bk&&ok){const L=34+s.sig*5;sc.roundRect(PETX-26,SPY-26,22,L,3).fill({color:0xEFE2BE}).stroke({width:1.5,color:0x6A5030});
       for(let i=0;i<s.sig;i++)sc.moveTo(PETX-23,SPY-18+i*5).lineTo(PETX-9,SPY-18+i*5).stroke({width:1.4,color:0x3A2A20,alpha:.75})}}
   /* Mill: idle, a nod or a small gesture */
   const ma=s.mAct;V.mill.play(ma?ma.k:"idle");V.hero.play("idle");
@@ -301,7 +321,7 @@ function viewStage(s,V,t,rm){const O=V.o,g=V.rg,gl=V.gl,H=s.H;g.clear();gl.clear
 function artOut(s,V,t,rm){const o=s.out,b=V.o.book,gl=V.gl;let x,y,a=0;
   if(s.st===0){const k=eio(cl((o.t-.5)/1.5,0,1));a=o.t>=.4?1:0;x=lerp(MILL[0]-24,WAND[0]+18,k);y=lerp(MILL[1]-52,WAND[1]-58,k)-(rm?0:44*Math.sin(Math.PI*k))}
   else{const po=s.P.find(p=>p.kind==="p"),k=eio(cl((o.t-2.0)/.6,0,1));a=o.t>=.3?1:0;x=lerp(po.x-12*po.face,WAND[0]+14,k);y=lerp(po.y-40,WAND[1]-52,k)}
-  b.alpha=a;b.position.set(x,y);gl.circle(x,y,18+(rm?0:3*Math.sin(t*.008))).fill({color:GOLD,alpha:.28})}
+  const kk=s.st===0?cl((o.t-.4)/.5,0,1):cl((o.t-.3)/.5,0,1),m=.55+.45*eo(kk);b.alpha=a*Math.min(1,kk*3+.1);b.width=V.o.bkS[0]*m;b.height=V.o.bkS[1]*m;b.rotation=s.st===0?lerp(-.3,.12,eio(cl((o.t-.5)/1.5,0,1))):.1;b.position.set(x,y);gl.circle(x,y,18+(rm?0:3*Math.sin(t*.008))).fill({color:GOLD,alpha:.28})}
 function fxEvent(s,V,e){if(!P.burst)return;const x=e[1],y=e[2];
   if(e[0]==="stop"){P.burst(x,y,{preset:"sparks",n:14,color:GOLD});P.pulse(x,y,{color:GOLD,r:46,dur:.45})}
   else if(e[0]==="sil"){P.burst(x,y,{preset:"dust",n:10,color:0xB8AFC4});P.pulse(x,y,{color:0x8A8794,r:40,dur:.5})}
@@ -325,7 +345,7 @@ function bloomView(s,V,k){const O=V.o,fl=s._fl||1,rm=P.rm||!!s.rm,T=3;
   for(const e of B.ex){e.c.alpha=a;e.p.al=a;e.p.pose=(e.p.x%2)?"talk":"point";upFig(s,V,e.p,e.f,s.t*1000,rm);e.f.sp.zIndex=470;e.f.sh.visible=false;
     const g=V.rg,bx=e.p.x,by=442-70;g.roundRect(bx-15,by-11,30,22,8).fill({color:0xF1E4C4,alpha:.9*a}).stroke({width:1.6,color:LEAD,alpha:.8*a});for(const o of [-6,0,6])g.circle(bx+o,by,1.8).fill({color:0x6A5030,alpha:a})}
   V.cheer=k>.25;V.lb=1+.6*k;V.lbi=1+.7*k;V.bd=1;V.dk+=((.52)-V.dk)*.05;
-  const g=V.rg,gl=V.gl;if(O.gl)for(let i=0;i<NSIGN;i++){const q=O.gl[i];q.alpha=1;q.texture=tex(V,"lampOn");gl.circle(q.x,q.y+12,13+3*k).fill({color:GOLD,alpha:.35});gl.circle(q.x,q.y+12,5).fill({color:0xFFF4D6,alpha:.7})}
+  const g=V.rg,gl=V.gl;if(O.gl)for(let i=0;i<NSIGN;i++){const q=O.gl[i];q.alpha=1;q.texture=tex(V,"lampOn");gl.circle(q.x,q.y+19,11+3*k).fill({color:GOLD,alpha:.15})}
   /* the petition banner: parchment between the lamp and the door, names as ink lines, growing from the left */
   const x0=LAMP[0]+22,x1=DOOR[0]-18,y0=300,len=(x1-x0)*(rm?1:eo(cl(k/.7,0,1))),m=40;
   g.moveTo(x0,y0);for(let i=1;i<=m;i++){const u=i/m*len/(x1-x0);if(u>1)break;g.lineTo(x0+u*(x1-x0),y0+12*Math.sin(Math.PI*u))}

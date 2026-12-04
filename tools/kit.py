@@ -78,6 +78,9 @@ window.__kitPlay = async function(ids, opts){
       for (let k=0;k<5;k++){
         const vn=document.querySelector('#reveal:not(.hide) [data-act="vidnext"]'); if(vn){ vn.click(); await sleep(40); continue; }
         if (opts.stopAtReveal) break;
+        const fin=opts.travel&&document.querySelector('#reveal:not(.hide) [data-act="finale"]'); // Plan 6: after the last boss, the ending and the credits
+        if(fin){ fin.click(); let w=0; while(w++<300 && screen!=='credits'){ if(screen==='story'){ const sn=document.querySelector('#story'); if(sn) sn.click(); } await sleep(50); }
+          travel={to:'credits', ok:screen==='credits'&&!!P.done, screen}; break; }
         const tv=opts.travel&&document.querySelector('#reveal:not(.hide) [data-act="travel"]'); // opts.travel: after a boss victory, take the page's own "Travel to" button
         if(tv){ const to=tv.dataset.l; tv.click(); let w=0; while(w++<300 && !(CUR&&CUR.id===to&&screen==='world')){ if(screen==='story'){ const sn=document.querySelector('#story'); if(sn) sn.click(); } await sleep(50); }
           travel={to, ok:!!(CUR&&CUR.id===to&&screen==='world'), screen}; break; }
@@ -1014,6 +1017,11 @@ class Kit:
 
     async def p24(self, b):
         await self.mini_suite(b, "p24", ["lights", "corner", "web", "rule"])
+        await self.paint_section(b, "p24", ['rule'], self.p24_rule, ['rule_cards', 'rule_lanterns'])  # Plan 6: old rules of rule; retired when painted
+
+
+    async def p24_rule(self, b):
+        """Old rules of rule (run only while none of them is painted)."""
         # Phase 24B: in every scene of If Everyone Did It, each wrong card is tried by you alone first, then collapses the square;
         # the working card lights a star. Lanterns count wrong cards per scene.
         ctx, pg, errs = await self.page(b)
@@ -1039,6 +1047,7 @@ class Kit:
         await ctx.close()
 
     # ---------------- Build plan 3 addendum: lanterns and blooms ----------------
+
     async def p25(self, b):
         await self.mini_suite(b, "p25", ["boss_b1", "boss_b2", "boss_b3", "boss_b4"])
         # each boss's first fight has exactly one mini step, right after its third ask step; a rematch has none
@@ -1829,6 +1838,140 @@ class Kit:
         ids = ["lights", "corner", "web", "rule"]
         await self.mini_suite(b, "p34", ids)
         await self.hd_suite(b, "p34", ids)
+        await self.paint_section(b, "p34", ['lights'], self.p34_lights, ['lights_beams_cross_freely', 'lights_white_needs_both', 'lights_rose_rings_turn'])  # Plan 6: old rules of lights; retired when painted
+        await self.paint_section(b, "p34", ['corner'], self.p34_corner, ['corner_offense_is_not_harm', 'corner_context_matters', 'corner_targets_big', 'corner_stage_repeats'])  # Plan 6: old rules of corner; retired when painted
+        await self.p34c(b)
+
+
+
+    async def p34_corner(self, b):
+        """Old rules of corner (run only while none of them is painted)."""
+        # ---------------- Speakers' Corner ----------------
+        ctx, pg, errs = await self.page(b)
+        r = await pg.evaluate(r"""(async()=>{const out={};const S=id=>{const s={W:192,H:320,rm:false,t:0};MINI[id].init(s);return s};
+const r2=x=>+(+x).toFixed(2);const g=MINI.corner,T=g._t;let ENDS=0;
+const blank=()=>miniBlankInp();
+const st1=(s,inp)=>{s.t+=.05;const r=g.step(s,.05,inp||blank());if(r==="end")ENDS++;return r};
+const run=(s,sec,f)=>{let res=null;for(let i=0;i<Math.round(sec/.05);i++){const inp=blank();if(f)f(s,inp);const r=st1(s,inp);if(r){res=r;break}}return res};
+const tapAt=(s,x,y)=>{const inp=blank();inp.taps=[{x,y}];inp.tap=inp.taps[0];return st1(s,inp)};
+const ent=(s,f)=>T.entries(s).find(f);
+const spk=(s,i)=>ent(s,e=>e.k==="spk"&&e.i===i);
+const doer=s=>ent(s,e=>e.k==="doer");
+const untilH=(s,max,k)=>{for(let i=0;i<max/.05;i++){if(s.h&&(!k||s.h.k===k))return true;st1(s)}return false};
+const stopWarn=(s,inp)=>{if(s.h&&s.h.d.a>=.5){const e=doer(s);if(e){inp.taps=[{x:e.x,y:e.y}];inp.tap=inp.taps[0]}}};
+const fresh=(st)=>{const s=S("corner");g.toStage(s,st);return s};
+/* ---------------- offense is not harm ---------------- */
+{const A={sp:[],rec:{},warn:[],lifeS:[],gaps:[]};
+ for(const st of [0,1,2])for(let i=0;i<5;i++){const s=fresh(st);run(s,.5);const seq=[],stp=[];
+   for(let k=0;k<6;k++){const e=spk(s,i);tapAt(s,e.x,e.y);seq.push(s.lamp);stp.push(s.stopped)}
+   A.sp.push({st,i,seq:seq.join(""),stopped:s.stopped,dimmed:s.dimmed,st2:s.st})}
+ // the lamp relights one notch every 10 s (the clock restarts at each dim)
+ {const s=fresh(0);run(s,.5);let e=spk(s,0);tapAt(s,e.x,e.y);const a=[s.lamp];run(s,9.8);a.push(s.lamp);run(s,.3);a.push(s.lamp);
+  const s2=fresh(0);run(s2,.5);e=spk(s2,0);tapAt(s2,e.x,e.y);run(s2,6);e=spk(s2,1);tapAt(s2,e.x,e.y);const b=[s2.lamp];run(s2,9.8);b.push(s2.lamp);run(s2,.3);b.push(s2.lamp);run(s2,10.1);b.push(s2.lamp);
+  A.relight={a,b}}
+ // a doer is stopped during the warning (a stop, +1); the lamp is untouched
+ {const s=fresh(0);const ok=untilH(s,6);const kind=s.h&&s.h.k;run(s,.4);const e=doer(s),b=[s.stopped,s.lamp,s.dimmed,!!s.h];tapAt(s,e.x,e.y);const af=[s.stopped,s.lamp,s.dimmed,!!s.h];
+  run(s,.3);const e2=ent(s,q=>q.d&&q.d.st==="stop");tapAt(s,e2.x,e2.y);A.warn={ok,kind,b,af,again:[s.stopped,s.lamp,s.dimmed]}}
+ // the whole of Stage I: stop each harm in its warning: kinds, spacing, 2 s warning
+ {const s=fresh(0);const kinds=[],starts=[],lens=[];let cur=null,t0=0;
+  for(let i=0;i<700&&s.st===0;i++){const inp=blank();if(s.h&&s.h!==cur){cur=s.h;kinds.push(s.h.k);starts.push(r2(s.stT));t0=s.stT}stopWarn(s,inp);const hh=s.h;st1(s,inp);if(hh&&!s.h)lens.push(r2(s.stT-t0))}
+  A.s1={kinds,starts,gaps:starts.slice(1).map((x,i)=>r2(x-starts[i])),stopped:s.stopped,st:s.st,lamp:s.lamp,dimmed:s.dimmed}}
+ // ignored harms: s.h lasts 2 s, then the harm happens (no stop); tapping the doer afterwards does nothing
+ {const s=fresh(0);const dur=[];let t0=null;const nothing=[];
+  for(let i=0;i<500&&dur.length<5;i++){const was=!!s.h;if(s.h&&t0===null)t0=s.stT;st1(s);if(was&&!s.h){dur.push(r2(s.stT-t0));t0=null;
+      const d=s.dr.find(x=>x.st==="hit");if(d){const e=ent(s,q=>q.d===d);const b=[s.stopped,s.lamp,s.dimmed];tapAt(s,e.x,e.y);nothing.push([d.k,A2(b,[s.stopped,s.lamp,s.dimmed])])}}}
+  function A2(a,b){return a.join()===b.join()}
+  A.ign={dur,nothing,stopped:s.stopped,t:r2(s.stT)}}
+ // a tap on a crowd member, the constable, or empty ground does nothing at all
+ {const s=fresh(0);run(s,.3);const b=[s.stopped,s.lamp,s.dimmed];const pts=[];const cm=ent(s,e=>e.k==="x"&&e.crowd&&e.i===1);pts.push([cm.x,cm.y]);const cs=ent(s,e=>e.k==="x"&&!e.crowd&&!e.d);pts.push([cs.x,cs.y],[150,70],[180,300],[5,5]);
+  for(const p of pts)tapAt(s,p[0],p[1]);A.idle={same:A2(b,[s.stopped,s.lamp,s.dimmed]),n:pts.length}}
+ // Stage II: silencing the unpopular speaker: no stop, the lamp dims, the pending harm is dropped
+ {const s=fresh(1);untilH(s,6);const h0=!!s.h,k=s.h&&s.h.k;run(s,.4);const e=spk(s,2);tapAt(s,e.x,e.y);A.unpop={h0,k,h:!!s.h,stopped:s.stopped,lamp:s.lamp,dimmed:s.dimmed,cheer:s.cheer>0}}
+ out.off=A}
+/* ---------------- context matters ---------------- */
+{const C={};
+ const toDoor=(s)=>{let ph=[];for(let i=0;i<700&&!(s.h&&s.h.k==="door");i++){if(s.mb&&!ph.includes(s.mb.ph))ph.push(s.mb.ph);st1(s)}return ph};
+ {const s=fresh(2);run(s,1);const e=spk(s,4);const b=[s.stopped,s.lamp];tapAt(s,e.x,e.y);C.square={before:b,after:[s.stopped,s.lamp,s.dimmed],k:e.k};
+  const m=ent(s,q=>q.k==="x"&&q.crowd&&q.i===1);const b2=[s.stopped,s.lamp];tapAt(s,m.x,m.y);C.mobEarly={before:b2,after:[s.stopped,s.lamp]}
+  // the march: he is still a speaker (a tap is silencing)
+  for(let i=0;i<400&&!(s.mb&&s.mb.ph==="march");i++)st1(s);run(s,1);const e3=spk(s,4);const b3=[s.stopped,s.lamp,s.dimmed];tapAt(s,e3.x,e3.y);C.march={k:e3&&e3.k,before:b3,after:[s.stopped,s.lamp,s.dimmed]}}
+ const trial=(who)=>{const s=fresh(2);const ph=toDoor(s);const b=[s.stopped,s.lamp,s.dimmed];const doers=T.entries(s).filter(e=>e.k==="doer").map(e=>e.i);const warnK=s.h&&s.h.k;
+   if(who==="leader"){const e=doer(s);tapAt(s,e.x,e.y)}else if(who==="mob"){const e=ent(s,q=>q.k==="doer"&&q.crowd&&q.i===2);tapAt(s,e.x,e.y)}
+   const a=[s.stopped,s.lamp,s.dimmed,!!s.h,s.doorStopped,s.mb&&s.mb.ph];run(s,5);const f=[s.stopped,s.lamp,s.dimmed,s.doorStopped,!!s.mb,s.st,s.wait>0||s.again>0];return {ph,warnK,doers,b,a,f}};
+ C.leader=trial("leader");C.mob=trial("mob");C.alone=trial("none");
+ // after the warning ran out, he is a speaker again (silencing)
+ {const s=fresh(2);toDoor(s);run(s,2.1);const e=spk(s,4);const b=[s.stopped,s.lamp];tapAt(s,e.x,e.y);C.after={k:e&&e.k,before:b,after:[s.stopped,s.lamp],ph:s.mb&&s.mb.ph}}
+ out.ctx=C}
+/* ---------------- targets are big ---------------- */
+{const B={min:[1e9,1e9],n:0,tappable:0,byStage:[0,0,0],kinds:{},sizes:{}};
+ const s=S("corner");let res=null;const seen=new Set();
+ for(let i=0;i<4000&&!res;i++){const inp=blank();g.auto(s,inp);if(s.h)seen.add(s.st+":"+s.h.k);for(const e of T.entries(s)){B.n++;B.min[0]=Math.min(B.min[0],e.w);B.min[1]=Math.min(B.min[1],e.h);if(e.k!=="x"){B.tappable++;B.byStage[s.st]++}}res=st1(s,inp)}
+ B.res=res;B.seen=[...seen];
+ const edge=(st,mk)=>{const s=fresh(st);untilH(s,8);run(s,.4);const e=doer(s);const hw=e.w/2,hh=e.h/2;const pts=[[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,-1],[1,-1],[-1,1]];const r=[];
+   for(const p of pts){const s2=fresh(st);untilH(s2,8);run(s2,.4);const e2=doer(s2);tapAt(s2,e2.x+p[0]*hw,e2.y+p[1]*hh);r.push(s2.stopped)}
+   const s3=fresh(st);untilH(s3,8);run(s3,.4);const e3=doer(s3);tapAt(s3,e3.x+hw+.4,e3.y);return {w:e.w,h:e.h,stops:r,outside:s3.stopped}};
+ B.edge=[0,1,2].map(st=>edge(st));
+ const sp=[];for(const i of [0,1,2]){const r=[];for(const p of [[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,-1]]){const s=fresh(0);run(s,.3);const e=spk(s,i);tapAt(s,e.x+p[0]*e.w/2,e.y+p[1]*e.h/2);r.push(s.lamp)}sp.push({i,lamp:r})}B.spkEdge=sp;
+ out.big=B}
+/* ---------------- stages repeat ---------------- */
+{const D={};const lastEnds=()=>ENDS;
+ // a stage with no stops: the again line, the same stage again, stops and lamp back
+ {const s=fresh(0);const e0=ENDS;let t=0,i=0;for(;i<1500&&!s.again;i++)st1(s);t=s.t;const a={again:s.again,st:s.st,wait:r2(s.wait),stopped:s.stopped,lamp:s.lamp};run(s,2.6);D.none={a,after:{st:s.st,stT:r2(s.stT),qi:s.qi,stopped:s.stopped,lamp:s.lamp,h:!!s.h,drs:s.dr.length},t:r2(t),ends:ENDS-e0}}
+ // too few stops (1 of 5): repeats; stops back to what they were at the stage's start
+ {const s=fresh(0);let stopped1=false;for(let i=0;i<1500&&!s.again;i++){const inp=blank();if(!stopped1&&s.h&&s.h.d.a>=.5){stopWarn(s,inp);stopped1=true}st1(s,inp)}const a={again:s.again,st:s.st,stopped:s.stopped};run(s,2.6);D.one={a,after:{st:s.st,stopped:s.stopped,lamp:s.lamp}}}
+ // the lamp below 3 at the stage's end: repeats even with every harm stopped
+ {const s=fresh(0);let dims=0;for(let i=0;i<1500&&!s.again&&s.st===0;i++){const inp=blank();stopWarn(s,inp);if(s.stT>31.5&&dims<3&&s.qi>=5){const e=spk(s,dims);inp.taps=[{x:e.x,y:e.y}];dims++}st1(s,inp)}
+  const a={again:s.again,st:s.st,stopped:s.stopped,lamp:s.lamp,dims};run(s,2.6);D.low={a,after:{st:s.st,stopped:s.stopped,lamp:s.lamp}}}
+ // exactly 3 notches and every harm stopped: passes
+ {const s=fresh(0);let dims=0;for(let i=0;i<1500&&s.st===0&&!s.again;i++){const inp=blank();stopWarn(s,inp);if(s.stT>31.5&&dims<2&&s.qi>=5){const e=spk(s,dims);inp.taps=[{x:e.x,y:e.y}];dims++}st1(s,inp)}D.three={again:s.again,st:s.st,stopped:s.stopped,lamp:s.lamp,dims}}
+ // two stops of five, no dimming: passes (2 + 2 + 2 = 6)
+ {const s=fresh(0);let n=0;for(let i=0;i<1500&&s.st===0&&!s.again;i++){const inp=blank();if(n<2)stopWarn(s,inp);if(inp.taps&&inp.taps.length)n++;st1(s,inp)}D.two={again:s.again,st:s.st,stopped:s.stopped,n}}
+ // Stage III: two stops that do not include the door do not pass; the door and one more do
+ {const s=fresh(2);let n=0;for(let i=0;i<1500&&!s.again&&s.st===2;i++){const inp=blank();if(s.h&&s.h.k!=="door"&&n<2)stopWarn(s,inp);if(inp.taps&&inp.taps.length)n++;st1(s,inp)}D.noDoor={again:s.again,st:s.st,stopped:s.stopped,doorStopped:s.doorStopped};run(s,2.6);D.noDoor.after={st:s.st,stopped:s.stopped,qi:s.qi};
+  const s2=fresh(2);let res=null,m=0;for(let i=0;i<1500&&!res&&!s2.again;i++){const inp=blank();if(s2.h&&(s2.h.k==="door"||m<1))stopWarn(s2,inp);if(inp.taps&&inp.taps.length)m++;res=st1(s2,inp)}D.door={res,again:s2.again,stopped:s2.stopped,doorStopped:s2.doorStopped}}
+ // all three stages with auto: a win, 3 lanterns' worth, never "end"
+ {const s=S("corner");const e0=ENDS;const sts=[];let res=null;for(let i=0;i<4000&&!res;i++){const inp=blank();g.auto(s,inp);if(!sts.length||sts[sts.length-1]!==s.st)sts.push(s.st);res=st1(s,inp)}D.auto={res,t:r2(s.t),sts,stopped:s.stopped,lamp:s.lamp,dimmed:s.dimmed,rate:g.rate(s),again:s.again,ends:ENDS-e0}}
+ // the lanterns
+ D.rate=[{stopped:10,dimmed:0,lamp:5},{stopped:12,dimmed:0,lamp:5},{stopped:10,dimmed:1,lamp:4},{stopped:10,dimmed:1,lamp:3},{stopped:8,dimmed:3,lamp:4},{stopped:8,dimmed:3,lamp:3},{stopped:9,dimmed:0,lamp:5},{stopped:6,dimmed:0,lamp:5},{stopped:9,dimmed:2,lamp:4}].map(x=>g.rate(x));
+ D.text={again:g.again,lines:g.lines,stages:g.stages,pad:g.pad,ab:g.ab,limit:g.limit};D.ends=ENDS;
+ out.rep=D}
+return out})()""")
+        await ctx.close()
+        o = r["off"]
+        okp = (len(o["sp"]) == 15 and all(x["seq"] == "432100" and x["stopped"] == 0 and x["dimmed"] == 6 and x["st2"] == x["st"] for x in o["sp"]) and o["relight"]["a"] == [4, 4, 5] and o["relight"]["b"] == [3, 3, 4, 5]
+               and o["warn"]["ok"] and o["warn"]["b"] == [0, 5, 0, True] and o["warn"]["af"] == [1, 5, 0, False] and o["warn"]["again"] == [1, 5, 0]
+               and o["s1"]["kinds"] == ["stone", "purse", "shove", "stone", "purse"] and o["s1"]["stopped"] == 5 and o["s1"]["dimmed"] == 0 and all(6 <= g <= 9 for g in o["s1"]["gaps"])
+               and len(o["ign"]["dur"]) == 3 and all(1.85 <= d <= 2.1 for d in o["ign"]["dur"]) and all(n[1] for n in o["ign"]["nothing"]) and o["ign"]["stopped"] == 0 and o["idle"]["same"]
+               and o["unpop"]["h0"] and not o["unpop"]["h"] and o["unpop"]["stopped"] == 0 and o["unpop"]["lamp"] == 4 and o["unpop"]["dimmed"] == 1 and o["unpop"]["cheer"])
+        self.add("p34", "corner_offense_is_not_harm", okp,
+                 f"every speaker in every stage (15 cases, including the unpopular speaker in II and the corn speaker in III) tapped 6 times in a row: stopped stayed 0 and the lamp read {o['sp'][0]['seq']} (one notch each, never below 0), dimmed counted all 6; the lamp relit one notch after 10 s ({o['relight']['a']}) and the clock restarted at each dim ({o['relight']['b']}: dim, dim 6 s later, then +1 only 10 s after the second); a {o['warn']['kind']} doer tapped during its warning: (stopped, lamp, dimmed, warning) {o['warn']['b']} -> {o['warn']['af']}, and tapping the slinking doer again changed nothing {o['warn']['again']}; Stage I stopped on the warning: harms {o['s1']['kinds']} starting at {o['s1']['gaps']} s apart, stopped {o['s1']['stopped']}, lamp {o['s1']['lamp']}, dimmed {o['s1']['dimmed']}; with no taps each warning lasted {o['ign']['dur']} s, then the harm happened and tapping the doer did nothing ({[n[0] for n in o['ign']['nothing']]}), stopped {o['ign']['stopped']}; a crowd member, the constable and empty ground do nothing ({o['idle']['n']} taps); Stage II: silencing the unpopular speaker during a {o['unpop']['k']} warning dropped it (warning {o['unpop']['h0']} -> {o['unpop']['h']}), stopped {o['unpop']['stopped']}, lamp {o['unpop']['lamp']}, the crowd cheered={o['unpop']['cheer']}")
+        c = r["ctx"]
+        dd = lambda t: sorted(t["doers"]) == [0, 1, 2, 3, 4]
+        okc = (c["square"]["k"] == "spk" and c["square"]["after"] == [0, 4, 1] and c["mobEarly"]["before"] == c["mobEarly"]["after"] and c["march"]["k"] == "spk" and c["march"]["after"] == [0, 4, 2]
+               and all(c[k]["warnK"] == "door" and dd(c[k]) and c[k]["ph"] == ["march"] for k in ("leader", "mob", "alone"))
+               and all(c[k]["a"][0] == 1 and c[k]["a"][3] is False and c[k]["a"][4] is True and c[k]["a"][5] == "calm" and c[k]["f"][0] == 1 and c[k]["f"][1] == 5 and c[k]["f"][2] == 0 and c[k]["f"][4] is False for k in ("leader", "mob"))
+               and c["alone"]["a"][0] == 0 and c["alone"]["a"][3] is True and c["alone"]["a"][5] == "warn" and c["alone"]["f"][0] == 0 and c["alone"]["f"][1] == 5 and c["alone"]["f"][3] is False
+               and c["after"]["k"] == "spk" and c["after"]["after"] == [0, 4] and c["after"]["ph"] == "surge")
+        self.add("p34", "corner_context_matters", okc,
+                 f"Stage III: tapping the corn speaker while he speaks in the square silenced him: (stopped, lamp, dimmed) {c['square']['before']} -> {c['square']['after']}; tapping a crowd member then did nothing; during the march he was still a speaker ({c['march']['k']}): {c['march']['before']} -> {c['march']['after']}; the door warning came after phases {c['leader']['ph']} (harm '{c['leader']['warnK']}', tappable now: the corn speaker and mob members {c['leader']['doers']}); tapping him in it: stopped {c['leader']['a'][0]}, door stopped={c['leader']['a'][4]}, the mob turned '{c['leader']['a'][5]}' and drifted off (gone after 5 s: {not c['leader']['f'][4]}), lamp {c['leader']['f'][1]}; tapping a mob member instead: stopped {c['mob']['a'][0]}, mob '{c['mob']['a'][5]}'; leaving him alone: still no stop ({c['alone']['a'][0]}) at the end of the 2 s warning (warning on at the start {c['alone']['a'][3]}), then the mob surged (stopped {c['alone']['f'][0]}, door stopped {c['alone']['f'][3]}, lamp {c['alone']['f'][1]}); after the warning he is a speaker again: tap {c['after']['before']} -> {c['after']['after']}")
+        B = r["big"]
+        okb = (B["min"][0] >= 22 and B["min"][1] >= 22 and all(n > 500 for n in B["byStage"]) and B["res"] == "win" and all(f"{s}:{k}" in B["seen"] for s, k in [(0, "stone"), (0, "purse"), (0, "shove"), (1, "stone"), (1, "shove"), (2, "stone"), (2, "purse"), (2, "door")])
+               and all(e["w"] >= 22 and e["h"] >= 22 and e["stops"] == [1] * 8 and e["outside"] == 0 for e in B["edge"]) and all(x["lamp"] == [4] * 6 for x in B["spkEdge"]))
+        self.add("p34", "corner_targets_big", okb,
+                 f"over a whole auto-played game ({B['n']} person-samples, {B['tappable']} of them tappable: {B['byStage']} by stage; harms seen {B['seen']}) the smallest hit area was {B['min'][0]} x {B['min'][1]} units (want 22 x 22); in each stage, tapping a doer in its warning on each edge midpoint and each corner of its hit area stopped it every time ({[e['stops'] for e in B['edge']]}, areas {[(e['w'], e['h']) for e in B['edge']]}) and a tap 0.4 units outside did not ({[e['outside'] for e in B['edge']]}); speakers' edges and corners silenced them ({[x['lamp'] for x in B['spkEdge']]})")
+        D = r["rep"]
+        okr = (D["ends"] == 0 and D["none"]["a"]["again"] == 1 and D["none"]["a"]["st"] == 0 and D["none"]["after"]["st"] == 0 and D["none"]["after"]["stT"] < 1 and D["none"]["after"]["qi"] <= 1 and D["none"]["after"]["stopped"] == 0 and D["none"]["after"]["lamp"] == 5 and D["none"]["ends"] == 0
+               and D["one"]["a"]["again"] == 1 and D["one"]["a"]["stopped"] == 1 and D["one"]["after"] == {"st": 0, "stopped": 0, "lamp": 5}
+               and D["low"]["a"]["again"] == 1 and D["low"]["a"]["lamp"] == 2 and D["low"]["a"]["stopped"] == 5 and D["low"]["after"] == {"st": 0, "stopped": 0, "lamp": 5}
+               and D["three"]["again"] == 0 and D["three"]["st"] == 1 and D["three"]["lamp"] == 3 and D["three"]["stopped"] == 5 and D["two"]["again"] == 0 and D["two"]["st"] == 1 and D["two"]["stopped"] == 2
+               and D["noDoor"]["again"] == 1 and D["noDoor"]["st"] == 2 and D["noDoor"]["stopped"] == 2 and not D["noDoor"]["doorStopped"] and D["noDoor"]["after"]["stopped"] == 0 and D["noDoor"]["after"]["qi"] <= 1 and D["door"]["res"] == "win" and D["door"]["doorStopped"]
+               and D["auto"]["res"] == "win" and D["auto"]["sts"] == [0, 1, 2] and D["auto"]["stopped"] == 12 and D["auto"]["rate"] == 3 and D["auto"]["again"] == 0 and D["auto"]["ends"] == 0
+               and D["rate"] == [3, 3, 2, 1, 2, 1, 2, 1, 2] and D["text"]["again"] == "You hushed people who were only annoying, or someone got a soaking. Again." and D["text"]["limit"] == 0 and D["text"]["pad"] is False and D["text"]["ab"] is False)
+        self.add("p34", "corner_stage_repeats", okr,
+                 f"Stage I with no taps: the 'again' line played at {D['none']['t']} s and the stage began again (still stage {D['none']['after']['st']+1}, {D['none']['after']['stT']} s in, stops {D['none']['after']['stopped']}, lamp {D['none']['after']['lamp']}); 1 stop of 5: repeats and stops go back from {D['one']['a']['stopped']} to {D['one']['after']['stopped']}; every harm stopped but the lamp at {D['low']['a']['lamp']} after 3 late silences: repeats, stops back from {D['low']['a']['stopped']} to {D['low']['after']['stopped']} and lamp back to {D['low']['after']['lamp']}; the lamp at exactly {D['three']['lamp']} with 5 stops passes (now stage {D['three']['st']+1}); just 2 of 5 stops pass ({D['two']['stopped']} stops, stage {D['two']['st']+1}); Stage III with 2 stops but not the door repeats (stops back to {D['noDoor']['after']['stopped']}), and the door plus one more wins ({D['door']['res']!r}); auto played stages {D['auto']['sts']} to {D['auto']['res']!r} at {D['auto']['t']} s with {D['auto']['stopped']} stops, lamp {D['auto']['lamp']}, dimmed {D['auto']['dimmed']}, rate {D['auto']['rate']}; 'end' was returned {D['ends']} times in all; rate for (stopped, dimmed, lamp) = (10,0,5) (12,0,5) (10,1,4) (10,1,3) (8,3,4) (8,3,3) (9,0,5) (6,0,5) (9,2,4): {D['rate']} (want 3,3,2,1,2,1,2,1,2); the again line: {D['text']['again']!r}; tap only (pad {D['text']['pad']}, A/B {D['text']['ab']}), limit {D['text']['limit']}")
+
+    async def p34_lights(self, b):
+        """Old rules of lights (run only while none of them is painted)."""
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate(r"""(async()=>{const out={};const S=id=>{const s={W:192,H:320,rm:false,t:0};MINI[id].init(s);return s};
 const r2=x=>+(+x).toFixed(2);
@@ -1953,133 +2096,83 @@ return out})()""")
                and z["min"]["sum"] == z["min"]["minTurns"] and z["auto"]["res"] == "win" and z["auto"]["turns"] == z["auto"]["minTurns"] and z["auto"]["rate"] == 3)
         self.add("p34", "lights_rose_rings_turn", okz,
                  f"Stage III: 5 s with no input left the three rings where they were (drawn angles settled on whole steps: {z['idle']['ra']}); dragging ring 0/1/2 by +3 and -2 steps turned only that ring by exactly that many whole 22.5-degree steps ({[ (d['k'], d['steps'], d['d'], d['turns']) for d in dr ]}; a drag of 1.4 steps turned 1, of 0.45 steps turned none); keys: left picked ring {kk[0]['sel']}, up/A turned it +1, down/B -1, right picked ring {kk[5]['sel']} and up turned that one: {[k['d'] for k in kk]}; over {z['rays']['n']} random ring positions a beam reached the heart exactly when every ring had an opening across its line ({z['rays']['bad']} differ; cases both/gold only/silver only/neither = {z['rays']['cnt']}); all aligned: the window lit and the game returned {z['win']['res']!r} after {z['win']['t']} s; with one beam still blocked (stops {z['notYet']['stops']}) it kept waiting (phase {z['notYet']['ph']}); rate for minTurns+0/2/3/8/9 = {z['rate']} (want 3,3,2,2,1); minTurns {z['min']['minTurns']} = per-puzzle minimums {z['min']['parts']} + {z['min']['rings']} ring steps = {z['min']['sum']}; auto won at {z['auto']['t']} s in {z['auto']['turns']} turns (fewest {z['auto']['minTurns']}), rate {z['auto']['rate']}, {z['auto']['candles']} candles")
-        # ---------------- Speakers' Corner ----------------
-        ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate(r"""(async()=>{const out={};const S=id=>{const s={W:192,H:320,rm:false,t:0};MINI[id].init(s);return s};
-const r2=x=>+(+x).toFixed(2);const g=MINI.corner,T=g._t;let ENDS=0;
-const blank=()=>miniBlankInp();
-const st1=(s,inp)=>{s.t+=.05;const r=g.step(s,.05,inp||blank());if(r==="end")ENDS++;return r};
-const run=(s,sec,f)=>{let res=null;for(let i=0;i<Math.round(sec/.05);i++){const inp=blank();if(f)f(s,inp);const r=st1(s,inp);if(r){res=r;break}}return res};
-const tapAt=(s,x,y)=>{const inp=blank();inp.taps=[{x,y}];inp.tap=inp.taps[0];return st1(s,inp)};
-const ent=(s,f)=>T.entries(s).find(f);
-const spk=(s,i)=>ent(s,e=>e.k==="spk"&&e.i===i);
-const doer=s=>ent(s,e=>e.k==="doer");
-const untilH=(s,max,k)=>{for(let i=0;i<max/.05;i++){if(s.h&&(!k||s.h.k===k))return true;st1(s)}return false};
-const stopWarn=(s,inp)=>{if(s.h&&s.h.d.a>=.5){const e=doer(s);if(e){inp.taps=[{x:e.x,y:e.y}];inp.tap=inp.taps[0]}}};
-const fresh=(st)=>{const s=S("corner");g.toStage(s,st);return s};
-/* ---------------- offense is not harm ---------------- */
-{const A={sp:[],rec:{},warn:[],lifeS:[],gaps:[]};
- for(const st of [0,1,2])for(let i=0;i<5;i++){const s=fresh(st);run(s,.5);const seq=[],stp=[];
-   for(let k=0;k<6;k++){const e=spk(s,i);tapAt(s,e.x,e.y);seq.push(s.lamp);stp.push(s.stopped)}
-   A.sp.push({st,i,seq:seq.join(""),stopped:s.stopped,dimmed:s.dimmed,st2:s.st})}
- // the lamp relights one notch every 10 s (the clock restarts at each dim)
- {const s=fresh(0);run(s,.5);let e=spk(s,0);tapAt(s,e.x,e.y);const a=[s.lamp];run(s,9.8);a.push(s.lamp);run(s,.3);a.push(s.lamp);
-  const s2=fresh(0);run(s2,.5);e=spk(s2,0);tapAt(s2,e.x,e.y);run(s2,6);e=spk(s2,1);tapAt(s2,e.x,e.y);const b=[s2.lamp];run(s2,9.8);b.push(s2.lamp);run(s2,.3);b.push(s2.lamp);run(s2,10.1);b.push(s2.lamp);
-  A.relight={a,b}}
- // a doer is stopped during the warning (a stop, +1); the lamp is untouched
- {const s=fresh(0);const ok=untilH(s,6);const kind=s.h&&s.h.k;run(s,.4);const e=doer(s),b=[s.stopped,s.lamp,s.dimmed,!!s.h];tapAt(s,e.x,e.y);const af=[s.stopped,s.lamp,s.dimmed,!!s.h];
-  run(s,.3);const e2=ent(s,q=>q.d&&q.d.st==="stop");tapAt(s,e2.x,e2.y);A.warn={ok,kind,b,af,again:[s.stopped,s.lamp,s.dimmed]}}
- // the whole of Stage I: stop each harm in its warning: kinds, spacing, 2 s warning
- {const s=fresh(0);const kinds=[],starts=[],lens=[];let cur=null,t0=0;
-  for(let i=0;i<700&&s.st===0;i++){const inp=blank();if(s.h&&s.h!==cur){cur=s.h;kinds.push(s.h.k);starts.push(r2(s.stT));t0=s.stT}stopWarn(s,inp);const hh=s.h;st1(s,inp);if(hh&&!s.h)lens.push(r2(s.stT-t0))}
-  A.s1={kinds,starts,gaps:starts.slice(1).map((x,i)=>r2(x-starts[i])),stopped:s.stopped,st:s.st,lamp:s.lamp,dimmed:s.dimmed}}
- // ignored harms: s.h lasts 2 s, then the harm happens (no stop); tapping the doer afterwards does nothing
- {const s=fresh(0);const dur=[];let t0=null;const nothing=[];
-  for(let i=0;i<500&&dur.length<5;i++){const was=!!s.h;if(s.h&&t0===null)t0=s.stT;st1(s);if(was&&!s.h){dur.push(r2(s.stT-t0));t0=null;
-      const d=s.dr.find(x=>x.st==="hit");if(d){const e=ent(s,q=>q.d===d);const b=[s.stopped,s.lamp,s.dimmed];tapAt(s,e.x,e.y);nothing.push([d.k,A2(b,[s.stopped,s.lamp,s.dimmed])])}}}
-  function A2(a,b){return a.join()===b.join()}
-  A.ign={dur,nothing,stopped:s.stopped,t:r2(s.stT)}}
- // a tap on a crowd member, the constable, or empty ground does nothing at all
- {const s=fresh(0);run(s,.3);const b=[s.stopped,s.lamp,s.dimmed];const pts=[];const cm=ent(s,e=>e.k==="x"&&e.crowd&&e.i===1);pts.push([cm.x,cm.y]);const cs=ent(s,e=>e.k==="x"&&!e.crowd&&!e.d);pts.push([cs.x,cs.y],[150,70],[180,300],[5,5]);
-  for(const p of pts)tapAt(s,p[0],p[1]);A.idle={same:A2(b,[s.stopped,s.lamp,s.dimmed]),n:pts.length}}
- // Stage II: silencing the unpopular speaker: no stop, the lamp dims, the pending harm is dropped
- {const s=fresh(1);untilH(s,6);const h0=!!s.h,k=s.h&&s.h.k;run(s,.4);const e=spk(s,2);tapAt(s,e.x,e.y);A.unpop={h0,k,h:!!s.h,stopped:s.stopped,lamp:s.lamp,dimmed:s.dimmed,cheer:s.cheer>0}}
- out.off=A}
-/* ---------------- context matters ---------------- */
-{const C={};
- const toDoor=(s)=>{let ph=[];for(let i=0;i<700&&!(s.h&&s.h.k==="door");i++){if(s.mb&&!ph.includes(s.mb.ph))ph.push(s.mb.ph);st1(s)}return ph};
- {const s=fresh(2);run(s,1);const e=spk(s,4);const b=[s.stopped,s.lamp];tapAt(s,e.x,e.y);C.square={before:b,after:[s.stopped,s.lamp,s.dimmed],k:e.k};
-  const m=ent(s,q=>q.k==="x"&&q.crowd&&q.i===1);const b2=[s.stopped,s.lamp];tapAt(s,m.x,m.y);C.mobEarly={before:b2,after:[s.stopped,s.lamp]}
-  // the march: he is still a speaker (a tap is silencing)
-  for(let i=0;i<400&&!(s.mb&&s.mb.ph==="march");i++)st1(s);run(s,1);const e3=spk(s,4);const b3=[s.stopped,s.lamp,s.dimmed];tapAt(s,e3.x,e3.y);C.march={k:e3&&e3.k,before:b3,after:[s.stopped,s.lamp,s.dimmed]}}
- const trial=(who)=>{const s=fresh(2);const ph=toDoor(s);const b=[s.stopped,s.lamp,s.dimmed];const doers=T.entries(s).filter(e=>e.k==="doer").map(e=>e.i);const warnK=s.h&&s.h.k;
-   if(who==="leader"){const e=doer(s);tapAt(s,e.x,e.y)}else if(who==="mob"){const e=ent(s,q=>q.k==="doer"&&q.crowd&&q.i===2);tapAt(s,e.x,e.y)}
-   const a=[s.stopped,s.lamp,s.dimmed,!!s.h,s.doorStopped,s.mb&&s.mb.ph];run(s,5);const f=[s.stopped,s.lamp,s.dimmed,s.doorStopped,!!s.mb,s.st,s.wait>0||s.again>0];return {ph,warnK,doers,b,a,f}};
- C.leader=trial("leader");C.mob=trial("mob");C.alone=trial("none");
- // after the warning ran out, he is a speaker again (silencing)
- {const s=fresh(2);toDoor(s);run(s,2.1);const e=spk(s,4);const b=[s.stopped,s.lamp];tapAt(s,e.x,e.y);C.after={k:e&&e.k,before:b,after:[s.stopped,s.lamp],ph:s.mb&&s.mb.ph}}
- out.ctx=C}
-/* ---------------- targets are big ---------------- */
-{const B={min:[1e9,1e9],n:0,tappable:0,byStage:[0,0,0],kinds:{},sizes:{}};
- const s=S("corner");let res=null;const seen=new Set();
- for(let i=0;i<4000&&!res;i++){const inp=blank();g.auto(s,inp);if(s.h)seen.add(s.st+":"+s.h.k);for(const e of T.entries(s)){B.n++;B.min[0]=Math.min(B.min[0],e.w);B.min[1]=Math.min(B.min[1],e.h);if(e.k!=="x"){B.tappable++;B.byStage[s.st]++}}res=st1(s,inp)}
- B.res=res;B.seen=[...seen];
- const edge=(st,mk)=>{const s=fresh(st);untilH(s,8);run(s,.4);const e=doer(s);const hw=e.w/2,hh=e.h/2;const pts=[[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,-1],[1,-1],[-1,1]];const r=[];
-   for(const p of pts){const s2=fresh(st);untilH(s2,8);run(s2,.4);const e2=doer(s2);tapAt(s2,e2.x+p[0]*hw,e2.y+p[1]*hh);r.push(s2.stopped)}
-   const s3=fresh(st);untilH(s3,8);run(s3,.4);const e3=doer(s3);tapAt(s3,e3.x+hw+.4,e3.y);return {w:e.w,h:e.h,stops:r,outside:s3.stopped}};
- B.edge=[0,1,2].map(st=>edge(st));
- const sp=[];for(const i of [0,1,2]){const r=[];for(const p of [[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,-1]]){const s=fresh(0);run(s,.3);const e=spk(s,i);tapAt(s,e.x+p[0]*e.w/2,e.y+p[1]*e.h/2);r.push(s.lamp)}sp.push({i,lamp:r})}B.spkEdge=sp;
- out.big=B}
-/* ---------------- stages repeat ---------------- */
-{const D={};const lastEnds=()=>ENDS;
- // a stage with no stops: the again line, the same stage again, stops and lamp back
- {const s=fresh(0);const e0=ENDS;let t=0,i=0;for(;i<1500&&!s.again;i++)st1(s);t=s.t;const a={again:s.again,st:s.st,wait:r2(s.wait),stopped:s.stopped,lamp:s.lamp};run(s,2.6);D.none={a,after:{st:s.st,stT:r2(s.stT),qi:s.qi,stopped:s.stopped,lamp:s.lamp,h:!!s.h,drs:s.dr.length},t:r2(t),ends:ENDS-e0}}
- // too few stops (1 of 5): repeats; stops back to what they were at the stage's start
- {const s=fresh(0);let stopped1=false;for(let i=0;i<1500&&!s.again;i++){const inp=blank();if(!stopped1&&s.h&&s.h.d.a>=.5){stopWarn(s,inp);stopped1=true}st1(s,inp)}const a={again:s.again,st:s.st,stopped:s.stopped};run(s,2.6);D.one={a,after:{st:s.st,stopped:s.stopped,lamp:s.lamp}}}
- // the lamp below 3 at the stage's end: repeats even with every harm stopped
- {const s=fresh(0);let dims=0;for(let i=0;i<1500&&!s.again&&s.st===0;i++){const inp=blank();stopWarn(s,inp);if(s.stT>31.5&&dims<3&&s.qi>=5){const e=spk(s,dims);inp.taps=[{x:e.x,y:e.y}];dims++}st1(s,inp)}
-  const a={again:s.again,st:s.st,stopped:s.stopped,lamp:s.lamp,dims};run(s,2.6);D.low={a,after:{st:s.st,stopped:s.stopped,lamp:s.lamp}}}
- // exactly 3 notches and every harm stopped: passes
- {const s=fresh(0);let dims=0;for(let i=0;i<1500&&s.st===0&&!s.again;i++){const inp=blank();stopWarn(s,inp);if(s.stT>31.5&&dims<2&&s.qi>=5){const e=spk(s,dims);inp.taps=[{x:e.x,y:e.y}];dims++}st1(s,inp)}D.three={again:s.again,st:s.st,stopped:s.stopped,lamp:s.lamp,dims}}
- // two stops of five, no dimming: passes (2 + 2 + 2 = 6)
- {const s=fresh(0);let n=0;for(let i=0;i<1500&&s.st===0&&!s.again;i++){const inp=blank();if(n<2)stopWarn(s,inp);if(inp.taps&&inp.taps.length)n++;st1(s,inp)}D.two={again:s.again,st:s.st,stopped:s.stopped,n}}
- // Stage III: two stops that do not include the door do not pass; the door and one more do
- {const s=fresh(2);let n=0;for(let i=0;i<1500&&!s.again&&s.st===2;i++){const inp=blank();if(s.h&&s.h.k!=="door"&&n<2)stopWarn(s,inp);if(inp.taps&&inp.taps.length)n++;st1(s,inp)}D.noDoor={again:s.again,st:s.st,stopped:s.stopped,doorStopped:s.doorStopped};run(s,2.6);D.noDoor.after={st:s.st,stopped:s.stopped,qi:s.qi};
-  const s2=fresh(2);let res=null,m=0;for(let i=0;i<1500&&!res&&!s2.again;i++){const inp=blank();if(s2.h&&(s2.h.k==="door"||m<1))stopWarn(s2,inp);if(inp.taps&&inp.taps.length)m++;res=st1(s2,inp)}D.door={res,again:s2.again,stopped:s2.stopped,doorStopped:s2.doorStopped}}
- // all three stages with auto: a win, 3 lanterns' worth, never "end"
- {const s=S("corner");const e0=ENDS;const sts=[];let res=null;for(let i=0;i<4000&&!res;i++){const inp=blank();g.auto(s,inp);if(!sts.length||sts[sts.length-1]!==s.st)sts.push(s.st);res=st1(s,inp)}D.auto={res,t:r2(s.t),sts,stopped:s.stopped,lamp:s.lamp,dimmed:s.dimmed,rate:g.rate(s),again:s.again,ends:ENDS-e0}}
- // the lanterns
- D.rate=[{stopped:10,dimmed:0,lamp:5},{stopped:12,dimmed:0,lamp:5},{stopped:10,dimmed:1,lamp:4},{stopped:10,dimmed:1,lamp:3},{stopped:8,dimmed:3,lamp:4},{stopped:8,dimmed:3,lamp:3},{stopped:9,dimmed:0,lamp:5},{stopped:6,dimmed:0,lamp:5},{stopped:9,dimmed:2,lamp:4}].map(x=>g.rate(x));
- D.text={again:g.again,lines:g.lines,stages:g.stages,pad:g.pad,ab:g.ab,limit:g.limit};D.ends=ENDS;
- out.rep=D}
-return out})()""")
-        await ctx.close()
-        o = r["off"]
-        okp = (len(o["sp"]) == 15 and all(x["seq"] == "432100" and x["stopped"] == 0 and x["dimmed"] == 6 and x["st2"] == x["st"] for x in o["sp"]) and o["relight"]["a"] == [4, 4, 5] and o["relight"]["b"] == [3, 3, 4, 5]
-               and o["warn"]["ok"] and o["warn"]["b"] == [0, 5, 0, True] and o["warn"]["af"] == [1, 5, 0, False] and o["warn"]["again"] == [1, 5, 0]
-               and o["s1"]["kinds"] == ["stone", "purse", "shove", "stone", "purse"] and o["s1"]["stopped"] == 5 and o["s1"]["dimmed"] == 0 and all(6 <= g <= 9 for g in o["s1"]["gaps"])
-               and len(o["ign"]["dur"]) == 3 and all(1.85 <= d <= 2.1 for d in o["ign"]["dur"]) and all(n[1] for n in o["ign"]["nothing"]) and o["ign"]["stopped"] == 0 and o["idle"]["same"]
-               and o["unpop"]["h0"] and not o["unpop"]["h"] and o["unpop"]["stopped"] == 0 and o["unpop"]["lamp"] == 4 and o["unpop"]["dimmed"] == 1 and o["unpop"]["cheer"])
-        self.add("p34", "corner_offense_is_not_harm", okp,
-                 f"every speaker in every stage (15 cases, including the unpopular speaker in II and the corn speaker in III) tapped 6 times in a row: stopped stayed 0 and the lamp read {o['sp'][0]['seq']} (one notch each, never below 0), dimmed counted all 6; the lamp relit one notch after 10 s ({o['relight']['a']}) and the clock restarted at each dim ({o['relight']['b']}: dim, dim 6 s later, then +1 only 10 s after the second); a {o['warn']['kind']} doer tapped during its warning: (stopped, lamp, dimmed, warning) {o['warn']['b']} -> {o['warn']['af']}, and tapping the slinking doer again changed nothing {o['warn']['again']}; Stage I stopped on the warning: harms {o['s1']['kinds']} starting at {o['s1']['gaps']} s apart, stopped {o['s1']['stopped']}, lamp {o['s1']['lamp']}, dimmed {o['s1']['dimmed']}; with no taps each warning lasted {o['ign']['dur']} s, then the harm happened and tapping the doer did nothing ({[n[0] for n in o['ign']['nothing']]}), stopped {o['ign']['stopped']}; a crowd member, the constable and empty ground do nothing ({o['idle']['n']} taps); Stage II: silencing the unpopular speaker during a {o['unpop']['k']} warning dropped it (warning {o['unpop']['h0']} -> {o['unpop']['h']}), stopped {o['unpop']['stopped']}, lamp {o['unpop']['lamp']}, the crowd cheered={o['unpop']['cheer']}")
-        c = r["ctx"]
-        dd = lambda t: sorted(t["doers"]) == [0, 1, 2, 3, 4]
-        okc = (c["square"]["k"] == "spk" and c["square"]["after"] == [0, 4, 1] and c["mobEarly"]["before"] == c["mobEarly"]["after"] and c["march"]["k"] == "spk" and c["march"]["after"] == [0, 4, 2]
-               and all(c[k]["warnK"] == "door" and dd(c[k]) and c[k]["ph"] == ["march"] for k in ("leader", "mob", "alone"))
-               and all(c[k]["a"][0] == 1 and c[k]["a"][3] is False and c[k]["a"][4] is True and c[k]["a"][5] == "calm" and c[k]["f"][0] == 1 and c[k]["f"][1] == 5 and c[k]["f"][2] == 0 and c[k]["f"][4] is False for k in ("leader", "mob"))
-               and c["alone"]["a"][0] == 0 and c["alone"]["a"][3] is True and c["alone"]["a"][5] == "warn" and c["alone"]["f"][0] == 0 and c["alone"]["f"][1] == 5 and c["alone"]["f"][3] is False
-               and c["after"]["k"] == "spk" and c["after"]["after"] == [0, 4] and c["after"]["ph"] == "surge")
-        self.add("p34", "corner_context_matters", okc,
-                 f"Stage III: tapping the corn speaker while he speaks in the square silenced him: (stopped, lamp, dimmed) {c['square']['before']} -> {c['square']['after']}; tapping a crowd member then did nothing; during the march he was still a speaker ({c['march']['k']}): {c['march']['before']} -> {c['march']['after']}; the door warning came after phases {c['leader']['ph']} (harm '{c['leader']['warnK']}', tappable now: the corn speaker and mob members {c['leader']['doers']}); tapping him in it: stopped {c['leader']['a'][0]}, door stopped={c['leader']['a'][4]}, the mob turned '{c['leader']['a'][5]}' and drifted off (gone after 5 s: {not c['leader']['f'][4]}), lamp {c['leader']['f'][1]}; tapping a mob member instead: stopped {c['mob']['a'][0]}, mob '{c['mob']['a'][5]}'; leaving him alone: still no stop ({c['alone']['a'][0]}) at the end of the 2 s warning (warning on at the start {c['alone']['a'][3]}), then the mob surged (stopped {c['alone']['f'][0]}, door stopped {c['alone']['f'][3]}, lamp {c['alone']['f'][1]}); after the warning he is a speaker again: tap {c['after']['before']} -> {c['after']['after']}")
-        B = r["big"]
-        okb = (B["min"][0] >= 22 and B["min"][1] >= 22 and all(n > 500 for n in B["byStage"]) and B["res"] == "win" and all(f"{s}:{k}" in B["seen"] for s, k in [(0, "stone"), (0, "purse"), (0, "shove"), (1, "stone"), (1, "shove"), (2, "stone"), (2, "purse"), (2, "door")])
-               and all(e["w"] >= 22 and e["h"] >= 22 and e["stops"] == [1] * 8 and e["outside"] == 0 for e in B["edge"]) and all(x["lamp"] == [4] * 6 for x in B["spkEdge"]))
-        self.add("p34", "corner_targets_big", okb,
-                 f"over a whole auto-played game ({B['n']} person-samples, {B['tappable']} of them tappable: {B['byStage']} by stage; harms seen {B['seen']}) the smallest hit area was {B['min'][0]} x {B['min'][1]} units (want 22 x 22); in each stage, tapping a doer in its warning on each edge midpoint and each corner of its hit area stopped it every time ({[e['stops'] for e in B['edge']]}, areas {[(e['w'], e['h']) for e in B['edge']]}) and a tap 0.4 units outside did not ({[e['outside'] for e in B['edge']]}); speakers' edges and corners silenced them ({[x['lamp'] for x in B['spkEdge']]})")
-        D = r["rep"]
-        okr = (D["ends"] == 0 and D["none"]["a"]["again"] == 1 and D["none"]["a"]["st"] == 0 and D["none"]["after"]["st"] == 0 and D["none"]["after"]["stT"] < 1 and D["none"]["after"]["qi"] <= 1 and D["none"]["after"]["stopped"] == 0 and D["none"]["after"]["lamp"] == 5 and D["none"]["ends"] == 0
-               and D["one"]["a"]["again"] == 1 and D["one"]["a"]["stopped"] == 1 and D["one"]["after"] == {"st": 0, "stopped": 0, "lamp": 5}
-               and D["low"]["a"]["again"] == 1 and D["low"]["a"]["lamp"] == 2 and D["low"]["a"]["stopped"] == 5 and D["low"]["after"] == {"st": 0, "stopped": 0, "lamp": 5}
-               and D["three"]["again"] == 0 and D["three"]["st"] == 1 and D["three"]["lamp"] == 3 and D["three"]["stopped"] == 5 and D["two"]["again"] == 0 and D["two"]["st"] == 1 and D["two"]["stopped"] == 2
-               and D["noDoor"]["again"] == 1 and D["noDoor"]["st"] == 2 and D["noDoor"]["stopped"] == 2 and not D["noDoor"]["doorStopped"] and D["noDoor"]["after"]["stopped"] == 0 and D["noDoor"]["after"]["qi"] <= 1 and D["door"]["res"] == "win" and D["door"]["doorStopped"]
-               and D["auto"]["res"] == "win" and D["auto"]["sts"] == [0, 1, 2] and D["auto"]["stopped"] == 12 and D["auto"]["rate"] == 3 and D["auto"]["again"] == 0 and D["auto"]["ends"] == 0
-               and D["rate"] == [3, 3, 2, 1, 2, 1, 2, 1, 2] and D["text"]["again"] == "You hushed people who were only annoying, or someone got a soaking. Again." and D["text"]["limit"] == 0 and D["text"]["pad"] is False and D["text"]["ab"] is False)
-        self.add("p34", "corner_stage_repeats", okr,
-                 f"Stage I with no taps: the 'again' line played at {D['none']['t']} s and the stage began again (still stage {D['none']['after']['st']+1}, {D['none']['after']['stT']} s in, stops {D['none']['after']['stopped']}, lamp {D['none']['after']['lamp']}); 1 stop of 5: repeats and stops go back from {D['one']['a']['stopped']} to {D['one']['after']['stopped']}; every harm stopped but the lamp at {D['low']['a']['lamp']} after 3 late silences: repeats, stops back from {D['low']['a']['stopped']} to {D['low']['after']['stopped']} and lamp back to {D['low']['after']['lamp']}; the lamp at exactly {D['three']['lamp']} with 5 stops passes (now stage {D['three']['st']+1}); just 2 of 5 stops pass ({D['two']['stopped']} stops, stage {D['two']['st']+1}); Stage III with 2 stops but not the door repeats (stops back to {D['noDoor']['after']['stopped']}), and the door plus one more wins ({D['door']['res']!r}); auto played stages {D['auto']['sts']} to {D['auto']['res']!r} at {D['auto']['t']} s with {D['auto']['stopped']} stops, lamp {D['auto']['lamp']}, dimmed {D['auto']['dimmed']}, rate {D['auto']['rate']}; 'end' was returned {D['ends']} times in all; rate for (stopped, dimmed, lamp) = (10,0,5) (12,0,5) (10,1,4) (10,1,3) (8,3,4) (8,3,3) (9,0,5) (6,0,5) (9,2,4): {D['rate']} (want 3,3,2,1,2,1,2,1,2); the again line: {D['text']['again']!r}; tap only (pad {D['text']['pad']}, A/B {D['text']['ab']}), limit {D['text']['limit']}")
-        await self.p34c(b)
 
     async def p34c(self, b):
         """Phase 34C: The Web (web_*) and If Everyone Did It (rule_*)."""
+        await self.paint_section(b, "p34", ['web'], self.p34c_web, ['web_needs_change_in_II', 'web_own_home_in_III', 'web_thread_snaps_and_reties', 'web_weaver_only'])  # Plan 6: old rules of web; retired when painted
+        await self.paint_section(b, "p34", ['rule'], self.p34c_rule, ['rule_five_scenes', 'rule_false_promise_fails', 'rule_cards_shuffled'])  # Plan 6: old rules of rule; retired when painted
+
+
+
+    async def p34c_rule(self, b):
+        """Old rules of rule (run only while none of them is painted)."""
+        ctx, pg, errs = await self.page(b)
+        r = await pg.evaluate(r"""(async()=>{const out={};const S=id=>{const s={W:192,H:320,rm:false,t:0};MINI[id].init(s);return s};
+const r2=x=>+(+x).toFixed(2);const g=MINI.rule,T=g._t,blank=()=>miniBlankInp();let ENDS=0;
+const step=(s,f)=>{const inp=blank();if(f)f(s,inp);s.t+=.05;const r=g.step(s,.05,inp);if(r==='end')ENDS++;return r};
+const run=(s,sec,stop,f)=>{let res=null;for(let i=0;i<Math.round(sec/.05);i++){if(stop&&stop())break;const r=step(s,f);if(r){res=r;break}}return res};
+const pick=(s,k)=>{const inp=blank(),j=s.order.indexOf(k);inp.taps=[{x:96,y:T.CY[j]+11}];inp.tap=inp.taps[0];s.t+=.05;g.step(s,.05,inp)};
+/* ---------------- five scenes in three stages ---------------- */
+{const F={};const s=S('rule');F.start={sci:s.sci,st:s.st,wrongLen:s.wrong.length,stars:s.stars,pad:g.pad,ab:g.ab};
+ const seq=[],stSeq=[],starsAt=[];let res=null,t=0;let lastSci=-1;
+ for(let i=0;i<4000&&!res;i++){const inp=blank();s.t+=.05;g.auto(s,inp);const sc0=s.sci,st0=s.stars;res=g.step(s,.05,inp);if(s.sci!==lastSci){lastSci=s.sci;seq.push(s.sci);stSeq.push(s.st)}if(s.stars>st0)starsAt.push([sc0,s.stars]);if(res==='end')break;t+=.05}
+ F.seq=seq;F.stSeq=stSeq;F.starsAt=starsAt;F.res=res;F.stars=s.stars;F.t=r2(t);F.rate=g.rate(s);F.wrong=s.wrong.slice();F.ends=ENDS;
+ F.rates=[[0,0,0,0,0],[0,1,0,0,0],[0,0,0,0,1],[0,2,1,0,0],[0,0,0,0,2],[1,1,1,1,1]].map(w=>g.rate({wrong:w}));F.stages=g.stages;F.lines=g.lines;F.sceneStage=T.SCENE_STAGE;F.titles=T.SCENES.map(x=>x.title);
+ // the engine's banners: one per stage, in order
+ const seen=[],ob=window.miniBanner;window.miniBanner=function(t){seen.push(t);return ob.apply(this,arguments)};
+ __kitEnter(g.land);await new Promise(r=>setTimeout(r,60));startMini('rule');MS.i=g.setup.length;miniAct('mbegin');MS.auto=true;stopMiniLoop();let guard=0,maxSt=0;
+ while(MS&&MS.mode==='play'&&guard++<4000){miniTick(.05);maxSt=Math.max(maxSt,MS.s.st||0)}
+ F.banners=seen;F.mode=MS&&MS.mode;F.maxSt=maxSt;window.miniBanner=ob;closeMini();
+ // a win needs the fifth star: with four stars lit and the fifth scene's good phase, nothing wins early
+ const s2=S('rule');g.toStage(s2,2);F.toStage2={sci:s2.sci,st:s2.st,stars:s2.stars};let early=null;for(let i=0;i<30;i++){early=step(s2)}F.early=early;
+ out.five=F}
+/* ---------------- a false promise fails ---------------- */
+{const P={};const sfxLog=[],osfx=window.sfx;window.sfx=function(n){sfxLog.push(n);return osfx.apply(this,arguments)};
+ try{P.cards=T.PROMISE.cards;
+  const mk=()=>{const s=S('rule');g.toStage(s,2);P.start={sci:s.sci,st:s.st,stars:s.stars};return s};
+  // card 1: the false promise
+  {const s=mk();sfxLog.length=0;pick(s,1);let youMe=null,youDis=null;run(s,3,()=>s.ph==='every',()=>{});youMe={plan:s.me.plan,st:s.me.st,carry:s.me.carry,dis:s.sc.dis,shrugs:s.sc.shrugs};
+   const res=run(s,20,()=>s.ph==='bad');P.false={ph:s.ph,stars:s.stars,shut:s.sc.shut,shutK:r2(s.sc.shutK),sign:s.sc.sign,out:s.sc.out,shutter:sfxLog.includes('shutter'),topple:sfxLog.includes('topple'),star:sfxLog.includes('star'),res,wrong:s.wrong.slice(),tried:s.tried.slice(),youMe,lies:s.sc.lies,dis:s.sc.dis,ign:s.sc.ign,notes:s.sc.notes,line:s.sc.line.length}
+   // choose again: the scene is rebuilt
+   run(s,4,()=>s.ph==='choose');P.false.again={ph:s.ph,chaos:s.chaos};}
+  // card 2: promise now, decide later
+  {const s=mk();sfxLog.length=0;pick(s,2);run(s,3,()=>s.ph==='every');const youMe={plan:s.me.plan,shrugs:s.sc.shrugs,out:s.sc.out};let outAt=-1,handedAtOut=-1;
+   let res=null;for(let i=0;i<400&&s.ph!=='bad';i++){res=step(s);if(s.sc.out&&outAt<0){outAt=r2(s.u);handedAtOut=s.sc.handed}}
+   for(let i=0;i<60;i++)step(s);
+   P.decide={ph:s.ph,stars:s.stars,out:s.sc.out,sign:s.sc.sign,signK:r2(s.sc.signK),ledger:s.sc.ledger,gone:s.sc.gone,shut:s.sc.shut,shutter:sfxLog.includes('shutter'),handedAtOut,handedEnd:s.sc.handed,shrugs:s.sc.shrugs,outAt,youMe,wrong:s.wrong.slice()}}
+  // card 0: the working card
+  {const s=mk();sfxLog.length=0;pick(s,0);let res=run(s,14,()=>s.ph==='good');const st1={ph:s.ph,stars:s.stars,star:sfxLog.includes('star'),shut:s.sc.shut,out:s.sc.out,sign:s.sc.sign,repaid:s.sc.handed};res=run(s,3);P.keep={...st1,res,wrong:s.wrong.slice()}}
+ }finally{window.sfx=osfx}
+ out.promise=P}
+/* ---------------- the cards are shuffled ---------------- */
+{const C={slots:[[],[],[],[],[]],ok:true,texts:[],ords:[]};
+ for(let n=0;n<30;n++){const s=S('rule');for(let i=0;i<5;i++){T.load(s,i);C.slots[i].push(s.order.indexOf(0));if([...s.order].sort().join()!=='0,1,2')C.ok=false;if(i===0&&n===0)C.ords.push(s.order.slice())}}
+ C.distinct=C.slots.map(a=>[...new Set(a)].sort());C.texts=T.SCENES.map(x=>x.cards);C.three=T.SCENES.every(x=>x.cards.length===3&&new Set(x.cards).size===3);
+ // drawn on screen: slot j shows card order[j]
+ const cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);const s=S('rule');T.load(s,4);const seen=[],ot=window.mText;g.draw(s,c,0);C.rows=T.CY;out.cards=C}
+return out})()""")
+        await ctx.close()
+        F, Pm, C = r["five"], r["promise"], r["cards"]
+        okf = (F["start"]["sci"] == 0 and F["start"]["wrongLen"] == 5 and not F["start"]["pad"] and not F["start"]["ab"] and F["seq"] == [0, 1, 2, 3, 4] and F["stSeq"] == [0, 0, 1, 1, 2] and F["sceneStage"] == [0, 0, 1, 1, 2]
+               and F["starsAt"] == [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] and F["res"] == "win" and F["stars"] == 5 and F["wrong"] == [0] * 5 and F["rate"] == 3 and F["ends"] == 0
+               and F["rates"] == [3, 2, 2, 1, 1, 2] and F["banners"] == ["I · Lines and Wells", "II · Scales and Criers", "III · The Promise"] and F["maxSt"] == 2 and F["stages"] == ["Lines and Wells", "Scales and Criers", "The Promise"]
+               and F["toStage2"] == {"sci": 4, "st": 2, "stars": 4} and F["early"] is None and F["titles"] == ["The Bread Line", "The Well", "The Market Scales", "The Town Crier", "The Promise"])
+        self.add("p34", "rule_five_scenes", okf,
+                 f"auto played scenes {F['seq']} in stages {F['stSeq']} (bread, well | scales, crier | promise), a star in each ({F['starsAt']}), and the win came with exactly {F['stars']} stars after {F['t']} s; s.wrong has {F['start']['wrongLen']} entries; the engine showed the banners {F['banners']}; rate for max wrong 0/1/2 = {F['rates'][0]}/{F['rates'][1]}/{F['rates'][4]} (want 3/2/1); toStage(2) = scene {F['toStage2']['sci']} with {F['toStage2']['stars']} stars and no early win; tap-only (pad {F['start']['pad']}, A/B {F['start']['ab']}); the game returned \"end\" {F['ends']} times")
+        fa, de, ke = Pm["false"], Pm["decide"], Pm["keep"]
+        okp = (Pm["cards"] == ["Promise only what I mean to keep", "Make a false promise when I’m desperate", "Promise now, decide later"] and Pm["start"] == {"sci": 4, "st": 2, "stars": 4}
+               and fa["ph"] == "bad" and fa["shut"] and fa["shutK"] == 1 and fa["shutter"] and fa["stars"] == 4 and not fa["star"] and fa["wrong"][4] == 1 and fa["tried"] == [1] and fa["youMe"]["plan"] == "never" and fa["youMe"]["carry"] == "purse" and not fa["youMe"]["dis"] and fa["dis"] and fa["notes"] >= 2 and fa["line"] == 0 and fa["again"]["ph"] == "choose"
+               and de["out"] and de["sign"] is False and de["signK"] == 1 and de["ledger"] is False and de["gone"] and not de["shut"] and not de["shutter"] and de["stars"] == 4 and de["handedAtOut"] == de["handedEnd"] > 0 and de["youMe"]["plan"] == "repay" and de["youMe"]["shrugs"] == 0 and de["wrong"][4] == 1
+               and ke["ph"] == "good" and ke["stars"] == 5 and ke["star"] and not ke["shut"] and not ke["out"] and ke["sign"] and ke["res"] == "win" and ke["repaid"] >= 8)
+        self.add("p34", "rule_false_promise_fails", okp,
+                 f"Stage III cards are {Pm['cards']}; 'Make a false promise when I’m desperate': alone you took the purse and never came back ({fa['youMe']['plan']}, nobody noticed: distrust {fa['youMe']['dis']}), then everyone's notes piled up unread ({fa['notes']}), the line turned away ({fa['line']} left) and the booth shut (shutters closed {fa['shut']}, 'shutter' sound {fa['shutter']}); it ended in the {fa['ph']} phase with {fa['stars']} stars and no star sound ({fa['star']}); 'Promise now, decide later': you repaid ({Pm['decide']['youMe']['plan']}), then {de['shrugs']} shrugs, lending stopped at {de['outAt']} s (sign down {not de['sign']}, ledger closed {not de['ledger']}, window empty {de['gone']}), purses handed out before {de['handedAtOut']} and after {de['handedEnd']} (none after), shutters open ({not de['shut']}), no star ({de['stars']}); 'Promise only what I mean to keep': {ke['repaid']} purses went out and came back, the booth stayed open, fifth star lit ({ke['stars']}) and the game returned {ke['res']}")
+        sl = C["distinct"]
+        okc = (C["ok"] and all(len(x) >= 2 for x in sl) and C["three"] and all(len(t) == 3 for t in C["texts"]))
+        self.add("p34", "rule_cards_shuffled", okc,
+                 f"over 30 fresh inits of each of the 5 scenes the three cards were always the scene's three (a permutation of 0,1,2: {C['ok']}) and the right card sat in slots {sl} (want at least two different slots in every scene); every scene lists 3 distinct cards ({C['three']}) drawn at rows y={C['rows']}")
+
+    async def p34c_web(self, b):
+        """Old rules of web (run only while none of them is painted)."""
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate(r"""(async()=>{const out={};const S=id=>{const s={W:192,H:320,rm:false,t:0};MINI[id].init(s);return s};
 const r2=x=>+(+x).toFixed(2);const g=MINI.web,T=g._t,blank=()=>miniBlankInp();
@@ -2176,70 +2269,6 @@ return out})()""")
                and gil == [Wv["setup"][1]] and "Carol Gilligan’s research" in gil[0] and Wv["fnGil"] == 0 and Wv["quotes"] == [])
         self.add("p34", "web_weaver_only", okw,
                  f"who={Wv['who']} -> speaker '{Wv['name']}'; across a full auto play and the bloom ({Wv['nSpr']} mSpr calls, {Wv['nPer']} mPerson calls) the only sprites were {Wv['spr']} and the people were only the window busts {Wv['per']}; no text was drawn on the canvas ({Wv['txt']}); 'Gilligan' appears only in {gil} (third person, 'Carol Gilligan’s research'); no string in the game holds a quotation mark ({Wv['quotes']}) and no code mentions her")
-        ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate(r"""(async()=>{const out={};const S=id=>{const s={W:192,H:320,rm:false,t:0};MINI[id].init(s);return s};
-const r2=x=>+(+x).toFixed(2);const g=MINI.rule,T=g._t,blank=()=>miniBlankInp();let ENDS=0;
-const step=(s,f)=>{const inp=blank();if(f)f(s,inp);s.t+=.05;const r=g.step(s,.05,inp);if(r==='end')ENDS++;return r};
-const run=(s,sec,stop,f)=>{let res=null;for(let i=0;i<Math.round(sec/.05);i++){if(stop&&stop())break;const r=step(s,f);if(r){res=r;break}}return res};
-const pick=(s,k)=>{const inp=blank(),j=s.order.indexOf(k);inp.taps=[{x:96,y:T.CY[j]+11}];inp.tap=inp.taps[0];s.t+=.05;g.step(s,.05,inp)};
-/* ---------------- five scenes in three stages ---------------- */
-{const F={};const s=S('rule');F.start={sci:s.sci,st:s.st,wrongLen:s.wrong.length,stars:s.stars,pad:g.pad,ab:g.ab};
- const seq=[],stSeq=[],starsAt=[];let res=null,t=0;let lastSci=-1;
- for(let i=0;i<4000&&!res;i++){const inp=blank();s.t+=.05;g.auto(s,inp);const sc0=s.sci,st0=s.stars;res=g.step(s,.05,inp);if(s.sci!==lastSci){lastSci=s.sci;seq.push(s.sci);stSeq.push(s.st)}if(s.stars>st0)starsAt.push([sc0,s.stars]);if(res==='end')break;t+=.05}
- F.seq=seq;F.stSeq=stSeq;F.starsAt=starsAt;F.res=res;F.stars=s.stars;F.t=r2(t);F.rate=g.rate(s);F.wrong=s.wrong.slice();F.ends=ENDS;
- F.rates=[[0,0,0,0,0],[0,1,0,0,0],[0,0,0,0,1],[0,2,1,0,0],[0,0,0,0,2],[1,1,1,1,1]].map(w=>g.rate({wrong:w}));F.stages=g.stages;F.lines=g.lines;F.sceneStage=T.SCENE_STAGE;F.titles=T.SCENES.map(x=>x.title);
- // the engine's banners: one per stage, in order
- const seen=[],ob=window.miniBanner;window.miniBanner=function(t){seen.push(t);return ob.apply(this,arguments)};
- __kitEnter(g.land);await new Promise(r=>setTimeout(r,60));startMini('rule');MS.i=g.setup.length;miniAct('mbegin');MS.auto=true;stopMiniLoop();let guard=0,maxSt=0;
- while(MS&&MS.mode==='play'&&guard++<4000){miniTick(.05);maxSt=Math.max(maxSt,MS.s.st||0)}
- F.banners=seen;F.mode=MS&&MS.mode;F.maxSt=maxSt;window.miniBanner=ob;closeMini();
- // a win needs the fifth star: with four stars lit and the fifth scene's good phase, nothing wins early
- const s2=S('rule');g.toStage(s2,2);F.toStage2={sci:s2.sci,st:s2.st,stars:s2.stars};let early=null;for(let i=0;i<30;i++){early=step(s2)}F.early=early;
- out.five=F}
-/* ---------------- a false promise fails ---------------- */
-{const P={};const sfxLog=[],osfx=window.sfx;window.sfx=function(n){sfxLog.push(n);return osfx.apply(this,arguments)};
- try{P.cards=T.PROMISE.cards;
-  const mk=()=>{const s=S('rule');g.toStage(s,2);P.start={sci:s.sci,st:s.st,stars:s.stars};return s};
-  // card 1: the false promise
-  {const s=mk();sfxLog.length=0;pick(s,1);let youMe=null,youDis=null;run(s,3,()=>s.ph==='every',()=>{});youMe={plan:s.me.plan,st:s.me.st,carry:s.me.carry,dis:s.sc.dis,shrugs:s.sc.shrugs};
-   const res=run(s,20,()=>s.ph==='bad');P.false={ph:s.ph,stars:s.stars,shut:s.sc.shut,shutK:r2(s.sc.shutK),sign:s.sc.sign,out:s.sc.out,shutter:sfxLog.includes('shutter'),topple:sfxLog.includes('topple'),star:sfxLog.includes('star'),res,wrong:s.wrong.slice(),tried:s.tried.slice(),youMe,lies:s.sc.lies,dis:s.sc.dis,ign:s.sc.ign,notes:s.sc.notes,line:s.sc.line.length}
-   // choose again: the scene is rebuilt
-   run(s,4,()=>s.ph==='choose');P.false.again={ph:s.ph,chaos:s.chaos};}
-  // card 2: promise now, decide later
-  {const s=mk();sfxLog.length=0;pick(s,2);run(s,3,()=>s.ph==='every');const youMe={plan:s.me.plan,shrugs:s.sc.shrugs,out:s.sc.out};let outAt=-1,handedAtOut=-1;
-   let res=null;for(let i=0;i<400&&s.ph!=='bad';i++){res=step(s);if(s.sc.out&&outAt<0){outAt=r2(s.u);handedAtOut=s.sc.handed}}
-   for(let i=0;i<60;i++)step(s);
-   P.decide={ph:s.ph,stars:s.stars,out:s.sc.out,sign:s.sc.sign,signK:r2(s.sc.signK),ledger:s.sc.ledger,gone:s.sc.gone,shut:s.sc.shut,shutter:sfxLog.includes('shutter'),handedAtOut,handedEnd:s.sc.handed,shrugs:s.sc.shrugs,outAt,youMe,wrong:s.wrong.slice()}}
-  // card 0: the working card
-  {const s=mk();sfxLog.length=0;pick(s,0);let res=run(s,14,()=>s.ph==='good');const st1={ph:s.ph,stars:s.stars,star:sfxLog.includes('star'),shut:s.sc.shut,out:s.sc.out,sign:s.sc.sign,repaid:s.sc.handed};res=run(s,3);P.keep={...st1,res,wrong:s.wrong.slice()}}
- }finally{window.sfx=osfx}
- out.promise=P}
-/* ---------------- the cards are shuffled ---------------- */
-{const C={slots:[[],[],[],[],[]],ok:true,texts:[],ords:[]};
- for(let n=0;n<30;n++){const s=S('rule');for(let i=0;i<5;i++){T.load(s,i);C.slots[i].push(s.order.indexOf(0));if([...s.order].sort().join()!=='0,1,2')C.ok=false;if(i===0&&n===0)C.ords.push(s.order.slice())}}
- C.distinct=C.slots.map(a=>[...new Set(a)].sort());C.texts=T.SCENES.map(x=>x.cards);C.three=T.SCENES.every(x=>x.cards.length===3&&new Set(x.cards).size===3);
- // drawn on screen: slot j shows card order[j]
- const cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);const s=S('rule');T.load(s,4);const seen=[],ot=window.mText;g.draw(s,c,0);C.rows=T.CY;out.cards=C}
-return out})()""")
-        await ctx.close()
-        F, Pm, C = r["five"], r["promise"], r["cards"]
-        okf = (F["start"]["sci"] == 0 and F["start"]["wrongLen"] == 5 and not F["start"]["pad"] and not F["start"]["ab"] and F["seq"] == [0, 1, 2, 3, 4] and F["stSeq"] == [0, 0, 1, 1, 2] and F["sceneStage"] == [0, 0, 1, 1, 2]
-               and F["starsAt"] == [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] and F["res"] == "win" and F["stars"] == 5 and F["wrong"] == [0] * 5 and F["rate"] == 3 and F["ends"] == 0
-               and F["rates"] == [3, 2, 2, 1, 1, 2] and F["banners"] == ["I · Lines and Wells", "II · Scales and Criers", "III · The Promise"] and F["maxSt"] == 2 and F["stages"] == ["Lines and Wells", "Scales and Criers", "The Promise"]
-               and F["toStage2"] == {"sci": 4, "st": 2, "stars": 4} and F["early"] is None and F["titles"] == ["The Bread Line", "The Well", "The Market Scales", "The Town Crier", "The Promise"])
-        self.add("p34", "rule_five_scenes", okf,
-                 f"auto played scenes {F['seq']} in stages {F['stSeq']} (bread, well | scales, crier | promise), a star in each ({F['starsAt']}), and the win came with exactly {F['stars']} stars after {F['t']} s; s.wrong has {F['start']['wrongLen']} entries; the engine showed the banners {F['banners']}; rate for max wrong 0/1/2 = {F['rates'][0]}/{F['rates'][1]}/{F['rates'][4]} (want 3/2/1); toStage(2) = scene {F['toStage2']['sci']} with {F['toStage2']['stars']} stars and no early win; tap-only (pad {F['start']['pad']}, A/B {F['start']['ab']}); the game returned \"end\" {F['ends']} times")
-        fa, de, ke = Pm["false"], Pm["decide"], Pm["keep"]
-        okp = (Pm["cards"] == ["Promise only what I mean to keep", "Make a false promise when I’m desperate", "Promise now, decide later"] and Pm["start"] == {"sci": 4, "st": 2, "stars": 4}
-               and fa["ph"] == "bad" and fa["shut"] and fa["shutK"] == 1 and fa["shutter"] and fa["stars"] == 4 and not fa["star"] and fa["wrong"][4] == 1 and fa["tried"] == [1] and fa["youMe"]["plan"] == "never" and fa["youMe"]["carry"] == "purse" and not fa["youMe"]["dis"] and fa["dis"] and fa["notes"] >= 2 and fa["line"] == 0 and fa["again"]["ph"] == "choose"
-               and de["out"] and de["sign"] is False and de["signK"] == 1 and de["ledger"] is False and de["gone"] and not de["shut"] and not de["shutter"] and de["stars"] == 4 and de["handedAtOut"] == de["handedEnd"] > 0 and de["youMe"]["plan"] == "repay" and de["youMe"]["shrugs"] == 0 and de["wrong"][4] == 1
-               and ke["ph"] == "good" and ke["stars"] == 5 and ke["star"] and not ke["shut"] and not ke["out"] and ke["sign"] and ke["res"] == "win" and ke["repaid"] >= 8)
-        self.add("p34", "rule_false_promise_fails", okp,
-                 f"Stage III cards are {Pm['cards']}; 'Make a false promise when I’m desperate': alone you took the purse and never came back ({fa['youMe']['plan']}, nobody noticed: distrust {fa['youMe']['dis']}), then everyone's notes piled up unread ({fa['notes']}), the line turned away ({fa['line']} left) and the booth shut (shutters closed {fa['shut']}, 'shutter' sound {fa['shutter']}); it ended in the {fa['ph']} phase with {fa['stars']} stars and no star sound ({fa['star']}); 'Promise now, decide later': you repaid ({Pm['decide']['youMe']['plan']}), then {de['shrugs']} shrugs, lending stopped at {de['outAt']} s (sign down {not de['sign']}, ledger closed {not de['ledger']}, window empty {de['gone']}), purses handed out before {de['handedAtOut']} and after {de['handedEnd']} (none after), shutters open ({not de['shut']}), no star ({de['stars']}); 'Promise only what I mean to keep': {ke['repaid']} purses went out and came back, the booth stayed open, fifth star lit ({ke['stars']}) and the game returned {ke['res']}")
-        sl = C["distinct"]
-        okc = (C["ok"] and all(len(x) >= 2 for x in sl) and C["three"] and all(len(t) == 3 for t in C["texts"]))
-        self.add("p34", "rule_cards_shuffled", okc,
-                 f"over 30 fresh inits of each of the 5 scenes the three cards were always the scene's three (a permutation of 0,1,2: {C['ok']}) and the right card sat in slots {sl} (want at least two different slots in every scene); every scene lists 3 distinct cards ({C['three']}) drawn at rows y={C['rows']}")
 
     async def p38(self, b):
         """Phase 38 (Plan 5 foundation): seven new scripts, the build tool, the 45 ARTI links, short games, the shared art key, the six helpers,
@@ -3813,6 +3842,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
 
         # 6) the three greetings are not repeated as the first line of their games
         ctx, pg, errs = await self.page(b)
+        await pg.evaluate("(async()=>{const ids=Object.keys(MINI).filter(i=>MINI[i].engine==='paint'&&!MINI[i].ready&&!MINI[i].hidden);if(!ids.length)return 0;await paintBoot();for(const id of ids)await paintScript('mini/g/'+id+'.js');return ids.length})()")  # Plan 6: a painted game's text is in its own file
         r = await pg.evaluate("""(()=>{const out=[];const greet={lights:'aquinas',corner:'mill',web:'gilligan'};
           for(const [gid,tid] of Object.entries(greet)){const first=MINI[gid].setup[0].slice(0,24);
             const said=TALK[tid].intro.some(l=>l.startsWith(first));if(said)out.push(gid)}

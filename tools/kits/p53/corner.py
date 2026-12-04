@@ -164,14 +164,15 @@ async def run(kit, b, pg, G):
     if getattr(kit.args, "mini_shots", None):
         PRE = ("(()=>{stopMiniLoop();" + HELP + "let s=__G.mk(%d);MS.s=s;miniPlay(false);miniPips();%s"
                "for(let i=0;i<%d;i++){const inp=L.inp();s.t+=.05;g.step(s,.05,inp)}for(let i=0;i<24;i++){g.view(s,performance.now());PAINT.frame(.05)}PAINT.render()})()")
-        warn = lambda k, ht: "adv(s,q=>q.H&&q.H.ph==='warn'&&q.H.k==='%s'&&q.H.t>=%s,1500);" % (k, ht)
+        warn = lambda k, ht: "adv(s,q=>q.H&&(q.H.ph==='warn'||%s>=3)&&q.H.k==='%s'&&q.H.t>=%s,1500);" % (ht, k, ht)
         skip_to = "for(let i=0;i<600&&!(s.H&&s.H.ph==='warn');i++){s.t+=.05;g.step(s,.05,L.inp())}"
         shots = [
             ("c_s1_stone_warn", 0, "s.gapT=0.1;" + warn("stone", 2.0), 0),
             ("c_s1_stone_out", 0, "s.gapT=0.1;" + warn("stone", 3.28), 0),
             ("c_s1_stop", 0, "s.gapT=0.1;" + warn("stone", 1.2) + "{const d=s.P[s.H.doer],c=ctr(d);L.tap(s,c[0],c[1])}", 4),
-            ("c_s1_purse", 0, "s.hi=1;s.gapT=0.1;" + warn("purse", 3.5), 0),
-            ("c_s1_shove", 0, "s.hi=2;s.gapT=0.1;" + warn("shove", 3.3), 0),
+            ("c_s1_purse", 0, "s.hi=1;s.gapT=0.1;" + warn("purse", 2.6), 0),
+            ("c_s1_purse_out", 0, "s.hi=1;s.gapT=0.1;" + warn("purse", 3.9), 0),
+            ("c_s1_shove", 0, "s.hi=2;s.gapT=0.1;" + warn("shove", 2.6), 0),
             ("c_s1_silence", 0, "s.gapT=999;{const p=s.P.find(q=>q.kind==='s'&&q.topic==='clock');tapP(s,p)}", 14),
             ("c_s1_end_offer", 0, "s.hi=5;s.gapT=0;adv(s,q=>q.out&&q.out.t>=1.0,400);", 0),
             ("c_s1_end_nod", 0, "s.hi=5;s.gapT=0;adv(s,q=>q.out&&q.out.t>=2.2,400);", 0),

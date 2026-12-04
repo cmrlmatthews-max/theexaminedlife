@@ -8,30 +8,31 @@
    The train (30 s from the fog line to its polite stop): if the time runs out it stops, backs into the fog and the scene repeats with the lens places kept (Wave II's lamp moves to another place on each try).
    Nobody is ever on or near the tracks: people stand only in the yard, 40 units or more from every rail. Fixed camera, tight cover (art/FRAMES-l1.md). Art handoff: tools/kits/p54/boss_b4.art.md */
 (function(){const P=window.PAINT,W=360,H=780;
-const ART={wup:"1977c8c3eee30ebb3b5a0b53209c24c4.png"}; /* only the existing Wanderer back-view sheet; back, atl and the four figure sheets arrive later (rects R, FIG below) */
+const ART={wup:"1977c8c3eee30ebb3b5a0b53209c24c4.png",back:"b694f96b0297097ec079ae4603c57d24.webp",atl:"d76595a7dfd6a94a3f1bf03040c3b8a1.webp",aq:"3317a974bebe0d7eeccfca1fc64c5944.png",kant:"f1c95dc7c17825acbf76603570228595.png",ml:"80f60d5f3417654075b907d9aaaacbb4.webp",wv:"cff1eee9828b38144ca61b9d2bb214d9.webp"}; /* the shared Wanderer back-view sheet; back (1280 x 2293, one layer); atl (one atlas, 1400 x 616 px, 2 px per unit, rects R, own aspect); aq, kant, ml (idle cells of lights, rule, corner, reused); wv (the painted Weaver, 4 cells of 160 x 220, idle cell 0, seen from behind; same file as web.js; weaverTex() is the code fallback) */
 /* ---------- constants (design units 360 x 780) ---------- */
 const COVER=[-54,-26,468,832]; /* tight cover: x, y, w, h of the back painting */
-const ENG=[180,252,200,196]; /* the Engine: feet x, feet y, width, height (top at y 56) */
-const EYES=[180,112,56,22]; /* furnace eyes: centre x, y, width, height */
-const GEARS=[[180,178,30,1],[232,206,13,-1],[128,206,13,-1],[146,96,11,-1],[214,96,11,1]]; /* gears: x, y, radius, turn direction */
-const CHEST=[180,178]; /* the Engine's chest: where the three beams meet */
-const BEAMY=124; /* y of the scale beam (behind the Engine's shoulders) */
-const PANS=[[46,196],[314,196]],PANSZ=[80,34]; /* scale pan centres (left = straight on, right = right branch) and size */
-const FIGF=[[32,192],[328,192]],FIGH=56; /* thinker feet on each pan; thinker height in units (idle only, no words) */
+const ENG=[180,252,200,196]; /* the Engine: feet x, feet y, width, height (top at y 56); the painted body keeps its own aspect: 155.5 x 196 */
+const EYES=[180,104,56,22]; /* furnace eyes: centre x, y, width, height (painted: 56 x 22.3, on the chimney head) */
+const GEARS=[[180,158,30,1],[136,176,11,-1],[224,176,11,-1]]; /* gears: x, y, radius, turn direction (the big one turns over the painted chest plate) */
+const CHEST=[180,158]; /* the Engine's chest: where the three beams meet */
+const BEAMY=140; /* y of the scale beam; it leaves the Engine by the two shoulder sockets */
+const SOCK=[[108,141],[254,139]]; /* the empty sockets of the painted body, where the beam arms leave */
+const PANS=[[46,190],[314,190]],PANSZ=[80,43]; /* scale pan centres (left = straight on, right = right branch) and size */
+const FIGF=[[32,187],[328,187]],FIGH=56; /* thinker feet on each pan; thinker height in units (idle only, no words) */
 const ICONP=[[66,184],[294,184]]; /* where the stop icon (what waits at that end) sits on a pan */
-const TRK={main:[[180,262],[180,470]],straight:[[180,470],[180,562]],right:[[182,470],[205,505],[245,530],[290,545]],siding:[[178,498],[150,520],[118,540],[88,556]]}; /* rails (polylines) */
-const JUNC=[180,470]; /* the junction */
-const FOGY=262; /* fog line: the train comes out of the fog just below it */
-const START=262,STOP=428,TRAVEL=30,GLIDE=452; /* train front y at the fog line, at its polite stop, run seconds (brief: 30 s), where a solved train rests in Waves I and II */
+const TRK={main:[[180,262],[180,388]],straight:[[180,388],[180,550]],right:[[182,392],[192,404],[216,426],[232,438],[248,450],[263,462],[277,474],[293,498],[306,522],[315,544]],siding:[[178,392],[168,404],[144,426],[128,438],[112,450],[97,462],[83,474],[67,498],[54,522],[45,544]]}; /* rails (polylines), measured on the painting (the fork sits at y 388, the three buffer blocks at y 540-566) */
+const JUNC=[180,388]; /* the junction */
+const FOGY=252; /* where the train comes out from behind the Engine */
+const START=252,STOP=360,TRAVEL=30,GLIDE=452; /* train front y at the fog line, at its polite stop, run seconds (brief: 30 s), where a solved train rests in Waves I and II */
 const TE=[28,66],TC=[26,52],TG=4; /* train engine and car sizes, gap between them */
-const CARP=[[180,100],[180,470],[178,498],[150,520],[118,540],[100,549]]; /* Wave III: the last car's path onto the siding */
-const ENGP=[[180,100],[180,470],[205,505],[245,530],[274,541]]; /* Wave III: the engine goes on along the right branch */
+const CARP=[[180,100],[180,390],[168,404],[144,426],[112,450],[83,474],[67,498],[61,508]]; /* Wave III: the last car's path onto the siding */
+const ENGP=[[180,100],[180,392],[192,404],[216,426],[232,438],[248,450],[263,462],[277,474],[293,498],[299,506]]; /* Wave III: the engine goes on along the right branch */
 const SOLVET=[2.4,2.4,3.8]; /* outro seconds after the third way is tapped, per wave */
 const LR=46,GRAB=38,TAPR=28,LIFT=26,THUMB=660,CV=150; /* lens radius (units); grab radius of a lens by touch; tap radius of the third way; held lens hovers LIFT above the thumb; taps below y 660 are the pad zone; cursor speed u/s */
 const KREG=[34,150,326,612]; /* where a lens centre may be dragged x0,y0,x1,y1 */
 const LREST=[[64,598],[180,598],[296,598]]; /* lens rests on the tray: gold (outcomes), silver (duties), bronze (care) */
 const BACK=.7; /* seconds a lens takes to glide back to its rest at a new wave */
-const WAVES=[{T:[124,404],kind:"bell"},{c:[[124,352],[124,436],[236,352],[236,436]],kind:"lamp"},{T:[132,492],kind:"switch"}]; /* where the third way hides (Wave II picks one of four places, never the same twice in a row) */
+const WAVES=[{T:[116,356],kind:"bell"},{c:[[100,342],[140,356],[260,342],[220,356]],kind:"lamp"},{T:[120,396],kind:"switch"}]; /* where the third way hides (Wave II picks one of four places, never the same twice in a row) */
 const OFFL=[[-64,-30],[-74,14],[-52,52]],OFF3=[[-64,-40],[-72,-4],[-30,-70]]; /* people around T (offsets from T, x mirrored when T is on the right) */
 const PEOPLE_Y=14; /* height above the feet where a person's marks sit */
 const WAND=[180,735],LANT_S=[14,-44],LANT_A=[-10,-26]; /* the Wanderer's feet; lantern offset: stand-in figure, painted figure */
@@ -39,7 +40,9 @@ const EYEA=[1,.78,.52,.28]; /* eye glow after 0, 1, 2, 3 waves solved */
 const FOG=[[60,300,70],[180,290,90],[300,300,70],[40,380,70],[130,360,70],[230,360,70],[320,380,70],[60,450,70],[150,440,80],[250,440,80],[330,460,60],[90,520,70],[180,540,80],[280,520,70]]; /* fog blobs: x, y, radius */
 const LC=[0xE9B84A,0xCBD3E6,0xD18E58],LEAD=0x100B15,GOLD=0xF5C66A,PALE=0xCFE0FF; /* lens colours, lead line, gold, pale */
 /* painted sheets (when they arrive): [x,y,w,h] in px, drawn at game size = rect / 2; the lead fits these */
-const R={engine_body:[2,2,400,392],pan:[406,2,160,68],gear:[570,2,128,128],eyes:[702,2,112,44],train_engine:[818,2,56,132],train_car:[878,2,52,104],lens_gold:[934,2,192,192],lens_silver:[1130,2,192,192],lens_bronze:[1326,2,192,192],bell:[2,398,72,72],signal_lamp:[78,398,60,80],switch:[142,398,80,80]};
+const R={engine_body:[2,2,311,392],pan:[317,2,160,86],gear:[481,2,128,128],eyes:[613,2,112,45],train_engine:[729,2,50,132],train_car:[783,2,46,104],lens_gold:[833,2,193,215],lens_silver:[1030,2,193,216],lens_bronze:[2,398,193,216],bell:[199,398,67,72],signal_lamp:[270,398,42,80],switch:[316,398,73,80]}; /* painted atlas, px; every part keeps its own aspect, game size = rect / 2 */
+const LENSC=[[47.9,59.5],[48.1,59.5],[47.9,59.8]]; /* where the glass disc centre lies inside each lens rect, game units (the bail loop sits above; the glass is cut out of the sprite) */
+const FB={engine_body:[200,196],pan:[80,34],eyes:[56,22],train_engine:[28,66],train_car:[26,52],bell:[36,36],signal_lamp:[30,40],switch:[40,40]}; /* stand-in sizes (art blocked) */
 const FIG={aq:{cols:4,clip:[0,0],sc:.28,pal:{cloak:"#1b1a26",skin:"#E3CDB4",trim:"#EDE6DA"}},kant:{cols:4,clip:[0,0],sc:.28,pal:{cloak:"#2A2A30",skin:"#E3CDB4",trim:"#D8D2C0"}},ml:{cols:4,clip:[0,0],sc:.28,pal:{cloak:"#232028",skin:"#E3CDB4",trim:"#5A4A3A"}},wv:{cols:4,clip:[0,0],sc:.28}}; /* thinker sheets: cells per row, idle cell, scale (cell px), stand-in palette */
 const SIDES=[["ml","wv"],["kant","aq"],["wv","kant"]]; /* who stands on the left and right pan in Waves I, II, III (the Weaver is a symbolic figure, never a portrait) */
 const ICONS=[["stall","clinic"],["letter","parcel"],["hut","hut2"]]; /* what waits at each end */
@@ -162,25 +165,26 @@ PAINT.game({id:"boss_b4",who:"b4",land:"l4",title:"The Three Lenses",boss:"b4",n
     V.key=P.light({x:20,y:330,r:280,color:0xFFD9A0,intensity:.2,flicker:.15});
     /* the Engine: a puppet of rigid parts (body, eyes, gears, beam, two pans) */
     const ec=V.ec=new PIXI.Container();ec.zIndex=-600;P.world.addChild(ec);
-    V.body=P.sprite(atx(V,"engine_body"),{x:ENG[0],y:ENG[1],ay:1,w:ENG[2],h:ENG[3],parent:ec});
+    const bz=sz(V,"engine_body");V.body=P.sprite(atx(V,"engine_body"),{x:ENG[0],y:ENG[1],ay:1,w:bz[0],h:bz[1],parent:ec});
     V.gears=GEARS.map(g=>P.sprite(atx(V,"gear"),{x:g[0],y:g[1],w:g[2]*2,h:g[2]*2,parent:ec}));
-    V.eyes=P.sprite(atx(V,"eyes"),{x:EYES[0],y:EYES[1],w:EYES[2],h:EYES[3],parent:ec});V.eyeg=P.sprite(T(V,"glow"),{x:EYES[0],y:EYES[1],w:120,h:60,parent:ec,alpha:.4});V.eyeg.blendMode="add";
+    const ez=sz(V,"eyes");V.eyes=P.sprite(atx(V,"eyes"),{x:EYES[0],y:EYES[1],w:ez[0],h:ez[1],parent:ec});V.eyeg=P.sprite(T(V,"glow"),{x:EYES[0],y:EYES[1],w:120,h:60,parent:ec,alpha:.4});V.eyeg.blendMode="add";
     V.eyel=P.light({x:EYES[0],y:EYES[1]+20,r:150,color:0xFF9A3A,intensity:.25});
     V.chain=new PIXI.Graphics();V.chain.zIndex=-595;P.world.addChild(V.chain);
-    V.pans=[0,1].map(i=>{const p=P.sprite(atx(V,"pan"),{x:PANS[i][0],y:PANS[i][1],w:PANSZ[0],h:PANSZ[1],parent:P.world});p.zIndex=-590;return p});
+    V.pans=[0,1].map(i=>{const pz=sz(V,"pan"),p=P.sprite(atx(V,"pan"),{x:PANS[i][0],y:PANS[i][1],w:pz[0],h:pz[1],parent:P.world});p.zIndex=-590;return p});
     V.pg=new PIXI.Graphics();V.pg.zIndex=-588;P.world.addChild(V.pg); /* stop icons and the two choice marks on the pans */
     V.fgs={};for(const k of ["aq","kant","ml","wv"])V.fgs[k]=thinker(V,k);
     /* tracks: glow lines and the two choices (a circle on the straight line, a triangle on the right branch) */
     V.tg=new PIXI.Graphics();V.tg.zIndex=-480;P.world.addChild(V.tg);
     /* people (in the fog), the train, the fog, the marks, the third way */
     for(let i=0;i<3;i++){const p=P.sprite(T(V,i===1?"personw":"personm"),{ax:.5,ay:1,w:22,h:36,parent:P.world,alpha:.4});p.zIndex=-440;V.pe.push(p)}
-    V.te=P.sprite(atx(V,"train_engine"),{w:TE[0],h:TE[1],parent:P.world,alpha:0});V.te.zIndex=-450;V.tc=P.sprite(atx(V,"train_car"),{w:TC[0],h:TC[1],parent:P.world,alpha:0});V.tc.zIndex=-451;
-    V.th=P.sprite(T(V,"glow"),{w:34,h:34,parent:P.world,alpha:0});V.th.blendMode="add";V.th.zIndex=-449;V.th.tint=0xFFE9A8;
+    const tez=sz(V,"train_engine"),tcz=sz(V,"train_car");V.te=P.sprite(atx(V,"train_engine"),{w:tez[0],h:tez[1],parent:P.world,alpha:0});V.tc=P.sprite(atx(V,"train_car"),{w:tcz[0],h:tcz[1],parent:P.world,alpha:0});
+    V.te.zIndex=V.atl?-611:-450;V.tc.zIndex=V.atl?-612:-451; /* painted: the train rolls out from behind the Engine's feet */
+    V.th=P.sprite(T(V,"glow"),{w:34,h:34,parent:P.world,alpha:0});V.th.blendMode="add";V.th.zIndex=V.atl?-610:-449;V.th.tint=0xFFE9A8;
     for(let i=0;i<FOG.length;i++){const f=P.sprite(T(V,"fog"),{x:FOG[i][0],y:FOG[i][1],w:FOG[i][2]*2.6,h:FOG[i][2]*1.6,parent:P.world,alpha:.5});f.zIndex=-300;V.fb.push(f)}
     V.mk=new PIXI.Graphics();V.mk.zIndex=-200;P.world.addChild(V.mk);
     V.tw=new PIXI.Container();V.tw.zIndex=-190;P.world.addChild(V.tw);
     V.twg=P.sprite(T(V,"glow"),{w:110,h:110,parent:V.tw,alpha:0});V.twg.blendMode="add";V.twg.tint=0xFFE9A0;
-    V.twb=P.sprite(atx(V,"bell"),{w:36,h:36,parent:V.tw});V.twl=P.sprite(atx(V,"signal_lamp"),{w:30,h:40,parent:V.tw});V.tws=P.sprite(atx(V,"switch"),{w:40,h:40,parent:V.tw});
+    const bsz=sz(V,"bell"),lsz=sz(V,"signal_lamp"),ssz=sz(V,"switch");V.twb=P.sprite(atx(V,"bell"),{w:bsz[0],h:bsz[1],parent:V.tw});V.twl=P.sprite(atx(V,"signal_lamp"),{w:lsz[0],h:lsz[1],parent:V.tw});V.tws=P.sprite(atx(V,"switch"),{w:ssz[0],h:ssz[1],parent:V.tw});
     V.tl=P.light({x:124,y:404,r:10,color:0xFFE9A0,intensity:0});
     V.sfx=new PIXI.Graphics();V.sfx.zIndex=-185;V.sfx.blendMode="add";P.world.addChild(V.sfx);
     /* the Wanderer watches from the tray's foot, back to us */
@@ -192,7 +196,7 @@ PAINT.game({id:"boss_b4",who:"b4",land:"l4",title:"The Three Lenses",boss:"b4",n
     /* the three lenses: shadow, tinted glass, painted rim; a soft light each */
     for(let i=0;i<3;i++){const c=new PIXI.Container();c.zIndex=30+i;P.world.addChild(c);
       const sh=P.sprite(T(V,"glow"),{x:6,y:12,w:LR*2.4,h:LR*2.4,parent:c,alpha:.25});sh.tint=0x000000;
-      const gl=new PIXI.Graphics();c.addChild(gl);const rim=P.sprite(V.atl?P.frameTex("atl",R["lens_"+["gold","silver","bronze"][i]]):T(V,"lens"+i),{w:(LR+2)*2,h:(LR+2)*2,parent:c});
+      const gl=new PIXI.Graphics();c.addChild(gl);const lr=R["lens_"+["gold","silver","bronze"][i]],rim=V.atl?P.sprite(P.frameTex("atl",lr),{ax:LENSC[i][0]/(lr[2]/2),ay:LENSC[i][1]/(lr[3]/2),w:lr[2]/2,h:lr[3]/2,parent:c}):P.sprite(T(V,"lens"+i),{w:(LR+2)*2,h:(LR+2)*2,parent:c});
       const halo=P.sprite(T(V,"glow"),{w:LR*3,h:LR*3,parent:c,alpha:.2});halo.blendMode="add";halo.tint=LC[i];
       V.ln.push({c,gl,rim,halo,lt:P.light({x:LREST[i][0],y:LREST[i][1],r:70,color:LC[i],intensity:.2})})}
     V.ov=new PIXI.Graphics();V.ov.zIndex=26;V.ov.blendMode="add";P.world.addChild(V.ov);
@@ -211,8 +215,9 @@ PAINT.game({id:"boss_b4",who:"b4",land:"l4",title:"The Three Lenses",boss:"b4",n
     V.body.tint=0xFFFFFF;
     const sw=rm||solved?0:Math.sin(tt*.8);for(let i=0;i<2;i++){const p=V.pans[i],dy=sw*(i?-1:1)*2;p.y=PANS[i][1]+dy;p.rotation=sw*(i?-1:1)*.03}
     const ch=V.chain;ch.clear();
-    ch.moveTo(PANS[0][0],BEAMY).lineTo(PANS[1][0],BEAMY).stroke({width:4,color:LEAD,alpha:.7});ch.moveTo(PANS[0][0],BEAMY).lineTo(PANS[1][0],BEAMY).stroke({width:2,color:0xB8743A,alpha:.9});
-    for(let i=0;i<2;i++){const px=PANS[i][0],py=V.pans[i].y-8;for(const dx of [-30,30]){ch.moveTo(px,BEAMY).lineTo(px+dx,py).stroke({width:2.6,color:LEAD,alpha:.6});ch.moveTo(px,BEAMY).lineTo(px+dx,py).stroke({width:1.2,color:0xE0A040,alpha:.7})}ch.circle(px,BEAMY,4).fill({color:0xE0A040}).stroke({width:1.2,color:LEAD})}
+    const BS=V.atl?[[PANS[0][0],BEAMY,SOCK[0][0],SOCK[0][1]],[SOCK[1][0],SOCK[1][1],PANS[1][0],BEAMY]]:[[PANS[0][0],BEAMY,PANS[1][0],BEAMY]];
+    for(const b of BS){ch.moveTo(b[0],b[1]).lineTo(b[2],b[3]).stroke({width:4,color:LEAD,alpha:.7});ch.moveTo(b[0],b[1]).lineTo(b[2],b[3]).stroke({width:2,color:0xB8743A,alpha:.9})}
+    for(let i=0;i<2;i++){const px=PANS[i][0],pn=V.pans[i],py=V.atl?pn.y-pn.height/2+3:pn.y-8,tops=V.atl?[[-25,0],[0,4],[26,0]]:[[-30,0],[30,0]];for(const t of tops){ch.moveTo(px,BEAMY).lineTo(px+t[0],py+t[1]).stroke({width:2.6,color:LEAD,alpha:.6});ch.moveTo(px,BEAMY).lineTo(px+t[0],py+t[1]).stroke({width:1.2,color:0xE0A040,alpha:.7})}ch.circle(px,BEAMY,4).fill({color:0xE0A040}).stroke({width:1.2,color:LEAD})}
     /* the pans: what waits at each end (an icon) and who stands there (a thinker, idle only), and the two choices marked */
     const pg=V.pg;pg.clear();const pu=rm?.8:.8+.2*Math.sin(tt*2);
     for(let i=0;i<2;i++){icon(pg,ICONS[s.st][i],ICONP[i][0],V.pans[i].y-6);const mx=PANS[i][0]+(i?-22:22),my=V.pans[i].y+4,col=i?0xC9A6FF:0x7FE3E0;
@@ -255,7 +260,7 @@ PAINT.game({id:"boss_b4",who:"b4",land:"l4",title:"The Three Lenses",boss:"b4",n
     const sf=V.sfx;sf.clear();if(solved){for(let i=0;i<3;i++){const uu=cl(sv*1.4-i*.18,0,1);if(uu>0&&uu<1)sf.circle(s.T[0],s.T[1],8+uu*60).stroke({width:2,color:0xFFE9A0,alpha:.6*(1-uu)})}}
     /* the lenses: glass tint, rim, glow; held one lifts a little */
     const gcl=V.ln;for(let i=0;i<3;i++){const o=gcl[i],held=s.kh===i,x=s.lx[i],y=s.ly[i];o.c.position.set(x,y);o.c.scale.set(held?1.07:1);
-      o.gl.clear();o.gl.circle(0,0,LR).fill({color:LC[i],alpha:held?.2:.13});o.gl.circle(0,0,LR).stroke({width:1.5,color:LC[i],alpha:held?.9:.5});
+      o.gl.clear();o.gl.circle(0,0,LR).fill({color:LC[i],alpha:V.atl?(held?.3:.2):(held?.2:.13)});o.gl.circle(0,0,LR).stroke({width:1.5,color:LC[i],alpha:held?.9:.5});
       o.halo.alpha=held?.5:.2+(rm?0:.04*Math.sin(tt*2+i));o.lt.set({x,y,r:80,intensity:held?.55:.22})}
     /* overlap tint: each pair's lens-shaped common area; where all three meet it is brightest, with a glow */
     const ov=V.ov;ov.clear();
@@ -308,10 +313,17 @@ function bloomLook(s,V,k){const rm=P.rm||!!s.rm,e=rm?1:eo(k),g=V.bg;g.clear();
   V.dawn.alpha=.5*e;V.sun.alpha=.7*e;V.sun.y=lerp(360,282,e);V.lamp.set({intensity:.4+.4*e,r:100})}
 /* a thinker on a pan: painted frames (idle only) or the toolkit's stand-in figure; the Weaver is a faceless hooded figure (never a likeness) */
 function thinker(V,k){const f=FIG[k];
-  if(k==="wv"&&!P.tex("wv")){const c=new PIXI.Container();c.zIndex=-585;P.world.addChild(c);const sp=P.sprite(T(V,"weaver"),{ax:.5,ay:.99,w:FIGH*.72,h:FIGH,parent:c});c.visible=false;
+  if(k==="wv"&&!P.tex("wv")){const c=new PIXI.Container();c.zIndex=-585;P.world.addChild(c);const sp=P.sprite(weaverTex(V),{ax:.5,ay:.99,w:160*.28,h:220*.28,parent:c});c.visible=false;
     return {c,face(d){sp.scale.x=Math.abs(sp.scale.x)*(d<0?-1:1);return this}}}
   const art=!!P.tex(k),h=P.frames({tex:k,cols:f.cols,rows:1,count:f.cols,fps:1,anchor:[.5,.99],clips:{idle:f.clip},style:{kind:"thinker",height:FIGH,palette:f.pal||{cloak:"#1E2E55",skin:"#E3CDB4",trim:"#EDE6DA"}}},{x:0,y:0,scale:art?f.sc:1,parent:P.world});
   h.c.zIndex=-585;h.c.visible=false;return h}
+/* the Weaver on a pan, idle: the same painting as web.js draws her now (cell 0 of its stand-in sheet: a hooded figure seen from behind, no face). One function, easy to swap for the painted sheet "wv" (then FIG.wv.sc and the cell are used instead). */
+function weaverTex(V){if(V.T.wvi)return V.T.wvi;const S=P.make("b4-wv",160,220,(c,w,h)=>{const cx=80;let g=c.createLinearGradient(0,40,0,h);g.addColorStop(0,"#2E4478");g.addColorStop(1,"#121C3C");c.fillStyle=g;
+  c.beginPath();c.moveTo(cx-18,52);c.quadraticCurveTo(cx-48,130,cx-56,h-6);c.lineTo(cx+56,h-6);c.quadraticCurveTo(cx+48,130,cx+18,52);c.closePath();c.fill();
+  c.strokeStyle="#A0612E";c.lineWidth=4;c.beginPath();c.moveTo(cx-56,h-8);c.lineTo(cx+56,h-8);c.stroke();
+  c.strokeStyle="rgba(245,198,106,.55)";c.lineWidth=1.4;for(let t=-1;t<=1;t+=2){c.beginPath();c.moveTo(cx+t*30,120);c.quadraticCurveTo(cx+t*44,170,cx+t*38,h-14);c.stroke()}
+  c.translate(cx,48);g=c.createLinearGradient(0,-30,0,16);g.addColorStop(0,"#34508A");g.addColorStop(1,"#18244A");c.fillStyle=g;
+  c.beginPath();c.moveTo(-24,16);c.quadraticCurveTo(-30,-14,0,-34);c.quadraticCurveTo(30,-14,24,16);c.quadraticCurveTo(0,26,-24,16);c.fill()});return V.T.wvi=S}
 /* a stop icon on a pan: what waits at that end (code drawn, small and calm) */
 function icon(g,k,x,y){const r=(a,b,w,h,c)=>g.rect(x+a,y+b,w,h).fill({color:c});
   if(k==="stall"){for(let i=0;i<4;i++)r(-8+i*4,-14,4,4,i%2?0xF0E6D0:0xC0503A);r(-8,-10,1.6,10,0x6A4A2A);r(6.4,-10,1.6,10,0x6A4A2A);r(-8,-4,16,4,0x9A7040);r(-4,-8,4,3,0xD8A860);r(1,-8,4,3,0xD8A860)}
@@ -319,6 +331,8 @@ function icon(g,k,x,y){const r=(a,b,w,h,c)=>g.rect(x+a,y+b,w,h).fill({color:c});
   else if(k==="letter"){r(-8,-12,16,11,0xF0E8D0);g.poly([x-8,y-12,x,y-6,x+8,y-12]).stroke({width:1,color:0xB8A880});r(-1.5,-7,4,4,0xC0503A)}
   else if(k==="parcel"){r(-8,-12,16,12,0xB08050);r(-1.5,-12,3,12,0xE8688A);r(-8,-7,16,2,0xE8688A);r(-4,-15,4,3,0xE8688A);r(1,-15,4,3,0xE8688A)}
   else{r(-8,-10,16,10,k==="hut"?0x6A7A9A:0x8A6A5A);g.poly([x-10,y-10,x,y-18,x+10,y-10]).fill({color:k==="hut"?0x3E7A80:0x9A5A3A});r(-2,-7,4,4,0xF5C66A)}}
+/* size of a part in units: painted (rect / 2, own aspect) or the stand-in size */
+function sz(V,n){const r=R[n];return V.atl&&r?[r[2]/2,r[3]/2]:FB[n]||[64,64]}
 /* a part of the Engine or a prop: painted (atl sheet) or its code stand-in */
 function atx(V,n){const r=R[n],t=V.atl&&r&&P.frameTex("atl",r);return t||T(V,n)}
 /* code-painted stand-ins: soft gradients and translucent layers in the Clockwork City palette */
