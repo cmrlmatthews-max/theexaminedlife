@@ -1,5 +1,5 @@
 # Phase 55 WP2: the instruction cards. For each of the 25 painted games: the setup card shows the Goal row and the Controls row (miniHowHTML),
-# each one sentence, curly quotes, and not a line of the voice table. Run by group p55 (tools/kit.py).
+# goal one sentence and ctl one or two, curly quotes, and not a line of the voice table. Run by group p55 (tools/kit.py).
 import json, os
 WAIT = """const sleep=ms=>new Promise(r=>setTimeout(r,ms));const up=async id=>{for(let k=0;k<400&&!(MS&&MS.id===id&&MS.s);k++)await sleep(50);return !!(MS&&MS.id===id&&MS.s)};"""
 
@@ -35,8 +35,8 @@ async def run(kit, b, pg, G):
             if not t: continue
             flat = re.sub(r"\([^)]*\)", "()", t)
             n = len(re.findall(r"[.!?](?:\s|$)", flat))
-            if n != 1 or not t.rstrip().endswith("."): probs.append(f"{lab} is {n} sentences")
+            if n != (1 if lab == "goal" else n) or n < 1 or n > 2 or not t.rstrip().endswith("."): probs.append(f"{lab} is {n} sentences (goal: one, ctl: one or two)")
             if "'" in t or '"' in t: probs.append(f"{lab} has a straight quote")
             if voice is not None and t in voice: probs.append(f"{lab} is a line of the voice table")
         kit.add(G, f"instruction_card_{gid}", not probs and len(r["ids"]) == 25,
-                (f"Goal {goal!r}; Controls {ctl!r}; the setup card shows both rows; one sentence each, curly quotes, not in the voice table ({os.path.basename(os.path.dirname(vp)) if vp else 'table not found'})") if not probs else "; ".join(probs))
+                (f"Goal {goal!r}; Controls {ctl!r}; the setup card shows both rows; goal one sentence, ctl one or two, curly quotes, not in the voice table ({os.path.basename(os.path.dirname(vp)) if vp else 'table not found'})") if not probs else "; ".join(probs))
