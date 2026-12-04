@@ -1,4 +1,4 @@
-<!-- ============ ARCADE (test page only): every mini-game and boss round, practice only, nothing saved ============ -->
+<!-- ============ ARCADE (test page only): the 25 painted games and 4 boss rounds, practice only, nothing saved ============ -->
 <style>
 #arcade{z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:var(--parch);
   background:radial-gradient(ellipse at 50% 0%,#2E2240 0%,#16101F 55%,#0E0B1A 100%) fixed}
@@ -33,18 +33,22 @@
 </div></section>
 <script>
 (function(){
-  /* practice only: nothing is written anywhere */
+  /* practice only: nothing is written anywhere. Voice and sound are off in memory only (never through setVoice or setSound, which write localStorage). */
   saveLocal=function(){};persist=function(){};saveMiniResult=function(){};miniAwardArt=function(){};
+  VOICE_ON=false;SND_ON=false;if(typeof voStop==="function")voStop();
+  try{const _n=function(){};Storage.prototype.setItem=_n;Storage.prototype.removeItem=_n;Storage.prototype.clear=_n}catch(e){} /* a last guard: the Arcade shares the origin (and the save) of the game */
   const arc=$("#arcade"),list=$("#arcList");
-  const LV=[["l1","Level I"],["l2","Level II"],["l3","Level III"],["l4","Level IV"]];
+  /* rows come from the stubs in MINI: the 4 lands in order; in each land the thinker games in the order of LEVELS[].ph, then the boss round. Stage buttons come from g.stages (a stub has no toStage before its file loads). */
+  function idsOf(L){const out=[],all=Object.keys(MINI).filter(id=>MINI[id].engine==="paint"&&!MINI[id].hidden&&MINI[id].land===L.id); /* only the painted stubs: an old game that a page still loads never shows */
+    L.ph.forEach(who=>all.filter(id=>!MINI[id].boss&&MINI[id].who===who).forEach(id=>out.push(id)));
+    all.filter(id=>MINI[id].boss&&MINI[id].boss===L.boss).forEach(id=>out.push(id));return out}
   function row(id){const g=MINI[id],who=g.boss?"Boss round":speakerName(g.who),st=g.stages||[];
-    const btns=st.length&&g.toStage&&!g.short?st.map((nm,i)=>`<button data-arc="${id}" data-st="${i}">Stage ${ROMAN[i]}<small>${esc(nm)}</small></button>`).join("")
+    const btns=st.length?st.map((nm,i)=>`<button data-arc="${id}" data-st="${i}">Stage ${ROMAN[i]}<small>${esc(nm)}</small></button>`).join("")
       :`<button data-arc="${id}" data-st="0">Play</button>`;
-    return `<div class="ag${g.boss?" boss":""}"><div class="at"><b>${esc(g.title)}</b><span>${esc(who)}</span></div><div class="ab">${btns}</div></div>`}
-  function render(){list.innerHTML=LV.map(([k,nm])=>{const ids=Object.keys(MINI).filter(id=>MINI[id].land===k);if(!ids.length)return "";
-    const lc=(LEVEL_DEFS[k]&&LEVEL_DEFS[k].accent)||"var(--"+k+")",reg=REGIONS[k]?" · "+REGIONS[k]:"";
-    ids.sort((a,b)=>(!!MINI[a].boss)-(!!MINI[b].boss));
-    return `<section style="--lc:${lc}"><h2><i></i>${nm}${esc(reg)}</h2>${ids.map(row).join("")}</section>`}).join("")}
+    return `<div class="ag${g.boss?" boss":""}" data-id="${id}"><div class="at"><b>${esc(g.title)}</b><span>${esc(who)}</span></div><div class="ab">${btns}</div></div>`}
+  function render(){list.innerHTML=LEVELS.map(L=>{const ids=idsOf(L);if(!ids.length)return "";
+    const lc=(LEVEL_DEFS[L.id]&&LEVEL_DEFS[L.id].accent)||"var(--"+L.id+")",reg=REGIONS[L.id]?" · "+REGIONS[L.id]:"";
+    return `<section style="--lc:${lc}" data-land="${L.id}"><h2><i></i>Level ${L.num}${esc(reg)}</h2>${ids.map(row).join("")}</section>`}).join("")}
   function open(){arc.classList.remove("hide")}
   const _show=show;
   show=function(id){if(id==="world"||id==="title"||id==="talk"){TK=null;_show("title");open();return}arc.classList.add("hide");_show(id)};
@@ -54,9 +58,9 @@
     if(MS.mode==="result"&&!b.querySelector('[data-act="magain"]'))b.insertAdjacentHTML("beforeend",'<button class="reply soft" data-act="magain">Play again</button>');
     if(MS.mode!=="result"&&!b.querySelector('[data-act="mleave"]'))b.insertAdjacentHTML("beforeend",'<button class="reply soft" data-act="mleave">Leave</button>')};
   list.addEventListener("click",e=>{const t=e.target.closest("[data-arc]");if(!t)return;e.stopPropagation();sfx("tap");
-    const id=t.dataset.arc,n=+t.dataset.st||0,g=MINI[id];if(!g)return;
-    startMini(id,{replay:true});
-    if(n>0&&g.toStage&&MS){MS.s=newMiniState(g);g.toStage(MS.s,n);miniPips()}});
+    const id=t.dataset.arc,n=+t.dataset.st||0;if(!MINI[id])return;
+    startMini(id,{replay:true,stage:n,from:"arcade"})}); /* Phase 55 WP0: the engine applies the stage and "from" once the game is open */
+  window.__arcRender=render; /* for the kit: render the list again after a stub is added */
   render();show("title");
 })();
 </script>
