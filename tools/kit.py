@@ -166,10 +166,13 @@ class Kit:
         d = os.path.join(os.path.dirname(self.path), "mini")
         return sorted(glob.glob(os.path.join(d, "*.js"))) if os.path.isdir(d) else []
 
-    def all_src(self):
+    def all_src(self, games=False):
         """The page plus every mini/*.js file (Phase 29 split the games out of the page)."""
         parts = [open(self.path, encoding="utf-8").read()]
         for f in self.mini_files():
+            parts.append(open(f, encoding="utf-8").read())
+        # Phase 55 WP6: with games=True the painted game files (mini/g/*.js) are added: they hold the game text now (the old scripts moved to mini/_retired/)
+        for f in ([] if not games else sorted(glob.glob(os.path.join(os.path.dirname(self.path), "mini", "g", "*.js")))):
             parts.append(open(f, encoding="utf-8").read())
         return "\n".join(parts)
 
@@ -872,12 +875,28 @@ class Kit:
         home = next((g for g, ids in self.PAINT_GROUPS.items() if gid in ids), "p49g")
         self.add(group, name, None, f"retired: {gid} is painted (tested in {home})")
 
+    # Phase 55 WP6: the 41 games cut by Plan 6 (Appendix B). They are not on the page any more; their old checks give one INFO line each.
+    CUT_IDS = frozenset("goalkeeper voices crowd tornpage oncemore absurd excuses medal becoming rosary zenletter "
+                        "hemlock cloak waxtablet peripatos gate cure letters sealring chain crutch morning danube "
+                        "bodhi alms slips buffalo ding claypot analects zither sitting sandal "
+                        "summa ox kantwalk citymap poems petition different tellmore".split())
+
+    def retire_cut(self, group, name, gid):
+        """Phase 55: an old check of a game that was cut (Plan 6 Appendix B): one INFO line, nothing runs."""
+        self.add(group, name, None, f"retired: {gid} was cut (Plan 6 Appendix B)")
+
+    def retire_old(self, group, name, subject):
+        """Phase 55: an old check of a retired internal (old pixel plate, old script, old build tool): one INFO line, nothing runs."""
+        self.add(group, name, None, f"retired: {subject} is retired (Phase 55)")
+
     async def mini_suite(self, b, group, ids):
         """Reusable checks for any list of mini-game ids (Phases 20-25 call this with their own ids)."""
         pset = await self.painted_set(b)  # Plan 6: the old pixel-game suite does not apply to a painted game
         for gid in [i for i in ids if i in pset]:
             self.retire(group, f"mini_{gid}", gid)
-        ids = [i for i in ids if i not in pset]
+        for gid in [i for i in ids if i in self.CUT_IDS and i not in pset]:
+            self.retire_cut(group, f"mini_{gid}", gid)  # Phase 55: a cut game is not on the page
+        ids = [i for i in ids if i not in pset and i not in self.CUT_IDS]
         if not ids:
             return
         runs = {}
@@ -930,81 +949,89 @@ class Kit:
                 self.add(group, f"mini_{id}_short", ok, f"short game: {sh['stages']} stage (want 1), {sh['setup']} setup lines (want 1-2), bloom {sh['bloomT']} s (want 1.5-2.5), own plate {sh['plate']} (want none), art key {sh['art']!r}")
 
     async def p20(self, b):
-        # Plan 6: Sisyphus is painted now; the page checks of the mini-game stage use Goalkeeper (camus:2), an old game that stays old
+        # Phase 55 WP6: the page checks of the mini-game stage run on a painted game: Sisyphus (artifact spots camus:0, camus:1, camus:2).
+        # The old sample was Goalkeeper (cut). A painted game opens at once through startMini/paintOpen; the checks wait until MS holds it.
+        UP = """const sleep=ms=>new Promise(r=>setTimeout(r,ms));const up=async(id,n)=>{for(let k=0;k<(n||300)&&!(MS&&MS.id===id&&MS.s);k++)await sleep(50);return !!(MS&&MS.id===id)};
+          const GID='sisyphus',SK='camus';"""
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+        r = await pg.evaluate("""(async()=>{""" + UP + """
           __kitEnter('l1');await sleep(150);const l0=last;await sleep(150);const moving=last!==l0;
-          startMini('goalkeeper');await sleep(60);const others=['title','story','world','talk','reveal','panel','credits'].filter(x=>!document.querySelector('#'+x).classList.contains('hide'));
+          startMini(GID);await up(GID);await sleep(60);const others=['title','story','world','talk','reveal','panel','credits'].filter(x=>!document.querySelector('#'+x).classList.contains('hide'));
           const a=last;await sleep(200);const stopped=last===a;
           return {has:!!document.querySelector('#mini')&&!!document.querySelector('#mcv'),shown:!document.querySelector('#mini').classList.contains('hide'),scr:screen,others,moving,stopped}})()""")
         ok = r["has"] and r["shown"] and r["scr"] == "mini" and not r["others"] and r["moving"] and r["stopped"]
-        self.add("p20", "mini_stage", ok, f"#mini and #mcv exist={r['has']}; shown={r['shown']}; other screens visible={r['others']}; world loop was running={r['moving']}, stopped={r['stopped']}")
+        self.add("p20", "mini_stage", ok, f"(Sisyphus) #mini and #mcv exist={r['has']}; shown={r['shown']}; other screens visible={r['others']}; world loop was running={r['moving']}, stopped={r['stopped']}")
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(()=>{__kitDef('l1');const a=arts.find(x=>x.id==='camus'&&x.i===2);delete P.f['camus:2'];const l1=artLabel(a);P.f['camus:2']=1;const l2=artLabel(a);
           const b=arts.find(x=>x.id==='frankl'&&x.i===0);delete P.f['frankl:0'];return {l1,l2,g:a.g,plain:artLabel(b)}})()""")
-        self.add("p20", "mini_prompt", r["l1"] == "Play" and r["l2"] == "Look again" and r["plain"] == "Examine",
-                 f"unfound chip: {r['l1']!r}; found: {r['l2']!r}; an ordinary artifact: {r['plain']!r}")
+        self.add("p20", "mini_prompt", r["l1"] == "Play" and r["l2"] == "Look again" and r["plain"] == "Examine" and r["g"] == "sisyphus",
+                 f"unfound chip: {r['l1']!r}; found: {r['l2']!r}; an ordinary artifact: {r['plain']!r}; camus:2 opens {r['g']!r}")
         await ctx.close()
 
+        # pressA at the first spot opens the game; setup cards; Begin; a win; the result card; Continue gives the artifact and the sign
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(100);
-          P.f['camus:0']=1;P.f['camus:1']=1;delete P.f['camus:2'];delete P.m.goalkeeper;
-          const a=arts.find(x=>x.id==='camus'&&x.i===2);if(signState)closeSign();interactTarget={t:'art',a};pressA();await sleep(50);
-          const opened=screen==='mini';miniAct('mnext');miniAct('mnext');const how=!!document.querySelector('#mCard [data-act="mbegin"]');miniAct('mbegin');const playing=MS&&MS.mode==='play';
+        r = await pg.evaluate("""(async()=>{""" + UP + """__kitEnter('l1');await sleep(100);
+          P.f={};delete P.m.sisyphus;
+          const a=arts.find(x=>x.id===SK&&x.i===0);if(signState)closeSign();interactTarget={t:'art',a};pressA();const opened=await up(GID);await sleep(50);const inMini=opened&&screen==='mini';const startSt=MS&&MS.s?MS.s.st:-1;
+          miniAct('mnext');miniAct('mnext');const how=!!document.querySelector('#mCard [data-act="mbegin"]');miniAct('mbegin');const playing=MS&&MS.mode==='play';
           miniWin();miniResult();await sleep(50);const btn=document.querySelector('#mCard [data-act="mcontinue"]');btn&&btn.click();await sleep(50);
-          return {opened,how,playing,f:!!P.f['camus:2'],world:screen==='world',sign:document.querySelector('#signText').textContent,want:ARTI.camus.items[2].text[0],
-            signOpen:!document.querySelector('#signbox').classList.contains('hide'),m:P.m.goalkeeper||null}})()""")
-        ok = r["opened"] and r["how"] and r["playing"] and r["f"] and r["world"] and r["signOpen"] and r["sign"] == r["want"] and r["m"] and r["m"].get("won")
-        self.add("p20", "mini_flow", bool(ok), f"pressA opened #mini={r['opened']}; Begin shown after setup={r['how']}; playing={r['playing']}; after Continue: P.f camus:2={r['f']}, #world={r['world']}, sign shows chip text={r['signOpen'] and r['sign']==r['want']}; P.m.goalkeeper={r['m']}")
+          return {opened:inMini,startSt,how,playing,f:!!P.f['camus:0'],f1:!!P.f['camus:1'],world:screen==='world',sign:document.querySelector('#signText').textContent,want:ARTI.camus.items[0].text[0],
+            signOpen:!document.querySelector('#signbox').classList.contains('hide'),m:P.m.sisyphus||null}})()""")
+        ok = r["opened"] and r["startSt"] == 0 and r["how"] and r["playing"] and r["f"] and not r["f1"] and r["world"] and r["signOpen"] and r["sign"] == r["want"] and r["m"] and r["m"].get("won")
+        self.add("p20", "mini_flow", bool(ok), f"(Sisyphus) pressA at camus:0 opened #mini={r['opened']} at stage {r['startSt']}; Begin shown after setup={r['how']}; playing={r['playing']}; after Continue: P.f camus:0={r['f']} (camus:1 {r['f1']}), #world={r['world']}, sign shows chip text={r['signOpen'] and r['sign']==r['want']}; P.m.sisyphus={r['m']}")
         await ctx.close()
 
+        # Walk on: the last stage (camus:2, with 0 and 1 found) gives its artifact; not after 1 try, yes after 2; by time after 3 minutes (4 for a long game), not 2
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);delete P.f['camus:2'];MSESS.goalkeeper={tries:0,t:0};
-          const a=arts.find(x=>x.id==='camus'&&x.i===2);startMini('goalkeeper',{art:a});miniAct('mbegin');
+        r = await pg.evaluate("""(async()=>{""" + UP + """__kitEnter('l1');await sleep(80);P.f={'camus:0':1,'camus:1':1};MSESS[GID]={tries:0,t:0};
+          const a=arts.find(x=>x.id===SK&&x.i===2);startMini(GID,{art:a});const op=await up(GID);const st=MS.s.st;miniAct('mnext');miniAct('mnext');miniAct('mbegin');
           miniEnd();const after1=!!document.querySelector('#mCard [data-act="mwalk"]');miniAct('mtry');miniEnd();
           const btn=document.querySelector('#mCard [data-act="mwalk"]');if(btn)btn.click();const walked=!!MS&&MS.mode==='walked';
-          const c=document.querySelector('#mCard [data-act="mcontinue"]');if(c)c.click();await sleep(30);
-          const byTime=(()=>{MSESS.goalkeeper={tries:0,t:121};startMini('goalkeeper');miniAct('mbegin');miniPause();const early=!!document.querySelector('#mCard [data-act="mwalk"]');closeMini();
-            MSESS.goalkeeper={tries:0,t:181};startMini('goalkeeper');miniAct('mbegin');miniPause();const w=!!document.querySelector('#mCard [data-act="mwalk"]');closeMini();return w&&!early})(); /* Phase 29 (G8): 3 minutes, not 2 */
-          return {after1,shown:!!btn,walked,f:!!P.f['camus:2'],world:screen==='world',byTime}})()""")
-        ok = (not r["after1"]) and r["shown"] and r["walked"] and r["f"] and r["world"] and r["byTime"]
-        self.add("p20", "mini_walk_on", bool(ok), f"after 1 try: {r['after1']} (want False); after 2 tries: {r['shown']}; clicking it earns the chip={r['f']}; back in world={r['world']}; shown in pause after 3 minutes, not 2={r['byTime']}")
+          const c=document.querySelector('#mCard [data-act="mcontinue"]');if(c)c.click();await sleep(30);const f=!!P.f['camus:2'],world=screen==='world';
+          const lim=MINI[GID].long?240:180;
+          const byTime=await (async()=>{MSESS[GID]={tries:0,t:lim-60};startMini(GID);await up(GID);miniAct('mbegin');miniPause();const early=!!document.querySelector('#mCard [data-act="mwalk"]');closeMini();
+            MSESS[GID]={tries:0,t:lim+1};startMini(GID);await up(GID);miniAct('mbegin');miniPause();const w=!!document.querySelector('#mCard [data-act="mwalk"]');closeMini();return w&&!early})();
+          return {op,st,after1,shown:!!btn,walked,f,world,byTime,lim}})()""")
+        ok = r["op"] and r["st"] == 2 and (not r["after1"]) and r["shown"] and r["walked"] and r["f"] and r["world"] and r["byTime"]
+        self.add("p20", "mini_walk_on", bool(ok), f"(Sisyphus, last stage) opened at stage {r['st']}; after 1 try: {r['after1']} (want False); after 2 tries: {r['shown']}; clicking it earns the chip={r['f']}; back in world={r['world']}; shown in pause after {r['lim']//60} minutes, not {r['lim']//60-1}={r['byTime']}")
         await ctx.close()
 
+        # the talk menu: "Play Sisyphus’s Hill again" when the artifact is found and the game has been played; a replay changes no artifact
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);
-          P.c.camus=3;P.m.goalkeeper={best:1,plays:1,won:true,at:1};P.f['camus:2']=1;const before=JSON.stringify(P.f); /* Phase 38 (A8): the menu lists a game only when its artifact is found */
+        r = await pg.evaluate("""(async()=>{""" + UP + """__kitEnter('l1');await sleep(80);
+          P.c.camus=3;P.m.sisyphus={best:1,plays:1,won:true,at:Date.now(),v:6};P.f['camus:0']=1;const before=JSON.stringify(P.f);
           startTalk(npcs.find(x=>x.id==='camus'));const ch=TK.steps.find(s=>s.t==='choice');const labels=ch.opts.map(o=>o.l);TK.i=TK.steps.indexOf(ch);
-          choose(ch.opts.findIndex(o=>o.a==='mini'));const inMini=screen==='mini'&&!!MS&&MS.replay;miniAct('mbegin');miniWin();miniResult();
+          choose(ch.opts.findIndex(o=>o.a==='mini'));await up(GID);const inMini=screen==='mini'&&!!MS&&MS.replay;miniAct('mbegin');miniWin();miniResult();
           const b=document.querySelector('#mCard [data-act="mcontinue"]');if(b)b.click();await sleep(30);
           return {labels,inMini,same:JSON.stringify(P.f)===before,world:screen==='world'}})()""")
-        want = "Play Goalkeeper again"
+        want = "Play Sisyphus’s Hill again"
         self.add("p20", "mini_replay", want in r["labels"] and r["inMini"] and r["same"] and r["world"],
                  f"choices include {want!r}={want in r['labels']}; replay opened={r['inMini']}; P.f unchanged={r['same']}; back in world={r['world']}")
         await ctx.close()
 
+        # a painted entry (v:6) merges as before: best 3, plays 5, won, at 2, and persist() writes it to the cloud
         base = {"c": {}, "a": {}, "w": {}, "f": {}, "intro": True, "ts": {"reset": 100, "a": 0, "w": 0}}
         ctx, pg, errs = await self.page(b, init=self._fake_cloud(
-            {**base, "m": {"goalkeeper": {"best": 1, "plays": 5, "won": False, "at": 1}}},
-            {**base, "m": {"goalkeeper": {"best": 3, "plays": 2, "won": True, "at": 2}}}))
+            {**base, "m": {"sisyphus": {"best": 1, "plays": 5, "won": False, "at": 1780000000000, "v": 6}}},
+            {**base, "m": {"sisyphus": {"best": 3, "plays": 2, "won": True, "at": 1780000000001, "v": 6}}}))
         await pg.wait_for_timeout(400)
-        r = await pg.evaluate("({m:P.m.goalkeeper,cloud:window.__cloud&&window.__cloud.m&&window.__cloud.m.goalkeeper})")
+        r = await pg.evaluate("({m:P.m.sisyphus,cloud:window.__cloud&&window.__cloud.m&&window.__cloud.m.sisyphus})")
         m = r["m"] or {}
-        ok = m.get("best") == 3 and m.get("plays") == 5 and m.get("won") is True and m.get("at") == 2 and (r["cloud"] or {}).get("best") == 3
-        self.add("p20", "mini_save_sync", ok, f"merged P.m.goalkeeper={m}; persist() wrote m to the cloud={bool(r['cloud'])}")
+        ok = m.get("best") == 3 and m.get("plays") == 5 and m.get("won") is True and m.get("at") == 1780000000001 and (r["cloud"] or {}).get("best") == 3
+        self.add("p20", "mini_save_sync", ok, f"merged P.m.sisyphus={m}; persist() wrote m to the cloud={bool(r['cloud'])}")
         await ctx.close()
 
         ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);startMini('goalkeeper');miniAct('mbegin');
+        r = await pg.evaluate("""(async()=>{""" + UP + """__kitEnter('l1');await sleep(80);startMini(GID);await up(GID);miniAct('mbegin');
           const kd=key=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true})),ku=key=>document.body.dispatchEvent(new KeyboardEvent('keyup',{key,bubbles:true}));
           kd('ArrowLeft');await sleep(90);const dx=MS.inp.dx;kd('z');await sleep(90);const a=MS.inp.a;ku('ArrowLeft');ku('z');await sleep(60);const released=MS.inp.dx===0&&!MS.inp.a;
           kd('Escape');await sleep(30);const paused=MS.mode==='pause';kd('Escape');await sleep(30);const resumed=MS.mode==='play';
           kd('ArrowRight');window.dispatchEvent(new Event('blur'));await sleep(60);const blurred=MS.inp.dx===0;
           return {dx,a,released,paused,resumed,blurred}})()""")
         ok = r["dx"] == -1 and r["a"] and r["released"] and r["paused"] and r["resumed"] and r["blurred"]
-        self.add("p20", "mini_keyboard", ok, "; ".join(f"{k}={v}" for k, v in r.items()))
+        self.add("p20", "mini_keyboard", ok, "(Sisyphus) " + "; ".join(f"{k}={v}" for k, v in r.items()))
         await ctx.close()
 
         await self.mini_suite(b, "p20", ["sisyphus"])
@@ -1188,16 +1215,9 @@ class Kit:
     # ---------------- PHASE 28 ----------------
     # ---------------- PHASE 29: foundations (split files, 2x stage, art loading, stages, plates) ----------------
     async def p29(self, b):
-        ALL = ["sisyphus","goalkeeper","idols","cages","mean","gadfly","yours","thieves","above","lute","water","kitchen","butterfly",
-               "lights","corner","web","rule","boss_b1","boss_b2","boss_b3","boss_b4"]
-        FILES = ["fx","l1","l2","l3","l4","boss"]
-        page_src = open(self.path, encoding="utf-8").read()
-        left = sorted(set(re.findall(r"MINI\.(\w+)\s*=", page_src)))
-        ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("((ids,files)=>({loaded:files.filter(f=>!MINI_LOADED[f]),missing:ids.filter(i=>!MINI[i])}))(" + json.dumps(ALL) + "," + json.dumps(FILES) + ")")
-        ok = not r["loaded"] and not r["missing"] and not left and not errs
-        self.add("p29", "split_files", ok, f"scripts not loaded: {r['loaded'] or 'none'}; ids not registered: {r['missing'] or 'none'}; MINI.<id>= left in the page: {left or 'none'}; errors: {errs[:2] or 'none'}")
-        await ctx.close()
+        # Phase 55 WP6: the 13 old game scripts are in mini/_retired/ and no longer load. The old split_files check (old scripts loaded, old ids registered) is retired;
+        # its page facts are tested by p38 old_scripts_retired (no old MINI_LOADED key, no <script src> to an old file) and p55 gallery_lists_games (exactly the 25 painted ids).
+        self.retire_old("p29", "split_files", "the split of the old game scripts (l1 to l4, f1 to f3, s1 to s4, boss, fx; tested now by p38 old_scripts_retired and p55 gallery_lists_games)")
 
         files = self.mini_files()
         bad = []
@@ -1208,22 +1228,9 @@ class Kit:
         sizes = ", ".join(f"{os.path.basename(f)} {os.path.getsize(f)/1024:.1f} KB" for f in files)
         self.add("p29", "split_syntax", bool(files) and not bad, f"node --check failed: {bad or 'none'}; page {os.path.getsize(self.path)/1024:.1f} KB; {sizes}")
 
-        SAFE_FILE, SAFE_WHO, SAFE_G = "mini/l1.js", "camus", "goalkeeper"  # Plan 6: an old game that stays old (the l2.js games are painted now)
-        ctx, pg, errs = await self.page(b, block=[SAFE_FILE])
-        r = await pg.evaluate("""(async([who,gid])=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(120);
-          const a=arts.find(x=>x.id===who&&x.g===gid);delete P.f[who+':'+a.i];const label=artLabel(a);
-          if(signState)closeSign();interactTarget={t:'art',a};pressA();await sleep(60);
-          return {has:!!MINI[gid],label,scr:screen,sign:!document.querySelector('#signbox').classList.contains('hide'),found:!!P.f[who+':'+a.i]}})""" + "(" + json.dumps([SAFE_WHO, SAFE_G]) + ")")
-        ok = (not r["has"]) and r["label"] == "Examine" and r["scr"] == "world" and r["sign"]
-        self.add("p29", "split_safety", ok, f"with {SAFE_FILE} blocked: MINI.{SAFE_G} defined={r['has']} (want False); chip label={r['label']!r}; pressA stays in {r['scr']!r} and opens the sign={r['sign']}")
-        await ctx.close()
+        self.retire_old("p29", "split_safety", "the old script file mini/l1.js (a blocked painted game script is tested by p47 paint_load_fail_safe)")  # Phase 55 WP6
 
-        ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(()=>{startMini('goalkeeper');const c=document.querySelector('#mcv'); /* Plan 6: an old game (Sisyphus is painted) */const w=parseFloat(c.style.width),h=parseFloat(c.style.height);
-          const k=Math.round(w*devicePixelRatio/384);closeMini();return {cw:c.width,ch:c.height,w,h,k,whole:Math.abs(w*devicePixelRatio/384-k)<1e-6}})()""")
-        ok = r["cw"] == 384 and r["ch"] == 640 and r["whole"] and r["k"] == 3
-        self.add("p29", "hd_stage", ok, f"canvas {r['cw']}x{r['ch']} (want 384x640); on-screen {r['w']:.1f}x{r['h']:.1f} pt; k={r['k']} device pixels per canvas pixel (want 3 at 393 pt, a whole step={r['whole']})")
-        await ctx.close()
+        self.retire_old("p29", "hd_stage", "the 2x canvas stage #mcv of the old pixel games (a painted game draws in its own PIXI frame)")  # Phase 55 WP6
 
         # legacy_look_same: games not rebuilt yet draw exactly as before the split (seeded random, 3 s of auto)
         legacy = os.path.join(os.path.dirname(os.path.dirname(self.path)), "base", "index.html")
@@ -1260,13 +1267,7 @@ class Kit:
         else:
             self.add("p29", "legacy_look_same", False, f"no pre-split copy at {legacy} (pass --legacy FILE)")
 
-        ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate("""(()=>{const keep=MINI_ART.goalkeeper;MINI_ART.goalkeeper=Object.assign({},keep||{},{atlas:'ffffffffffffffffffffffffffffffff',people:'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',bg:['dddddddddddddddddddddddddddddddd'],plate:'cccccccccccccccccccccccccccccccc'}); /* Plan 6: an old game (Sisyphus is painted) */
-          const g=MINI.goalkeeper,cv=document.createElement('canvas');cv.width=384;cv.height=640;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);let won=-1,err='';
-          try{loadMiniArt('goalkeeper');const s={W:192,H:320,rm:false,t:0};g.init(s);for(let i=0;i<(g.limit||240)/.05;i++){const inp=miniBlankInp();s.t+=.05;g.auto(s,inp);const res=g.step(s,.05,inp);if(i%5===0)g.draw(s,c,i*50);if(res==='win'){won=s.t;g.bloom(s,c,.5,0);g.bloom(s,c,1,0);break}}}catch(e){err=String(e).slice(0,200)}
-          if(keep)MINI_ART.goalkeeper=keep;else delete MINI_ART.goalkeeper;return {won,err}})()""")
-        self.add("p29", "art_fallback", r["won"] >= 0 and not r["err"] and not errs, f"with bogus art ids, goalkeeper auto-wins at {r['won']:.1f}s; errors: {r['err'] or errs[:1] or 'none'}")
-        await ctx.close()
+        self.retire_old("p29", "art_fallback", "the art loader MINI_ART of the old pixel games (the painted games have no-art checks in p49g to p54)")  # Phase 55 WP6
 
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);
@@ -1281,26 +1282,11 @@ class Kit:
         self.add("p29", "stage_engine", ok, f"banner={r['banner']!r}; pips lit={r['pips']}; Try again restarts at stage {r['st']} ({r['mode']}); Walk on at start={r['w1']}, at 181 s={r['w2']}; test entry removed={r['gone']}")
         await ctx.close()
 
-        tmp = tempfile.mkdtemp()
-        from PIL import Image
-        Image.new("RGB", (768, 1280), (200, 150, 80)).save(os.path.join(tmp, "plate.jpg"))
-        PID = "abcdefabcdefabcdefabcdefabcdef12"
-        res = {}
-        for rm in (False, True):
-            ctx, pg, errs = await self.page(b, reduced=rm, extra_blobs={PID: os.path.join(tmp, "plate.jpg")})
-            res[rm] = await pg.evaluate("""(async(pid)=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);
-              const keep=MINI_ART.sisyphus;MINI_ART.sisyphus=Object.assign({},keep||{},{plate:pid});startMini('sisyphus');miniAct('mnext');miniAct('mnext');miniAct('mbegin');
-              await sleep(200);const p=document.querySelector('#mPlate'),o0=getComputedStyle(p).opacity;miniWin();await sleep(120);const o1=parseFloat(p.style.opacity||0);
-              if(MS&&MS.mode==='bloom'){MS.bk=.99;await sleep(80)}miniResult();await sleep(80);const o2=parseFloat(p.style.opacity||0),tr=getComputedStyle(p).transitionDuration;
-              closeMini();if(keep)MINI_ART.sisyphus=keep;else delete MINI_ART.sisyphus;return {o0:parseFloat(o0),o1,o2,tr}})('""" + PID + "')")
-            await ctx.close()
-        a, c = res[False], res[True]
-        ok = a["o0"] == 0 and a["o1"] < .5 and a["o2"] == 1 and c["o2"] == 1 and c["o1"] == 1
-        self.add("p29", "plate_overlay", ok, f"before the bloom {a['o0']}; early bloom {a['o1']:.2f}; at the result {a['o2']}; Reduce Motion: at once {c['o1']}, result {c['o2']}")
+        self.retire_old("p29", "plate_overlay", "the old pixel plate overlay #mPlate (a painted game shows its plate in its own bloom)")  # Phase 55 WP6
 
         ctx, pg, errs = await self.page(b)
         r = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);
-          startMini('goalkeeper');miniAct('mnext');miniAct('mnext');miniAct('mbegin');miniWin();miniResult();await sleep(1500); /* Plan 6: an old game; a painted one opens later and this measured an empty card */
+          startMini('sisyphus');for(let k=0;k<300&&!(MS&&MS.id==='sisyphus'&&MS.s);k++)await sleep(50);miniAct('mnext');miniAct('mnext');miniAct('mbegin');miniWin();miniResult();await sleep(1500); /* Phase 55 WP6: Sisyphus (painted) replaces Goalkeeper (cut) */
           const h=document.querySelector('#mCard').getBoundingClientRect().height;closeMini();return {h,vh:innerHeight}})()""")
         self.add("p29", "result_card_height", r["h"] <= .48 * r["vh"] + .5, f"result card {r['h']:.0f} pt of {r['vh']} pt ({r['h']/r['vh']*100:.0f}%, want at most 48%)")
         await ctx.close()
@@ -1323,7 +1309,9 @@ class Kit:
         pset = await self.painted_set(b)  # Plan 6: the old HD suite does not apply to a painted game
         for gid in [i for i in ids if i in pset]:
             self.retire(group, f"hd_{gid}", gid)
-        ids = [i for i in ids if i not in pset]
+        for gid in [i for i in ids if i in self.CUT_IDS and i not in pset]:
+            self.retire_cut(group, f"hd_{gid}", gid)  # Phase 55: a cut game is not on the page
+        ids = [i for i in ids if i not in pset and i not in self.CUT_IDS]
         if ids:
             ctx, pg, errs = await self.page(b)
             kinds = await pg.evaluate("((ids)=>Object.fromEntries(ids.map(i=>[i,!!(MINI[i]&&MINI[i].short)])))(" + json.dumps(ids) + ")")
@@ -1488,7 +1476,7 @@ class Kit:
             out.swap=s.swapped>=1&&s.idols.map(o=>o.slot).join()!==slots0;out.gilded=s.idols.filter(o=>o.gild).length===4&&s.idols.some(o=>o.k==='clay'&&!o.hollow&&!o.gild)&&s.idols.filter(o=>o.hollow).length===3;
             let selfOk=true,seen=new Set();for(let i=0;i<30;i++){s=S('idols');g.toStage(s,2);const P6=s.pcs;if(!(P6&&P6.length===6&&P6.map(x=>x.n).join()==='head,handL,handR,shoulders,chest,base'&&P6.filter(x=>x.hollow).length===3&&P6.filter(x=>!x.hollow).length===3))selfOk=false;if(P6)seen.add(P6.map(x=>x.hollow?1:0).join(''))}out.self=selfOk&&seen.size>=4}
           /* ---- goalkeeper ---- */
-          {const g=MINI.goalkeeper,T=g._t;let s=S('goalkeeper'),hit=0;for(let i=0;i<300;i++){T.newShot(s);if(s.tell===s.zone)hit++}out.tellRate=hit/300;
+          if(!MINI.goalkeeper)out.gkCut=true;else{const g=MINI.goalkeeper,T=g._t;let s=S('goalkeeper'),hit=0;for(let i=0;i<300;i++){T.newShot(s);if(s.tell===s.zone)hit++}out.tellRate=hit/300;
             s=S('goalkeeper');s.cm=[5,5,6];s.saves=0;out.r16=g.rate(s);s.saves=16;s.cm=[5,4,4];out.r13=g.rate(s);s.cm=[5,4,5];out.r14=g.rate(s);
             s=S('goalkeeper');run('goalkeeper',s,3,(s,inp)=>{});const phase=s.ph;s=S('goalkeeper');run('goalkeeper',s,1.6,()=>{});const ph2=s.ph;run('goalkeeper',s,.05,(s,inp)=>{inp.aTap=true;inp.dx=-1});
             out.late={ph:ph2,dive:s.dive,commit:s.commit,cm:s.cm[0]};out.lateOk=ph2==='fly'&&s.dive===0&&s.commit==null&&s.cm[0]===0;
@@ -1516,9 +1504,13 @@ class Kit:
             self.add("p31", "idols_wave_shapes_differ", r["wavesDiffer"], f"true vs hollow sounding: {r['waves']} (long, smooth and golden vs short, jagged and grey)")
             self.add("p31", "idols_swap_in_II", r["swap"] and r["gilded"], f"after a sounding in Stage II, two idols trade places in the fog={r['swap']}; four gilded, three hollow, the plain clay idol rings true={r['gilded']}")
             self.add("p31", "idols_self_in_III", r["self"], f"30 Stage III setups: one statue with six pieces (head, handL, handR, shoulders, chest, base), always three hollow and three true, and the hollow three differ from try to try={r['self']}")
-        self.add("p31", "goal_tells_unreliable", .25 <= r["tellRate"] <= .42, f"over 300 shots the tell matched the kick {r['tellRate']*100:.0f}% of the time (want 25-42%)")
-        self.add("p31", "goal_saves_ignored", r["r16"] == 3 and r["r14"] == 2 and r["r13"] == 1, f"16 commitments, 0 saves -> {r['r16']} lanterns (want 3); 14 -> {r['r14']} (want 2); 13 with 16 saves -> {r['r13']} (want 1)")
-        self.add("p31", "goal_late_dive_not_commit", r["lateOk"] and r["again"], f"a dive after the kick: {r['late']} (dives, but isn't a commitment)={r['lateOk']}; committing on none of a stage's shots repeats it (the only try over)={r['again']}")
+        if r.get("gkCut"):  # Phase 55 WP6: Goalkeeper was cut
+            for n in ("goal_tells_unreliable", "goal_saves_ignored", "goal_late_dive_not_commit"):
+                self.retire_cut("p31", n, "goalkeeper")
+        else:
+            self.add("p31", "goal_tells_unreliable", .25 <= r["tellRate"] <= .42, f"over 300 shots the tell matched the kick {r['tellRate']*100:.0f}% of the time (want 25-42%)")
+            self.add("p31", "goal_saves_ignored", r["r16"] == 3 and r["r14"] == 2 and r["r13"] == 1, f"16 commitments, 0 saves -> {r['r16']} lanterns (want 3); 14 -> {r['r14']} (want 2); 13 with 16 saves -> {r['r13']} (want 1)")
+            self.add("p31", "goal_late_dive_not_commit", r["lateOk"] and r["again"], f"a dive after the kick: {r['late']} (dives, but isn't a commitment)={r['lateOk']}; committing on none of a stage's shots repeats it (the only try over)={r['again']}")
         # Phase 55 WP3: Having or Being stays gone, and the Purse (fromm:0) now opens the painted Rose (its Stage I awards fromm:0)
         q = await pg.evaluate("""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));__kitEnter('l1');await sleep(80);
           const a=arts.find(x=>x.id==='fromm'&&x.n==='A Spilled Purse of Coins');delete P.f['fromm:0'];const o={i:a&&a.i,g:a&&a.g,label:a&&artLabel(a)};
@@ -2320,7 +2312,12 @@ return out})()""")
         _gid = lambda m: re.sub(r"^zz_", "", os.path.splitext(os.path.basename(m))[0])
         for m in [m for m in mods if _gid(m) in painted and os.path.basename(m).startswith("zz_")]:
             self.retire(grp, "module_" + os.path.splitext(os.path.basename(m))[0], _gid(m))  # Plan 6: e.g. zz_above.py reads the old game's state
-        mods = [m for m in mods if _gid(m) not in painted]
+        for m in [m for m in mods if _gid(m) in self.CUT_IDS]:
+            self.retire_cut(grp, "module_" + os.path.splitext(os.path.basename(m))[0], _gid(m))  # Phase 55: a cut game is not on the page
+        for m in [m for m in mods if _gid(m) == "globals"]:  # zz_globals.py: the Plan 5 scripts (f1..f3, s1..s4) never overwrite a page function
+            self.retire_old(grp, "plan5_scripts_keep_page_functions", f"the Plan 5 game scripts of {', '.join(self.PLAN5_GROUPS[grp])} (moved to mini/_retired/)")
+        mods = [m for m in mods if _gid(m) != "globals"]
+        mods = [m for m in mods if _gid(m) not in painted and _gid(m) not in self.CUT_IDS]
         if only:
             mods = [m for m in mods if os.path.splitext(os.path.basename(m))[0] in only]
         for f in mods:
@@ -2411,9 +2408,8 @@ return out})()""")
           for(let i=0;i<4000&&res!=='win';i++){const inp=miniBlankInp();if(rnd()<.6){const tp={x:rnd()*360,y:rnd()*780};inp.tap=tp;inp.taps=[tp];inp.down={x:tp.x,y:tp.y}}inp.a=rnd()<.5;inp.aTap=rnd()<.3;s.t+=.05;res=g.step(s,.05,inp)}
           const fl=g.rate(s);closeMini();return {fl,won:res==='win',miss:s.miss}})()""")
         self.add("p47", "no_mash_paint_demo", m["fl"] < 3, f"random mashing: lanterns {m['fl']} (want under 3), misses {m['miss']}, reached the end {m['won']}")
-        # an old canvas game still opens the old way
-        o = await pg.evaluate("(()=>{startMini('goalkeeper');const r={paint:MS&&MS.paint,cls:document.querySelector('#mini').classList.contains('paint')};closeMini();return r})()")
-        self.add("p47", "old_games_unchanged", not o["paint"] and not o["cls"], f"Goalkeeper opens on the old canvas: {o}")
+        # an old canvas game still opens the old way: retired (Phase 55 WP6), no old pixel game is left on the page
+        self.retire_old("p47", "old_games_unchanged", "the old canvas games (Goalkeeper was the last one; every game on the page is painted now)")
         await ctx.close()
         # the engine cannot load: no crash, the world stays
         ctx, pg, errs = await self.page(b, block=["mini/pixi.min.js"])
@@ -2435,7 +2431,9 @@ return out})()""")
             await self.mini_suite(b, "p45", have)
             await self.hd_suite(b, "p45", have)
         mods = sorted(glob.glob(os.path.join(here, "kits", "p45", "*.py")))
-        mods = [m for m in mods if os.path.splitext(os.path.basename(m))[0].split("_")[0] not in painted]
+        for m in [m for m in mods if os.path.splitext(os.path.basename(m))[0].split("_")[0] in self.CUT_IDS]:
+            self.retire_cut("p45", "module_" + os.path.splitext(os.path.basename(m))[0], os.path.splitext(os.path.basename(m))[0].split("_")[0])
+        mods = [m for m in mods if os.path.splitext(os.path.basename(m))[0].split("_")[0] not in painted and os.path.splitext(os.path.basename(m))[0].split("_")[0] not in self.CUT_IDS]
         if only:
             mods = [m for m in mods if os.path.splitext(os.path.basename(m))[0].split("_")[0] in only]
         for f in mods:
@@ -2475,9 +2473,10 @@ return out})()""")
         tot = sum(os.path.getsize(x) for x in arts if os.path.exists(x)); miss = [os.path.basename(x) for x in arts if not os.path.exists(x)]
         self.add(G, "leap_file_size", 0 < sz < 60 * 1024, f"mini/g/leap.js {sz/1024:.1f} KB (line 60 KB)")
         self.add(G, "leap_art_budget", not miss and tot < 6 * 1024 * 1024 and all(x in src for x in self.LEAP_ART), f"13 art files in a/, {tot/1048576:.2f} MB (line 6 MB); missing {miss or 'none'}")
-        f1 = open(os.path.join(root, "mini", "f1.js"), encoding="utf-8").read()
+        f1p = os.path.join(root, "mini", "_retired", "f1.js")  # Phase 55 WP6: the old script moved to mini/_retired/ (nothing deleted)
+        f1 = open(f1p, encoding="utf-8").read() if os.path.exists(f1p) else ""
         lst = open(os.path.join(root, "mini", "g", "_list.js"), encoding="utf-8").read()
-        self.add(G, "leap_old_kept_not_registered", "GAME:leap:BEGIN" in f1 and re.search(r"\bleap:\{", lst) is not None, "old Leap stays in mini/f1.js; the stub in mini/g/_list.js replaces it")
+        self.add(G, "leap_old_kept_not_registered", "GAME:leap:BEGIN" in f1 and not os.path.exists(os.path.join(root, "mini", "f1.js")) and re.search(r"\bleap:\{", lst) is not None, "old Leap is kept in mini/_retired/f1.js and no longer loads (not in mini/f1.js); the stub in mini/g/_list.js is the game")
         OPEN = "(async()=>{" + "await __L.open();return !!(MS&&MS.s&&MS.s.V)})()"
         AUTO = """(async()=>{miniPlay(false);MS.auto=true;stopMiniLoop();const seen=new Set(),R=PAINT.render,ts={};let i=0,rot=0,sh=0,dz=0,dmax=0;PAINT.render=()=>{if(++i%12===0)R()};
           try{for(let k=0;k<6000&&MS&&(MS.mode==='play'||MS.mode==='bloom'||MS.mode==='walked');k++){const st=MS.s.st;if(!seen.has(st)){seen.add(st);ts[st]=+MS.s.t.toFixed(1)}
@@ -2931,7 +2930,7 @@ return true})()"""
         same = {k: [x for x in g if x != k] for g in same.values() if len(g) > 1 for k in g}
         # Plan 6: a painted game's text is in its own file (loaded when it opens); load those files first so their lines are checked too
         await pg.evaluate("(async()=>{const ids=Object.keys(MINI).filter(i=>MINI[i].engine==='paint'&&!MINI[i].ready&&!MINI[i].hidden);if(!ids.length)return 0;await paintBoot();for(const id of ids)await paintScript('mini/g/'+id+'.js');return ids.length})()")
-        r = await pg.evaluate("""(SAME)=>{const hit=new Set(),bad=[];let n=0;
+        r = await pg.evaluate("""([SAME,CUTL])=>{const CUT=new Set(CUTL),hit=new Set(),bad=[];let n=0;
           const chk=(t,who,want)=>{if(t==null)return;n++;const f=VO.find(t,who);if(f)hit.add(f);if(want&&VOICE_MAP[want]&&f!==want)bad.push(want+' got '+f)};
           for(const id in TALK){const T=TALK[id];(T.intro||[]).forEach((x,i)=>chk(x,id,`talk.${id}.intro.${i}`));
             (T.q||[]).forEach((q,j)=>{chk(q.say,id,`talk.${id}.q${j}.say`);chk(q.w,id,`talk.${id}.q${j}.w`);(q.fb||[]).forEach((f,m)=>chk(f,id,`talk.${id}.q${j}.fb${m}`))});
@@ -2946,8 +2945,10 @@ return true})()"""
             (D.challenges||[]).forEach(c=>{chk(c.taunt);chk(c.w)})}
           const src=String(beginJourney);(src.match(/text:"([^"]+)"/g)||[]).forEach(m=>chk(m.slice(6,-1),'narrator'));
           const unreached0=Object.keys(VOICE_MAP).filter(k=>!hit.has(k)&&k!=='credits.0'&&!k.startsWith('mini.having.')&&!(SAME[k]||[]).some(x=>hit.has(x)));
-          const unreached=unreached0.filter(k=>!(k.startsWith('mini.')&&PAINTED.has(k.split('.')[1]))),oldUnused=unreached0.filter(k=>!unreached.includes(k));
-          return {n,hit:hit.size,bad,unreached,silent,oldUnused,painted:[...PAINTED]}}""", same)
+          const cutUnused=unreached0.filter(k=>k.startsWith('mini.')&&CUT.has(k.split('.')[1])&&!PAINTED.has(k.split('.')[1])); /* Phase 55 WP6: the lines of the 41 cut games; Phase 55V removes them from voice/lines.json */
+          const unreached=unreached0.filter(k=>!(k.startsWith('mini.')&&(PAINTED.has(k.split('.')[1])||cutUnused.includes(k)))),oldUnused=unreached0.filter(k=>!unreached.includes(k)&&!cutUnused.includes(k));
+          return {n,hit:hit.size,bad,unreached,silent,oldUnused,cutUnused,painted:[...PAINTED]}}""", [same, sorted(self.CUT_IDS)])
+        self.add("p44", "voice_cut_lines", None, f"cut: Phase 55V removes the line: {len(r['cutUnused'])} voice line(s) of the 41 cut games (Plan 6 Appendix B) that no game reaches now ({', '.join(sorted({k.split('.')[1] for k in r['cutUnused']}))[:200]})")
         ok = not r["bad"] and not r["unreached"]
         self.add("p44", "voice_painted_lines", None, f"painted games {r['painted']}: {len(r['silent'])} line(s) with new words and no clip yet, so the page plays nothing for them (VO.find matches the words on screen): {r['silent'][:6]}; old clips of these games no longer reached: {r['oldUnused'] or 'none'}")
         self.add("p44", "voice_text_match", ok, f"{r['n']} lines of game text checked; they reach {r['hit']} of {len(L)} clips (credits.0 is played by key; the Grasping Mind and Engine intros share one line with the Void, so that clip serves all three); wrong key: {r['bad'][:3] or 'none'}; clips no game text reaches: {r['unreached'][:4] or 'none'}")
@@ -2967,7 +2968,10 @@ return true})()"""
           startTalk(npcs.find(n=>n.id==='kierkegaard'));await sleep(400);o.a=[VO.key,VO.playing()];
           finishType();advance();await sleep(400);o.b=[VO.key,VO.playing(),VO.log.includes('stop talk.kierkegaard.intro.0')];
           leaveTalk();await sleep(100);o.c=[VO.key,VO.el.paused];
-          const id=Object.keys(MINI).find(k=>MINI[k].setup&&MINI[k].setup.length>1&&VOICE_MAP['mini.'+k+'.setup.1']);startMini(id);await sleep(300);o.d=[id,VO.key,VO.playing()];
+          /* Phase 55 WP6: the sample is a painted game whose first two setup lines still match their approved clips (the old pixel games are gone); its file is loaded first and it opens async */
+          {const ids=Object.keys(MINI).filter(i=>MINI[i].engine==='paint'&&!MINI[i].ready&&!MINI[i].hidden);if(ids.length){await paintBoot();for(const i of ids)await paintScript('mini/g/'+i+'.js')}}
+          const id=Object.keys(MINI).find(k=>MINI[k].engine==='paint'&&!MINI[k].boss&&MINI[k].setup&&MINI[k].setup.length>1&&VO.find(MINI[k].setup[0],MINI[k].who)==='mini.'+k+'.setup.0'&&VO.find(MINI[k].setup[1],MINI[k].who)==='mini.'+k+'.setup.1');
+          startMini(id);for(let k=0;k<300&&!(MS&&MS.id===id&&MS.s);k++)await sleep(50);await sleep(300);o.d=[id,VO.key,VO.playing()];
           miniAct('mnext');await sleep(300);o.e=[VO.key,VO.playing()];
           MS.i=MINI[id].setup.length;miniCard();await sleep(100);o.f=[VO.key,VO.el.paused];closeMini();
           openSign('Kierkegaard',[ARTI.kierkegaard.hint,'x']);await sleep(300);o.g=[VO.key,VO.playing()];closeSign();o.h=[VO.key,VO.el.paused];
@@ -3001,7 +3005,7 @@ return true})()"""
         r = await pg.evaluate("""(async()=>{""" + sleep + """const o={};__kitEnter('l1');await sleep(200);const p0=JSON.stringify(P),s0=localStorage.getItem(KEY);
           openPanel('menu','world');await sleep(100);const btn=()=>document.querySelector('#panel [data-act="voice"]');o.menu0=btn()&&btn().textContent;btn().click();await sleep(100);o.menu1=btn()&&btn().textContent;o.ls1=localStorage.getItem('examined-life-voice');o.v1=VOICE_ON;
           btn().click();await sleep(100);o.menu2=btn()&&btn().textContent;o.ls2=localStorage.getItem('examined-life-voice');o.pMenu=JSON.stringify(P)===p0&&localStorage.getItem(KEY)===s0;closePanel&&closePanel();
-          const id=Object.keys(MINI).find(k=>!MINI[k].boss&&MINI[k].engine!=='paint');startMini(id); /* Plan 6: an old game */miniAct('mbegin');await sleep(100);miniPause();await sleep(50);const p1=JSON.stringify(P),s1=localStorage.getItem(KEY);const mb=()=>document.querySelector('#mCard [data-act="voice"]');
+          const id='sisyphus';startMini(id);for(let k=0;k<300&&!(MS&&MS.id===id&&MS.s);k++)await sleep(50); /* Phase 55 WP6: a painted game (opens async) */miniAct('mbegin');await sleep(100);miniPause();await sleep(50);const p1=JSON.stringify(P),s1=localStorage.getItem(KEY);const mb=()=>document.querySelector('#mCard [data-act="voice"]');
           o.mini0=mb()&&mb().textContent;mb().click();await sleep(100);o.mini1=mb()&&mb().textContent;mb().click();await sleep(50);o.mini2=mb()&&mb().textContent;o.pMini=JSON.stringify(P)===p1&&localStorage.getItem(KEY)===s1;miniResume();closeMini();
           o.pHasVoice=/voice/i.test(JSON.stringify(P));return o})()""")
         ok = (r["menu0"] == "Voice: On" and r["menu1"] == "Voice: Off" and r["ls1"] == "0" and r["v1"] is False and r["menu2"] == "Voice: On" and r["ls2"] == "1"
@@ -3040,19 +3044,7 @@ return true})()"""
             except Exception as e:
                 self.add("p36", mod, False, f"{mod}.run raised: {str(e)[:200]}")
         # ---- Goalkeeper: Try again on Stage II keeps what Stage I really earned (the KEEP bug from 32C) ----
-        ctx, pg, errs = await self.page(b)
-        r = await pg.evaluate(r"""(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));const g=MINI.goalkeeper;
-startMini('goalkeeper',{replay:true});MS.mode='play';const s=MS.s;
-/* finish Stage I with a sentinel number of commitments (more than half, so the stage passes) */
-s.st=0;s.cm[0]=1000;s.shotI=99;s.ph='after';s.phT=999;const r1=g.step(s,.05,miniBlankInp());const st1=MS.s.st;
-/* Stage II goes badly: the stage ends, then Try again */
-MS.mode='over';miniCard();await sleep(30);const btn=document.querySelector('#mCard [data-act="mtry"]');if(btn)btn.click();await sleep(30);
-const out={r1:r1||null,st1,btn:!!btn,st:MS&&MS.s.st,cm0:MS&&MS.s.cm[0],tally:MS&&MS.s.tally};
-/* a fresh start forgets it */
-miniPlay(true);out.fresh0=MS.s.cm[0];out.freshSt=MS.s.st;closeMini();return out})()""")
-        ok = r["btn"] and r["st1"] == 1 and r["st"] == 1 and r["cm0"] == 1000 and r["tally"] == 1000 and r["freshSt"] == 0 and r["fresh0"] == 0 and not errs
-        self.add("p36", "goalkeeper_retry_keeps", ok, f"after Stage I with 1000 commitments, Try again on Stage II: stage {r['st']}, Stage I kept {r['cm0']} (tally {r['tally']}); fresh start: stage {r['freshSt']}, cm0 {r['fresh0']}" + (f"; errors {errs[:1]}" if errs else ""))
-        await ctx.close()
+        self.retire_cut("p36", "goalkeeper_retry_keeps", "goalkeeper")  # Phase 55 WP6: the rule is of the cut game; the painted games' Try again is tested in p49g to p54
 
     async def p35(self, b):
         """Phase 35B/35C: the boss rounds Carry It Anyway (boss_b1), The Still Center (boss_b2), Open Hands (boss_b3) and The Three Lenses (boss_b4)."""
@@ -3875,13 +3867,13 @@ return out})(""" + ("true" if blobs else "false") + ")")
         await ctx.close()
 
         # 5) wording fixes are in, and old wording is gone
-        src = self.all_src()
+        src = self.all_src(games=True)  # Phase 55 WP6: the game text is in mini/g/*.js
         RQ = "’"
         chk = {}
         chk["no_egoism_called_Mills"] = ("closer to Mill" + RQ + "s question" not in src and "closer to Mill" + RQ + "s calculation" not in src)
         chk["lute_order"] = ("living too loose, and then too tight" in src and "living too tight, and then too loose" not in src)
-        chk["greetings_not_repeated"] = all(x not in src.split("MINI.lights={")[1][:1500] or True for x in [""]) and \
-            ('setup:["Faith and reason come from one source' in src) and ('setup:["Let them say what the crowd hates. Being offended' in src) and ('setup:["Each knot holds threads to homes that need it' in src)
+        chk["greetings_not_repeated"] = (  # Phase 55 WP6: the old slice of the text after "MINI.lights={" is gone (the old l4.js moved); the live check is greetings_not_repeated below
+            'setup:["Faith and reason come from one source' in src) and ('setup:["Let them say what the crowd hates. Being offended' in src) and ('setup:["Each knot holds threads to homes that need it' in src)
         chk["aristotle_exact"] = ("before we can do them, we learn by doing them." in src)
         self.add("p28", "wording_fixes", all(chk.values()), "; ".join(f"{k}={v}" for k, v in chk.items()))
 
@@ -3924,9 +3916,10 @@ return out})(""" + ("true" if blobs else "false") + ")")
         r = await pg.evaluate("""(()=>{const ids=Object.keys(MINI),bad=ids.filter(id=>!(MINI[id].engine==='paint'&&!MINI[id].ready)&&!MINI[id].nofl&&!(Array.isArray(MINI[id].fl)&&MINI[id].fl.length===3&&typeof MINI[id].rate==='function'));
           return {ids,bad}})()""")
         self.add("addendum", "lanterns_defined", r["ids"] and not r["bad"], f"{len(r['ids'])} game(s); without 3 lantern levels and a rate(): {r['bad'] or 'none'}")
-        r = await pg.evaluate("""(()=>{__kitEnter('l1');delete P.f['camus:2'];P.g={};const a=arts.find(x=>x.id==='camus'&&x.i===2);startMini('goalkeeper',{art:a});miniAct('mbegin'); /* Plan 6: an old game (Sisyphus is painted) */
-          const keep=MINI.goalkeeper.rate;MINI.goalkeeper.rate=()=>1;miniWin();MINI.goalkeeper.rate=keep;const out={f:!!P.f['camus:2'],fl:P.g.goalkeeper&&P.g.goalkeeper.fl};closeMini();return out})()""")
-        self.add("addendum", "finish_awards_artifact", r["f"] and r["fl"] == 1, f"finishing with 1 lantern: artifact earned={r['f']}, lanterns saved={r['fl']}")
+        r = await pg.evaluate("""(async()=>{__kitEnter('l1');delete P.f['camus:0'];P.g={};P.m={};const a=arts.find(x=>x.id==='camus'&&x.i===0);startMini('sisyphus',{art:a}); /* Phase 55 WP6: Goalkeeper was cut; Sisyphus is painted and opens at Stage I */
+          for(let k=0;k<300&&!(MS&&MS.id==='sisyphus'&&MS.s);k++)await new Promise(r=>setTimeout(r,50));miniAct('mbegin');
+          const keep=MINI.sisyphus.rate;MINI.sisyphus.rate=()=>1;miniWin();MINI.sisyphus.rate=keep;const out={f:!!P.f['camus:0'],fl:P.g.sisyphus&&P.g.sisyphus.fl};closeMini();return out})()""")
+        self.add("addendum", "finish_awards_artifact", r["f"] and r["fl"] == 1, f"(Sisyphus, Stage I) finishing with 1 lantern: artifact earned={r['f']}, lanterns saved={r['fl']}")
         r = await pg.evaluate("""(()=>{P.g={};P.m={};saveMiniResult('sisyphus',3,true);saveMiniResult('sisyphus',1,true);saveMiniResult('sisyphus',0,false);return {fl:P.g.sisyphus.fl,best:P.m.sisyphus.best}})()""")
         self.add("addendum", "best_rating_kept", r["fl"] == 3 and r["best"] == 3, f"after 3, then 1, then a Walk on: lanterns={r['fl']}, best={r['best']} (want 3 and 3)")
         await ctx.close()
@@ -3969,6 +3962,8 @@ return out})(""" + ("true" if blobs else "false") + ")")
             res[rm] = (r, errs[:])
             await ctx.close()
         ok = all(v == "still" for v in res[True][0].values()) and all(v == "plays" for v in res[False][0].values()) and not res[True][1] and not res[False][1]
+        if not res[True][0] and not res[False][0]:  # Phase 55 WP6: no old pixel game is left; a painted game's bloom (and its Reduce Motion still frame) is tested in p49g to p54
+            return self.retire_old("addendum", "bloom_every_game", "the bloom of the old pixel games (every game on the page is painted; their bloom is tested in p49g to p54)")
         self.add("addendum", "bloom_every_game", ok, f"Reduce Motion: {res[True][0]}; normal: {res[False][0]}" + (f"; errors {res[True][1][:1]+res[False][1][:1]}" if res[True][1] or res[False][1] else ""))
 
     async def mini_shots(self, b, out):
@@ -4265,7 +4260,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
           window.__n=0;SFX.chime=()=>{window.__n++};await sleep(50);sfx('chime');out.speaks=window.__n===1;
           closePanel();await sleep(300);out.ambientBack=AU.key==='l1';
           // the same switch on a mini-game's pause card
-          startMini('goalkeeper');miniAct('mnext');miniAct('mnext');miniAct('mbegin');miniPause(); /* Plan 6: an old game (Sisyphus is painted and opens async) */
+          startMini('sisyphus');for(let k=0;k<300&&!(MS&&MS.id==='sisyphus'&&MS.s);k++)await sleep(50);miniAct('mnext');miniAct('mnext');miniAct('mbegin');miniPause(); /* Phase 55 WP6: Sisyphus (painted) replaces Goalkeeper (cut); it opens async */
           const mb=document.querySelector('#mCard [data-act="sound"]');out.miniBtn=mb&&mb.textContent;
           if(mb)mb.click();const mb2=document.querySelector('#mCard [data-act="sound"]');out.miniAfter=mb2&&mb2.textContent;out.miniOff=SND_ON===false&&localStorage.getItem('examined-life-sound')==='0';
           if(mb2)mb2.click();out.miniOn=SND_ON===true;closeMini();
@@ -4295,7 +4290,7 @@ return out})(""" + ("true" if blobs else "false") + ")")
           openPanel('menu','world');await sleep(120);out.menuStops=AU.key===null;closePanel();await sleep(250);out.menuBack=AU.key==='l1';
           const st=CUR.stations[0];ARTI[st.id].items.forEach((_,i)=>P.f[st.id+':'+i]=1);P.c={};
           startTalk(npcs.find(n=>n.id===st.id));await sleep(120);out.talkStops=AU.key===null;leaveTalk();await sleep(250);out.talkBack=AU.key==='l1';
-          startMini('goalkeeper');await sleep(250);out.miniKeeps=AU.key==='l1'&&AU.lvl<1;closeMini();await sleep(250);out.miniBack=AU.key==='l1'&&AU.lvl===1;
+          startMini('sisyphus');for(let k=0;k<300&&!(MS&&MS.id==='sisyphus'&&MS.s);k++)await sleep(50);await sleep(250);out.miniKeeps=AU.key==='l1'&&AU.lvl<1;closeMini();await sleep(250);out.miniBack=AU.key==='l1'&&AU.lvl===1;
           // a boss round: quiet in the talk, the land's bed during the round
           __kitDef('l2');__kitEnter('l2');P.c={};startTalk(npcs.find(n=>n.boss));let g=0;
           while(TK&&screen==='talk'&&g++<300){if(TK.typing){finishType();continue}const s=TK.fb||TK.steps[TK.i];if(!TK.fb&&s.t==='ask'){reply(0);continue}advance()}
