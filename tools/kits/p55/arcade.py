@@ -61,11 +61,10 @@ async def run(kit, b, pg, G):
     ok = r["before"] == r["after"] == seed and r["mem"]["voiceOn"] is False and r["mem"]["sndOn"] is False and r["screen"] == "title" and not r["hasMS"]
     kit.add(G, "arcade_saves_nothing", ok, f"localStorage before = after = the seeded save ({len(r['after'])} bytes, equal {r['before'] == r['after']}, equal to the seed {r['after'] == seed}); after Mean Stage II was played to a win and the result card: voice on {r['mem']['voiceOn']}, sound on {r['mem']['sndOn']}; back at {r['screen']}; result card began {r['card']!r}")
     # 4. the thumb sheet: the file, its name, 21 cells in the order the tool writes
-    rep = open("/home/claude/reports/p55-thumbs.txt", encoding="utf8").read() if os.path.exists("/home/claude/reports/p55-thumbs.txt") else ""
-    m = re.search(r'PLATE_THUMBS=\{id:"([0-9a-f]{32})",w:(\d+),h:(\d+),cols:(\d+),order:\[(.*?)\]\}', rep)
-    if not m:
-        return kit.add(G, "plate_thumbs_sheet", False, "no PLATE_THUMBS line in /home/claude/reports/p55-thumbs.txt: run python3 tools/plate_thumbs.py")
-    sid, w, h, cols, order = m.group(1), int(m.group(2)), int(m.group(3)), int(m.group(4)), re.findall(r'"(\w+)"', m.group(5))
+    T = await pg.evaluate("(typeof PLATE_THUMBS!=='undefined')?PLATE_THUMBS:null")  # Phase 55 WP4: read from the page (no file outside the repo)
+    if not T or not T.get("id"):
+        return kit.add(G, "plate_thumbs_sheet", False, "the page has no PLATE_THUMBS")
+    sid, w, h, cols, order = T["id"], int(T["w"]), int(T["h"]), int(T["cols"]), list(T["order"])
     f = os.path.join(root, "a", sid + ".webp")
     name_ok = os.path.exists(f) and hashlib.md5(open(f, "rb").read()).hexdigest() == sid
     r = await pg.evaluate("""(async([sid,w,h,cols,n])=>{const img=new Image();img.src='a/'+sid+'.webp';try{await img.decode()}catch(e){return {err:String(e)}}
