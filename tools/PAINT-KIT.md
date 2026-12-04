@@ -3,6 +3,7 @@
 The kit tests every painted game with the same standard checks. You add one small module with the game's own rules.
 Groups: `p49g` leap · `p50` idols sisyphus doors cages rose · `p51` gadfly mean garden thieves yours above ·
 `p52` lute water butterfly shared kitchen · `p53` lights rule corner web · `p54` boss_b1 boss_b2 boss_b3 boss_b4.
+`p55` (Phase 55) tests the page around the games: the open API of `startMini`, the artifact spots, the saved results, the gallery, the Arcade, and the 25 instruction cards. It runs every module file in `tools/kits/p55/`.
 Code: `Kit.PAINT_GROUPS`, `Kit.PAINT_JS`, `paint_open`, `paint_group`, `paint_game` in `tools/kit.py`.
 
 ## Run it
