@@ -25,11 +25,11 @@ async def run(kit, b, pg, G):
     r = await pg.evaluate("""(async()=>{""" + WAIT + """__kitEnter('l1');await sleep(60);const o={};
       for(const [tag,f] of [['none',{}],['first',{'camus:0':1}],['two',{'camus:0':1,'camus:1':1}]]){P.f=Object.assign({},f);startMini('sisyphus');await up('sisyphus');
         o[tag]={st:MS.s.st,practice:MS.practice,from:MS.from===undefined?null:MS.from,replay:MS.replay};closeMini();await sleep(30)}
-      P.f={};startMini('goalkeeper');o.old={st:(MS.s&&MS.s.st)||0,practice:MS.practice===undefined?null:MS.practice,from:MS.from===undefined?null:MS.from};closeMini();return o})()""")
+      P.f={};o.old=typeof MINI.goalkeeper==='undefined'?'retired':'present';/* Phase 55 WP1: the old Goalkeeper is retired (cut) */return o})()""")
     ok = (r["none"]["st"] == 0 and not r["none"]["practice"] and r["none"]["from"] is None and not r["none"]["replay"]
           and r["first"]["st"] == 1 and r["first"]["practice"] == 1 and r["first"]["from"] is None
-          and r["two"]["st"] == 2 and r["two"]["practice"] == 2 and r["old"] == {"st": 0, "practice": None, "from": None})
-    kit.add(G, "open_api_plain", ok, f"world start of Sisyphus with no artifact {r['none']}, with camus:0 {r['first']}, with camus:0-1 {r['two']}; old Goalkeeper {r['old']}")
+          and r["two"]["st"] == 2 and r["two"]["practice"] == 2 and r["old"] == "retired")
+    kit.add(G, "open_api_plain", ok, f"world start of Sisyphus with no artifact {r['none']}, with camus:0 {r['first']}, with camus:0-1 {r['two']}; old Goalkeeper {r['old']} (cut, WP1)")
     # 4. the same gallery replay for a game whose file is already loaded
     r = await pg.evaluate("""(async()=>{""" + WAIT + """__kitEnter('l2');await sleep(60);const id='gadfly';if(!MINI[id].ready){startMini(id);await up(id);closeMini()}
       openPanel('gallery','world');galleryPlay(id,2);const sync=!!(MS&&MS.id===id);await up(id);const o={loaded:!!MINI[id].ready,sync,from:MS.from,st:MS.s.st,practice:MS.practice};
